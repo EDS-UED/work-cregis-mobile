@@ -15,11 +15,19 @@ import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { useAccountEmail } from '@/scenes/shared/homeUserIdentity';
+import { useAppStore } from '@/store/useAppStore';
+import type { LocaleCode } from '@/types/app';
 import { edsPageCardBackground, edsPx, edsSceneContentInset } from '@/utils/edsTheme';
 
 const PHONE_MAX_LENGTH = 11;
 const IDENTITY_HELP_DOC_URL =
   'https://support.cregis.com/cregis-wallet-guide/zh-cn/transaction-riskcontrol/kyb-kyc';
+const PRIVACY_AGREEMENT_URL: Record<LocaleCode, string> = {
+  'en-US':
+    'https://support.cregis.com/6.-resources-documentation-and-terms/terms-and-conditions/privacy-policy-and-personal-information-collection-statement',
+  'zh-CN': 'https://support.cregis.com/cregis-wallet-guide/zh-cn',
+  'zh-TW': 'https://support.cregis.com/cregis-wallet-guide/zh-tw',
+};
 
 /** EgInput 会把 leading / trailing 传给字段壳。公开类型尚未声明这两项。 */
 function fieldIcons(leading: ReactNode, trailing?: ReactNode) {
@@ -29,6 +37,7 @@ function fieldIcons(leading: ReactNode, trailing?: ReactNode) {
 /** 实名认证 · 邮箱锁定、手机号、协议与提交说明。 */
 export function IdentityVerificationScene() {
   const { t } = useTranslation();
+  const locale = useAppStore((state) => state.locale);
   const accountEmail = useAccountEmail();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -55,7 +64,7 @@ export function IdentityVerificationScene() {
   );
 
   const confirm = () => {
-    if (phone.length === 0 || !agreed) {
+    if (!agreed) {
       return;
     }
     setSentVisible(true);
@@ -68,6 +77,10 @@ export function IdentityVerificationScene() {
 
   const openHelpDoc = () => {
     void WebBrowser.openBrowserAsync(IDENTITY_HELP_DOC_URL).catch(() => undefined);
+  };
+
+  const openPrivacyAgreement = () => {
+    void WebBrowser.openBrowserAsync(PRIVACY_AGREEMENT_URL[locale]).catch(() => undefined);
   };
 
   useEffect(() => {
@@ -132,21 +145,33 @@ export function IdentityVerificationScene() {
               gap: edsPx(spacing['spacing-2']),
             }}
           >
-            <EgCheckbox
-              mode={mode}
-              size="md"
-              checked={agreed}
-              onCheckedChange={setAgreed}
-              accessibilityLabel={t('profile.identityAgreePrefix')}
-            />
-            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+            <View style={{ alignSelf: 'center' }}>
+              <EgCheckbox
+                mode={mode}
+                size="md"
+                checked={agreed}
+                onCheckedChange={setAgreed}
+                accessibilityLabel={t('profile.identityAgreePrefix')}
+                style={{ alignSelf: 'center' }}
+              />
+            </View>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'flex-start',
+              }}
+            >
               <SceneText variant="body">{t('profile.identityAgreePrefix')}</SceneText>
               <EgLink
                 mode={mode}
                 size="md"
                 tone="brand"
                 label={t('profile.identityPrivacyAgreement')}
-                onPress={() => undefined}
+                onPress={openPrivacyAgreement}
+                style={{ alignSelf: 'center' }}
               />
             </View>
           </View>
@@ -200,7 +225,7 @@ export function IdentityVerificationScene() {
                 <EgSymbol
                   name="eds-link"
                   mode={mode}
-                  size="sm"
+                  size="xs"
                   strokeColorToken="text-brand"
                   accessibilityLabel=""
                 />
@@ -212,7 +237,7 @@ export function IdentityVerificationScene() {
             size="lg"
             figmaType="primary"
             label={t('profile.identityConfirm')}
-            disabled={phone.length === 0}
+            disabled={!agreed}
             onPress={confirm}
             style={{ alignSelf: 'stretch' }}
             testID="identity-verification-confirm"
