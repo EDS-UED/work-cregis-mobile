@@ -203,7 +203,7 @@ npx eas-cli workflow:runs --limit 5
 | 意图 | 做法 |
 |------|------|
 | 本地改代码 | `git checkout yang`，正常开发 |
-| 只备份到 GitHub `yang` | commit 后 `git push origin yang`（不算完整「推」到 preview） |
+| 只备份到 GitHub `yang` | commit 后 `git push origin yang`（**不触发 EAS**；Workflow 仅监听 `main`） |
 | 收 jojo 代码 | 流程 A → **拉取** |
 | 给同事发 OTA | 流程 B 或对 Cursor 说 **推** |
 | 拉最新 EDS dist 到本机 | 说 **同步**（跑 `ensure-eds-mobile` 等），不是 `git pull` |
