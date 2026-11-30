@@ -136,9 +136,10 @@ export function formatCategoryHubSubtitleSegments(
   }
 }
 
-/** 前置页 · 首条通知时间 · 仅 `HH:mm`。 */
-export function formatCategoryHubTimeLabel(
-  item: MessageListItemDef | undefined,
-): string | undefined {
-  return item?.timeHm;
+/** 前置 Hub · 首条通知时间 · 仅 `HH:mm`。 */
+export function formatCategoryHubTimeLabel(item: MessageListItemDef | undefined): string | undefined {
+  if (!item) {
+    return undefined;
+  }
+  return formatMessageTimeLabel(item.timeHm);
 }

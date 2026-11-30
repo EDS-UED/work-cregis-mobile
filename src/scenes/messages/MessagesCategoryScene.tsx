@@ -14,6 +14,7 @@ import { MessagesNavClearButton } from '@/scenes/messages/MessagesNavClearButton
 import { MessagesListSectionHeader } from '@/scenes/messages/MessagesListSectionHeader';
 import { resolveNotificationCopy } from '@/scenes/messages/notificationExamples';
 import { messageCategoryLabelKey } from '@/scenes/messages/messagesCategoryPreview';
+import { messagesDataListRowGap } from '@/scenes/messages/messagesDataListLayout';
 import { resolveMessagesSectionLabel } from '@/scenes/messages/messagesSectionLabel';
 import {
   MESSAGE_MOCK_ITEMS,

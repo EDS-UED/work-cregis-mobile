@@ -3,7 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { useTranslation } from 'react-i18next';
 
-import { EgDataList, egDataListRowGap } from '@/eds/data-list';
+import { EgDataList } from '@/eds/data-list';
 import { shouldUseEgNavBarNativeStack } from '@/eds/nav-bar';
 import type { HomeStackParamList } from '@/navigation/types';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
@@ -79,7 +79,7 @@ export function MessagesHubScene() {
         nativeNavBar ? undefined : <MessagesNavClearButton onPress={markAllNotificationsRead} />
       }
     >
-      <EgDataList sceneContentInset={sceneInset} rowGap={egDataListRowGap()}>
+      <EgDataList sceneContentInset={sceneInset} rowGap={messagesDataListRowGap(spacing)}>
         {rows.map((row) => (
           <MessagesHubListRow
             key={row.category}

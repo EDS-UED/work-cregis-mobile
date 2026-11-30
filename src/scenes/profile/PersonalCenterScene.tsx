@@ -22,7 +22,9 @@ import { useHomeStackNavigation } from '@/scenes/home/useHomeStackNavigation';
 import { useAppStore, useHomeStore } from '@/store';
 import type { CurrencyUnit, LocaleCode, ThemePreference } from '@/types/app';
 import { PersonalCenterAccountProfileRow } from '@/scenes/profile/PersonalCenterAccountProfileRow';
+import { PERSONAL_CENTER_ITEM_ICONS } from '@/scenes/profile/personalCenterItemIcons';
 import { PersonalCenterSettingsGroup } from '@/scenes/profile/PersonalCenterSettingsGroup';
+import { PersonalCenterSettingsRow } from '@/scenes/profile/PersonalCenterSettingsRow';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
@@ -221,15 +223,13 @@ export function PersonalCenterScene() {
     <SceneScaffold title={t('profile.title')} showNavBack pageBackground="card">
       <PersonalCenterSettingsGroup>
         <PersonalCenterAccountProfileRow />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-change-nickname"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.changeNickname}
           label={t('profile.changeNickname')}
           showChevron
           onPress={() => navigation.navigate('ProfileEdit')}
           showDivider={false}
-          accessibilityLabel={t('profile.changeNickname')}
         />
       </PersonalCenterSettingsGroup>
 
@@ -313,49 +313,40 @@ export function PersonalCenterScene() {
           showDivider
           accessibilityLabel={t('profile.passkey')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-device"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.device}
           label={t('profile.device')}
           showChevron
           onPress={() => navigation.navigate('LoginDevices')}
           showDivider={false}
-          accessibilityLabel={t('profile.device')}
         />
       </PersonalCenterSettingsGroup>
 
       <PersonalCenterSettingsGroup sectionTitle={t('profile.sectionPreferences')}>
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-appearance"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.appearance}
           label={t('profile.appearance')}
           value={t(THEME_LABEL_KEY[themePreference])}
           trailingDisplay="menu"
           menuItems={appearanceMenuItems}
           selectedMenuId={themePreference}
           onMenuSelect={(id) => setThemePreference(id as ThemePreference)}
-          showDivider
-          accessibilityLabel={t('profile.appearance')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-language"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.language}
           label={t('profile.language')}
           value={t(LOCALE_LABEL_KEY[locale])}
           trailingDisplay="menu"
           menuItems={languageMenuItems}
           selectedMenuId={locale}
           onMenuSelect={(id) => setLocale(id as LocaleCode)}
-          showDivider
-          accessibilityLabel={t('profile.language')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-currency-unit"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.currencyUnit}
           label={t('profile.currencyUnit')}
           value={t(CURRENCY_LABEL_KEY[currencyUnit])}
           trailingDisplay="menu"
@@ -365,48 +356,34 @@ export function PersonalCenterScene() {
           showDivider
           accessibilityLabel={t('profile.currencyUnit')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-timezone"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.timezone}
           label={t('profile.timezone')}
-          showChevron
-          onPress={() => undefined}
-          showDivider
-          accessibilityLabel={t('profile.timezone')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-mpc-network"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.mpcNetwork}
           label={t('profile.mpcNetworkSettings')}
           showChevron
           onPress={() => navigation.navigate('MpcNetworkSettings')}
           showDivider={false}
-          accessibilityLabel={t('profile.mpcNetworkSettings')}
         />
       </PersonalCenterSettingsGroup>
 
       <PersonalCenterSettingsGroup sectionTitle={t('profile.sectionCregis')}>
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-customer-support"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.customerSupport}
           label={t('profile.customerSupport')}
-          showChevron
-          onPress={() => undefined}
-          showDivider
-          accessibilityLabel={t('profile.customerSupport')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-about"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.about}
           label={t('profile.about')}
           showChevron
           onPress={() => navigation.navigate('About')}
           showDivider={false}
-          accessibilityLabel={t('profile.about')}
         />
       </PersonalCenterSettingsGroup>
     </SceneScaffold>
