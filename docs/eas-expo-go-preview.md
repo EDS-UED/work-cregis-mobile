@@ -5,7 +5,7 @@
 ## 架构
 
 ```text
-push → EAS Workflow (eas update) → Expo CDN
+`main` push → EAS Workflow (eas update) → Expo CDN
 同事：Expo Go → expo.dev Updates 页 → Preview 二维码
 ```
 
@@ -49,7 +49,8 @@ npm run preview:update
 
 ### 自动（推荐）
 
-向已连接 Workflow 的分支 **push** → EAS 执行 `publish-preview-update` → channel **`preview`**。
+仅向 **`main`** **push**（典型：**`yang` → `main` PR 合并后**）→ EAS 执行 `publish-preview-update` → channel **`preview`**。  
+**`jojo` / `yang` 等分支 push 不会触发** Workflow（见 `.eas/workflows/publish-preview-update.yml` 的 `branches: [main]`）。
 
 ### 手动
 
