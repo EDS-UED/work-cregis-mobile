@@ -1,20 +1,7 @@
-import { useMemo, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { EgDataListRowPressable } from '@/eds/data-list';
-import { EgLink } from '@/eds/link-button';
-import { EgDivider, EgSymbol } from '@/eds/profile-icons';
-import { EgSystemTag } from '@/eds/home-ui';
+import { useMemo } from 'react';
+import { EgSymbol } from '@/eds/profile-icons';
 import type { EgMenuItem } from '@/eds/menu';
-import {
-  EgItem,
-  EG_ITEM_ICON_GAP,
-  EG_ITEM_ICON_SLOT,
-  EG_ITEM_MIN_HEIGHT,
-  EG_ITEM_PAD_H,
-  EG_ITEM_PAD_V,
-  EG_ITEM_TAP_RADIUS,
-  getEgItemDividerInset,
-} from '@/eds/item';
+import { EgItem } from '@/eds/item';
 import { useTranslation } from 'react-i18next';
 
 import { useEdsTheme } from '@/hooks/useEdsTheme';
@@ -25,7 +12,6 @@ import { PersonalCenterAccountProfileRow } from '@/scenes/profile/PersonalCenter
 import { PersonalCenterSettingsGroup } from '@/scenes/profile/PersonalCenterSettingsGroup';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
-import { edsPx } from '@/utils/edsTheme';
 
 const LOCALE_LABEL_KEY: Record<LocaleCode, `profile.${string}`> = {
   'zh-CN': 'profile.localeValueZhCN',
@@ -45,123 +31,10 @@ const THEME_LABEL_KEY: Record<ThemePreference, `profile.${string}`> = {
   dark: 'profile.themeValueDark',
 };
 
-type StatusRowProps = {
-  testID: string;
-  label: string;
-  icon: ReactNode;
-  tag: ReactNode;
-  /** 箭头左侧附加操作，例如「重置」。 */
-  trailing?: ReactNode;
-  showDivider?: boolean;
-  onPress: () => void;
-};
-
-/** 状态标签贴在标题后 `spacing-1`（4px），箭头仍在行尾。EgItem 没有标题旁插槽。 */
-function PersonalCenterStatusRow({
-  testID,
-  label,
-  icon,
-  tag,
-  trailing,
-  showDivider = true,
-  onPress,
-}: StatusRowProps) {
-  const { mode, spacing, colors } = useEdsTheme();
-  const tagGap = edsPx(spacing['spacing-1']);
-  const tapBackground = String(colors['event-tap']);
-  const dividerInset = getEgItemDividerInset(true);
-
-  const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        row: {
-          flexDirection: 'row',
-          alignItems: 'center',
-          alignSelf: 'stretch',
-          width: '100%',
-          minHeight: EG_ITEM_MIN_HEIGHT,
-          paddingHorizontal: EG_ITEM_PAD_H,
-          paddingVertical: EG_ITEM_PAD_V,
-          borderRadius: EG_ITEM_TAP_RADIUS,
-          borderCurve: 'continuous',
-        },
-        iconSlot: {
-          width: EG_ITEM_ICON_SLOT,
-          marginRight: EG_ITEM_ICON_GAP,
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        labelRow: {
-          flex: 1,
-          minWidth: 0,
-          flexDirection: 'row',
-          alignItems: 'center',
-        },
-        label: {
-          flexShrink: 1,
-        },
-        tag: {
-          marginLeft: tagGap,
-          flexShrink: 0,
-        },
-        trailing: {
-          flexShrink: 0,
-          marginLeft: 'auto',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: edsPx(spacing['spacing-2']),
-        },
-        dividerWrap: {
-          alignSelf: 'stretch',
-          paddingLeft: dividerInset,
-          paddingRight: EG_ITEM_PAD_H,
-        },
-      }),
-    [dividerInset, spacing, tagGap],
-  );
-
-  return (
-    <>
-      <EgDataListRowPressable
-        testID={testID}
-        accessibilityLabel={label}
-        onPress={onPress}
-        pressIntensity="xs"
-        style={({ pressed }) =>
-          StyleSheet.flatten([styles.row, pressed ? { backgroundColor: tapBackground } : null])
-        }
-      >
-        <View style={styles.iconSlot}>{icon}</View>
-        <View style={styles.labelRow}>
-          <SceneText variant="body" numberOfLines={1} style={styles.label}>
-            {label}
-          </SceneText>
-          <View style={styles.tag}>{tag}</View>
-        </View>
-        <View style={styles.trailing}>
-          {trailing}
-          <EgSymbol
-            name="eds-arrow-right-mini-ios"
-            mode={mode}
-            size="sm"
-            strokeColorToken="text-base-secondary"
-            accessibilityLabel=""
-          />
-        </View>
-      </EgDataListRowPressable>
-      {showDivider ? (
-        <View style={styles.dividerWrap}>
-          <EgDivider variant="module" mode={mode} orientation="horizontal" />
-        </View>
-      ) : null}
-    </>
-  );
-}
-
 /** 个人中心 — 分组设置列表；栈动效见 `usePersonalCenterScreenOptions`。 */
 export function PersonalCenterScene() {
   const { t } = useTranslation();
-  const { mode, spacing } = useEdsTheme();
+  const { mode, colors } = useEdsTheme();
   const navigation = useHomeStackNavigation();
   const locale = useAppStore((state) => state.locale);
   const themePreference = useAppStore((state) => state.themePreference);
@@ -207,14 +80,19 @@ export function PersonalCenterScene() {
     />
   );
 
-  const statusTag = (set: boolean, unsetLabel = t('profile.statusUnverified')) => (
-    <EgSystemTag
-      mode={mode}
-      size="sm"
-      systemType="subtle"
-      status={set ? 'success' : 'warning'}
-      label={set ? t('profile.statusSet') : unsetLabel}
-    />
+  const warningStatus = (label: string) => (
+    <>
+      <SceneText variant="bodySmall" style={{ color: String(colors['status-warning']) }}>
+        {label}
+      </SceneText>
+      <EgSymbol
+        name="eds-arrow-right-mini-ios"
+        mode={mode}
+        size="sm"
+        strokeColorToken="text-base-secondary"
+        accessibilityLabel=""
+      />
+    </>
   );
 
   return (
@@ -234,80 +112,58 @@ export function PersonalCenterScene() {
       </PersonalCenterSettingsGroup>
 
       <PersonalCenterSettingsGroup sectionTitle={t('profile.sectionSecurity')}>
-        <PersonalCenterStatusRow
+        <EgItem
           testID="profile-row-identity"
+          mode={mode}
           icon={rowIcon}
           label={t('profile.identityVerification')}
-          tag={statusTag(false)}
+          trailingDisplay="custom"
+          trailing={warningStatus(t('profile.statusUnverified'))}
+          showChevron
           onPress={() => navigation.navigate('IdentityVerification')}
+          showDivider
+          accessibilityLabel={t('profile.identityVerification')}
         />
-        <PersonalCenterStatusRow
+        <EgItem
           testID="profile-row-email"
+          mode={mode}
           icon={rowIcon}
           label={t('profile.email')}
-          tag={statusTag(true)}
+          showChevron
           onPress={() => navigation.navigate('AccountEmail')}
+          showDivider
+          accessibilityLabel={t('profile.email')}
         />
-        <PersonalCenterStatusRow
+        <EgItem
           testID="profile-row-google-auth"
+          mode={mode}
           icon={rowIcon}
           label={t('profile.googleAuthenticator')}
-          tag={statusTag(true)}
-          trailing={
-            <EgLink
-              mode={mode}
-              size="md"
-              tone="decor"
-              label={t('profile.googleAuthReset')}
-              onPress={() => navigation.navigate('GoogleAuthenticator')}
-            />
-          }
+          value={t('profile.statusEnabled')}
+          showChevron
           onPress={() => navigation.navigate('GoogleAuthenticator')}
+          showDivider
+          accessibilityLabel={t('profile.googleAuthenticator')}
         />
-        {transactionPasswordSet ? (
-          <EgItem
-            testID="profile-row-transaction-password"
-            mode={mode}
-            icon={rowIcon}
-            label={t('profile.transactionPassword')}
-            trailingDisplay="custom"
-            trailing={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: edsPx(spacing['spacing-2']) }}>
-                <EgLink
-                  mode={mode}
-                  size="md"
-                  tone="decor"
-                  label={t('profile.googleAuthReset')}
-                  onPress={() => navigation.navigate('SetTransactionPassword')}
-                />
-                <EgSymbol
-                  name="eds-arrow-right-mini-ios"
-                  mode={mode}
-                  size="sm"
-                  strokeColorToken="text-base-secondary"
-                  accessibilityLabel=""
-                />
-              </View>
-            }
-            showChevron={false}
-            onPress={() => navigation.navigate('SetTransactionPassword')}
-            showDivider
-            accessibilityLabel={t('profile.transactionPassword')}
-          />
-        ) : (
-          <PersonalCenterStatusRow
-            testID="profile-row-transaction-password"
-            icon={rowIcon}
-            label={t('profile.transactionPassword')}
-            tag={statusTag(false, t('profile.statusUnset'))}
-            onPress={() => navigation.navigate('SetTransactionPassword')}
-          />
-        )}
+        <EgItem
+          testID="profile-row-transaction-password"
+          mode={mode}
+          icon={rowIcon}
+          label={t('profile.transactionPassword')}
+          value={transactionPasswordSet ? t('profile.statusSet') : undefined}
+          trailingDisplay={transactionPasswordSet ? 'icon' : 'custom'}
+          trailing={transactionPasswordSet ? undefined : warningStatus(t('profile.statusUnset'))}
+          showChevron
+          onPress={() => navigation.navigate('SetTransactionPassword')}
+          showDivider
+          accessibilityLabel={t('profile.transactionPassword')}
+        />
         <EgItem
           testID="profile-row-passkey"
           mode={mode}
           icon={rowIcon}
           label={t('profile.passkey')}
+          value={t('profile.statusEnabled')}
           showChevron
           onPress={() => undefined}
           showDivider
