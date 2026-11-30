@@ -1,8 +1,16 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { EgItem } from '@/eds/item';
+import {
+  EgItem,
+  EG_ITEM_TRAILING_GAP,
+  EG_ITEM_TRAILING_ICON_COLOR,
+  EG_ITEM_TRAILING_ICON_STROKE,
+} from '@/eds/item';
+import { EgSymbol } from '@/eds/profile-icons';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { PersonalCenterItemLeadIcon } from '@/scenes/profile/PersonalCenterItemLeadIcon';
+import { edsPx } from '@/utils/edsTheme';
 
 type EgItemProps = ComponentProps<typeof EgItem>;
 
@@ -12,6 +20,9 @@ type PersonalCenterSettingsRowProps = {
   label: string;
   showDivider?: boolean;
   onPress?: () => void;
+  /** 箭头左侧附加区（状态文案、强度条等）。 */
+  trailingAccessory?: ReactNode;
+  showChevron?: boolean;
 } & Pick<
   EgItemProps,
   'value' | 'trailingDisplay' | 'menuItems' | 'selectedMenuId' | 'onMenuSelect' | 'accessibilityLabel'
@@ -30,9 +41,30 @@ export function PersonalCenterSettingsRow({
   selectedMenuId,
   onMenuSelect,
   accessibilityLabel,
+  trailingAccessory,
+  showChevron = true,
 }: PersonalCenterSettingsRowProps) {
   const { mode } = useEdsTheme();
   const isMenu = trailingDisplay === 'menu';
+  const hasAccessory = trailingAccessory != null;
+  const useCustomTrailing = hasAccessory;
+  const trailingGap = edsPx(EG_ITEM_TRAILING_GAP);
+
+  const trailing = useCustomTrailing ? (
+    <View style={[styles.trailingRow, { gap: trailingGap }]}>
+      {trailingAccessory}
+      {showChevron && !isMenu ? (
+        <EgSymbol
+          name="eds-arrow-right-mini-ios"
+          mode={mode}
+          size="sm"
+          strokeScaleToken={EG_ITEM_TRAILING_ICON_STROKE}
+          strokeColorToken={EG_ITEM_TRAILING_ICON_COLOR}
+          accessibilityLabel=""
+        />
+      ) : null}
+    </View>
+  ) : undefined;
 
   return (
     <EgItem
@@ -40,11 +72,12 @@ export function PersonalCenterSettingsRow({
       testID={testID}
       icon={<PersonalCenterItemLeadIcon name={iconName} />}
       label={label}
-      value={value}
+      value={useCustomTrailing ? undefined : value}
       padSize="lg"
-      trailingDisplay={trailingDisplay}
+      trailingDisplay={useCustomTrailing ? 'custom' : trailingDisplay}
+      trailing={trailing}
       trailingEnabled
-      showChevron={!isMenu}
+      showChevron={!isMenu && !useCustomTrailing && showChevron}
       menuItems={menuItems}
       selectedMenuId={selectedMenuId}
       onMenuSelect={onMenuSelect}
@@ -55,3 +88,10 @@ export function PersonalCenterSettingsRow({
     />
   );
 }
+
+const styles = StyleSheet.create({
+  trailingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+});

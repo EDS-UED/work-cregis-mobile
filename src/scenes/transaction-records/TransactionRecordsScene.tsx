@@ -11,31 +11,7 @@ import { edsPx } from '@/utils/edsTheme';
 
 type Props = StackScreenProps<TransactionRecordsStackParamList, 'TransactionRecordsMain'>;
 
-type CompareEntry = {
-  route: keyof Pick<
-    TransactionRecordsStackParamList,
-    | 'CompareTeamCenterCardTraditional'
-    | 'CompareTeamCenterCardGray'
-    | 'CompareHomeTodoCard'
-    | 'CompareHomeTodoDivider'
-  >;
-  labelKey: `compare.${string}`;
-};
-
-const COMPARE_ENTRIES: CompareEntry[] = [
-  {
-    route: 'CompareTeamCenterCardTraditional',
-    labelKey: 'compare.teamCenterCardTraditionalEntry',
-  },
-  {
-    route: 'CompareTeamCenterCardGray',
-    labelKey: 'compare.teamCenterCardGrayEntry',
-  },
-  { route: 'CompareHomeTodoCard', labelKey: 'compare.homeTodoCardEntry' },
-  { route: 'CompareHomeTodoDivider', labelKey: 'compare.homeTodoDividerEntry' },
-];
-
-/** 交易记录 Tab 根屏 · scroll edge 对比入口（独立于正式 Home / TeamCenter）。 */
+/** 交易记录 Tab 根屏 · 通知模板差异入口（独立栈 · jojo 数据）。 */
 export function TransactionRecordsScene({ navigation }: Props) {
   const { t } = useTranslation();
   const { mode, spacing } = useEdsTheme();
@@ -54,12 +30,9 @@ export function TransactionRecordsScene({ navigation }: Props) {
     [spacing],
   );
 
-  const onPressEntry = useCallback(
-    (route: CompareEntry['route']) => {
-      navigation.navigate(route);
-    },
-    [navigation],
-  );
+  const onPressNotificationDiff = useCallback(() => {
+    navigation.navigate('NotificationDiffHub');
+  }, [navigation]);
 
   return (
     <SceneScaffold
@@ -67,18 +40,15 @@ export function TransactionRecordsScene({ navigation }: Props) {
       subtitle={t('compare.hubSubtitle')}
     >
       <View style={styles.list}>
-        {COMPARE_ENTRIES.map((entry) => (
-          <EgDecorButton
-            key={entry.route}
-            mode={mode}
-            size="lg"
-            label={t(entry.labelKey)}
-            onPress={() => onPressEntry(entry.route)}
-            accessibilityLabel={t(entry.labelKey)}
-            testID={`compare-entry-${entry.route}`}
-            style={styles.entryButton}
-          />
-        ))}
+        <EgDecorButton
+          mode={mode}
+          size="lg"
+          label={t('compare.notificationDiffSelectEntry')}
+          onPress={onPressNotificationDiff}
+          accessibilityLabel={t('compare.notificationDiffSelectEntry')}
+          testID="compare-entry-notification-diff"
+          style={styles.entryButton}
+        />
       </View>
     </SceneScaffold>
   );

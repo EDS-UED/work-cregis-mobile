@@ -1,17 +1,21 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
 import type { MessageCategory } from '@/scenes/messages/messagesMock';
 import type { TeamCenterDetailId } from '@/scenes/team/teamCenterDetail';
 import type { TabRouteName } from '@/types/app';
 
-export type RootTabParamList = {
-  Home: undefined;
-  Wallet: undefined;
-  Collaboration: undefined;
-  TransactionRecords: undefined;
-};
-
 export type HomeStackParamList = {
   HomeMain: undefined;
   PersonalCenter: undefined;
+  ProfileEdit: undefined;
+  IdentityVerification: undefined;
+  AccountEmail: undefined;
+  ResetAccountEmail: undefined;
+  GoogleAuthenticator: undefined;
+  SetTransactionPassword: undefined;
+  LoginDevices: undefined;
+  MpcNetworkSettings: undefined;
+  About: undefined;
   TeamCenter: undefined;
   TeamCenterDetail: { id: TeamCenterDetailId };
   Messages: undefined;
@@ -30,10 +34,16 @@ export type AssetsStackParamList = {
 
 export type TransactionRecordsStackParamList = {
   TransactionRecordsMain: undefined;
-  CompareTeamCenterCardTraditional: undefined;
-  CompareTeamCenterCardGray: undefined;
-  CompareHomeTodoCard: undefined;
-  CompareHomeTodoDivider: undefined;
+  NotificationDiffHub: undefined;
+  NotificationDiffCategory: { category: MessageCategory };
+  NotificationDiffAnnouncement: { id: string };
+};
+
+export type RootTabParamList = {
+  Home: NavigatorScreenParams<HomeStackParamList> | undefined;
+  Wallet: NavigatorScreenParams<AssetsStackParamList> | undefined;
+  Collaboration: NavigatorScreenParams<CollaborationStackParamList> | undefined;
+  TransactionRecords: NavigatorScreenParams<TransactionRecordsStackParamList> | undefined;
 };
 
 export const tabRouteNames: TabRouteName[] = ['Home', 'Wallet', 'Collaboration', 'TransactionRecords'];

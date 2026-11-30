@@ -5,6 +5,7 @@ export const PERSONAL_CENTER_ITEM_ICONS = {
   email: 'eds-email',
   googleAuth: 'eds-google-authenticator',
   transactionPassword: 'eds-interface-lock',
+  passkey: 'eds-pentagram',
   device: 'eds-laptop',
   appearance: 'eds-thematic',
   language: 'eds-website',
