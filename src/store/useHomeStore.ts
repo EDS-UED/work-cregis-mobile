@@ -86,6 +86,7 @@ type HomeState = {
   activeTeamId: string;
   teams: TeamSwitcherItem[];
   setActiveTeam: (teamId: string) => void;
+  setTeamSwitcherOrder: (teams: TeamSwitcherItem[]) => void;
   teamDisplayName: string;
   teamPlanTier: TeamPlanTier;
   teamSubscriptionExpires: string;
@@ -101,6 +102,15 @@ type HomeState = {
   /** 交易密码是否已设置。默认未设置。 */
   transactionPasswordSet: boolean;
   setTransactionPasswordSet: (set: boolean) => void;
+  /** 交易密码强度 · 已设置时展示三竖条（默认强，逻辑后续接入）。 */
+  transactionPasswordStrength: 'strong' | 'medium' | 'weak';
+  setTransactionPasswordStrength: (strength: 'strong' | 'medium' | 'weak') => void;
+  identityVerified: boolean;
+  setIdentityVerified: (verified: boolean) => void;
+  googleAuthenticatorBound: boolean;
+  setGoogleAuthenticatorBound: (bound: boolean) => void;
+  passkeyBound: boolean;
+  setPasskeyBound: (bound: boolean) => void;
   /** 个人头像本地 uri · 未设置时用色板首字母。 */
   userAvatarUri: string | null;
   setUserAvatarUri: (uri: string | null) => void;
@@ -118,6 +128,9 @@ type HomeState = {
   /** 通知「标记为已读」后，列表红点与分类角标全部隐藏。 */
   notificationsMarkedRead: boolean;
   markAllNotificationsRead: () => void;
+  /** 交易记录 · 通知模板差异流 · 独立已读状态（不影响首页铃铛角标）。 */
+  notificationDiffMarkedRead: boolean;
+  markAllNotificationDiffRead: () => void;
 };
 
 /** @see `.cursor/rules/work.md` §4.3 */
@@ -141,7 +154,7 @@ const todoDetailTemplates: HomeTodoSheetDetail[] = [
     initiatorColorIndex: 0,
     recipientAddress: '0x3328309c493309c49ab12cd8e',
     businessType: 'paymentRequest',
-    occurredAt: '2027-11-28 13:23:45',
+    occurredAt: '2027/11/28 13:23:45',
     remark: null,
   },
   {
@@ -150,7 +163,7 @@ const todoDetailTemplates: HomeTodoSheetDetail[] = [
     initiatorColorIndex: 0,
     recipientAddress: '0x91f2b8e44a0c12df9e8b01',
     businessType: 'paymentRequest',
-    occurredAt: '2027-06-08 16:07:00',
+    occurredAt: '2027/06/08 16:07:00',
     remark: null,
   },
   {
@@ -159,7 +172,7 @@ const todoDetailTemplates: HomeTodoSheetDetail[] = [
     initiatorColorIndex: 0,
     recipientAddress: '0xac1200ff3311bb2200ee99',
     businessType: 'withdrawal',
-    occurredAt: '2027-06-08 16:07:00',
+    occurredAt: '2027/06/08 16:07:00',
     remark: '月末结算',
   },
 ];
@@ -240,15 +253,37 @@ export const useHomeStore = create<HomeState>((set, get) => ({
     set({
       activeTeamId: teamId,
       teamDisplayName: team.name,
+      companyName: team.name,
       teamId,
       teamPlanTier: team.planTier,
     });
   },
+  setTeamSwitcherOrder: (teams) => {
+    const { activeTeamId } = get();
+    const active = teams.find((item) => item.id === activeTeamId);
+    if (active) {
+      set({ teams });
+      return;
+    }
+    const fallback = teams[0];
+    if (!fallback) {
+      set({ teams });
+      return;
+    }
+    set({
+      teams,
+      activeTeamId: fallback.id,
+      teamDisplayName: fallback.name,
+      companyName: fallback.name,
+      teamId: fallback.id,
+      teamPlanTier: fallback.planTier,
+    });
+  },
   teamDisplayName: defaultTeam.name,
   teamPlanTier: defaultTeam.planTier,
-  teamSubscriptionExpires: '2028.12.30',
+  teamSubscriptionExpires: '2028/12/30',
   teamId: defaultTeam.id,
-  teamAccountBalance: '$ 1,280.50',
+  teamAccountBalance: '$ 1,280.53',
   teamGasBalance: '0.045 ETH',
   teamGasBalanceFiat: '($145.20)',
   userDisplayName: 'Alex Mah.',
@@ -257,6 +292,14 @@ export const useHomeStore = create<HomeState>((set, get) => ({
   setAccountEmail: (accountEmail) => set({ accountEmail }),
   transactionPasswordSet: false,
   setTransactionPasswordSet: (transactionPasswordSet) => set({ transactionPasswordSet }),
+  transactionPasswordStrength: 'strong',
+  setTransactionPasswordStrength: (transactionPasswordStrength) => set({ transactionPasswordStrength }),
+  identityVerified: false,
+  setIdentityVerified: (identityVerified) => set({ identityVerified }),
+  googleAuthenticatorBound: true,
+  setGoogleAuthenticatorBound: (googleAuthenticatorBound) => set({ googleAuthenticatorBound }),
+  passkeyBound: true,
+  setPasskeyBound: (passkeyBound) => set({ passkeyBound }),
   userAvatarUri: null,
   setUserAvatarUri: (userAvatarUri) => set({ userAvatarUri }),
   /** DS 头像色板 index 1 · `web3-avatar-2`（`#256034`）。 */
@@ -273,4 +316,6 @@ export const useHomeStore = create<HomeState>((set, get) => ({
   setTodoFilter: (todoFilter) => set({ todoFilter }),
   notificationsMarkedRead: false,
   markAllNotificationsRead: () => set({ notificationsMarkedRead: true }),
+  notificationDiffMarkedRead: false,
+  markAllNotificationDiffRead: () => set({ notificationDiffMarkedRead: true }),
 }));

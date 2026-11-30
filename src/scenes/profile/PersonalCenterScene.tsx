@@ -1,17 +1,17 @@
 import { useMemo } from 'react';
-import { EgSymbol } from '@/eds/profile-icons';
 import type { EgMenuItem } from '@/eds/menu';
-import { EgItem } from '@/eds/item';
 import { useTranslation } from 'react-i18next';
 
-import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { useHomeStackNavigation } from '@/scenes/home/useHomeStackNavigation';
+import { PersonalCenterPasswordStrengthMeter } from '@/scenes/profile/PersonalCenterPasswordStrengthMeter';
+import { PersonalCenterSettingsStatusText } from '@/scenes/profile/PersonalCenterSettingsStatusText';
 import { useAppStore, useHomeStore } from '@/store';
 import type { CurrencyUnit, LocaleCode, ThemePreference } from '@/types/app';
 import { PersonalCenterAccountProfileRow } from '@/scenes/profile/PersonalCenterAccountProfileRow';
+import { PERSONAL_CENTER_ITEM_ICONS } from '@/scenes/profile/personalCenterItemIcons';
 import { PersonalCenterSettingsGroup } from '@/scenes/profile/PersonalCenterSettingsGroup';
+import { PersonalCenterSettingsRow } from '@/scenes/profile/PersonalCenterSettingsRow';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
-import { SceneText } from '@/scenes/shared/SceneText';
 
 const LOCALE_LABEL_KEY: Record<LocaleCode, `profile.${string}`> = {
   'zh-CN': 'profile.localeValueZhCN',
@@ -34,7 +34,6 @@ const THEME_LABEL_KEY: Record<ThemePreference, `profile.${string}`> = {
 /** 个人中心 — 分组设置列表；栈动效见 `usePersonalCenterScreenOptions`。 */
 export function PersonalCenterScene() {
   const { t } = useTranslation();
-  const { mode, colors } = useEdsTheme();
   const navigation = useHomeStackNavigation();
   const locale = useAppStore((state) => state.locale);
   const themePreference = useAppStore((state) => state.themePreference);
@@ -42,7 +41,11 @@ export function PersonalCenterScene() {
   const setThemePreference = useAppStore((state) => state.setThemePreference);
   const currencyUnit = useAppStore((state) => state.currencyUnit);
   const setCurrencyUnit = useAppStore((state) => state.setCurrencyUnit);
+  const identityVerified = useHomeStore((state) => state.identityVerified);
+  const googleAuthenticatorBound = useHomeStore((state) => state.googleAuthenticatorBound);
   const transactionPasswordSet = useHomeStore((state) => state.transactionPasswordSet);
+  const transactionPasswordStrength = useHomeStore((state) => state.transactionPasswordStrength);
+  const passkeyBound = useHomeStore((state) => state.passkeyBound);
 
   const appearanceMenuItems = useMemo(
     (): EgMenuItem[] => [
@@ -71,198 +74,155 @@ export function PersonalCenterScene() {
     [t],
   );
 
-  const rowIcon = (
-    <EgSymbol
-      name="eds-pentagram"
-      mode={mode}
-      size="md"
-      accessibilityLabel=""
-    />
-  );
-
-  const warningStatus = (label: string) => (
-    <>
-      <SceneText variant="bodySmall" style={{ color: String(colors['status-warning']) }}>
-        {label}
-      </SceneText>
-      <EgSymbol
-        name="eds-arrow-right-mini-ios"
-        mode={mode}
-        size="sm"
-        strokeColorToken="text-base-secondary"
-        accessibilityLabel=""
-      />
-    </>
-  );
-
   return (
     <SceneScaffold title={t('profile.title')} showNavBack pageBackground="card">
       <PersonalCenterSettingsGroup>
         <PersonalCenterAccountProfileRow />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-change-nickname"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.changeNickname}
           label={t('profile.changeNickname')}
-          showChevron
-          onPress={() => navigation.navigate('ProfileEdit')}
           showDivider={false}
-          accessibilityLabel={t('profile.changeNickname')}
+          onPress={() => navigation.navigate('ProfileEdit')}
         />
       </PersonalCenterSettingsGroup>
 
       <PersonalCenterSettingsGroup sectionTitle={t('profile.sectionSecurity')}>
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-identity"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.identity}
           label={t('profile.identityVerification')}
-          trailingDisplay="custom"
-          trailing={warningStatus(t('profile.statusUnverified'))}
-          showChevron
+          trailingAccessory={
+            <PersonalCenterSettingsStatusText
+              colorToken={identityVerified ? 'status-success' : 'status-warning'}
+            >
+              {identityVerified
+                ? t('profile.identityStatusVerified')
+                : t('profile.statusUnverified')}
+            </PersonalCenterSettingsStatusText>
+          }
           onPress={() => navigation.navigate('IdentityVerification')}
-          showDivider
-          accessibilityLabel={t('profile.identityVerification')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-email"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.email}
           label={t('profile.email')}
-          showChevron
           onPress={() => navigation.navigate('AccountEmail')}
-          showDivider
-          accessibilityLabel={t('profile.email')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-google-auth"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.googleAuth}
           label={t('profile.googleAuthenticator')}
-          value={t('profile.statusEnabled')}
-          showChevron
+          trailingAccessory={
+            <PersonalCenterSettingsStatusText
+              colorToken={googleAuthenticatorBound ? 'status-success' : 'status-danger'}
+            >
+              {googleAuthenticatorBound
+                ? t('profile.statusEnabled')
+                : t('profile.bindingStatusUnbound')}
+            </PersonalCenterSettingsStatusText>
+          }
           onPress={() => navigation.navigate('GoogleAuthenticator')}
-          showDivider
-          accessibilityLabel={t('profile.googleAuthenticator')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-transaction-password"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.transactionPassword}
           label={t('profile.transactionPassword')}
-          value={transactionPasswordSet ? t('profile.statusSet') : undefined}
-          trailingDisplay={transactionPasswordSet ? 'icon' : 'custom'}
-          trailing={transactionPasswordSet ? undefined : warningStatus(t('profile.statusUnset'))}
-          showChevron
+          trailingAccessory={
+            transactionPasswordSet ? (
+              <>
+                <PersonalCenterSettingsStatusText colorToken="text-base-tertiary">
+                  {t('profile.statusSet')}
+                </PersonalCenterSettingsStatusText>
+                <PersonalCenterPasswordStrengthMeter strength={transactionPasswordStrength} />
+              </>
+            ) : (
+              <PersonalCenterSettingsStatusText colorToken="status-warning">
+                {t('profile.statusUnset')}
+              </PersonalCenterSettingsStatusText>
+            )
+          }
           onPress={() => navigation.navigate('SetTransactionPassword')}
-          showDivider
-          accessibilityLabel={t('profile.transactionPassword')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-passkey"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.passkey}
           label={t('profile.passkey')}
-          value={t('profile.statusEnabled')}
-          showChevron
+          trailingAccessory={
+            <PersonalCenterSettingsStatusText
+              colorToken={passkeyBound ? 'status-success' : 'status-danger'}
+            >
+              {passkeyBound ? t('profile.statusEnabled') : t('profile.bindingStatusUnbound')}
+            </PersonalCenterSettingsStatusText>
+          }
           onPress={() => undefined}
-          showDivider
-          accessibilityLabel={t('profile.passkey')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-device"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.device}
           label={t('profile.device')}
-          showChevron
-          onPress={() => navigation.navigate('LoginDevices')}
           showDivider={false}
-          accessibilityLabel={t('profile.device')}
+          onPress={() => navigation.navigate('LoginDevices')}
         />
       </PersonalCenterSettingsGroup>
 
       <PersonalCenterSettingsGroup sectionTitle={t('profile.sectionPreferences')}>
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-appearance"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.appearance}
           label={t('profile.appearance')}
           value={t(THEME_LABEL_KEY[themePreference])}
           trailingDisplay="menu"
           menuItems={appearanceMenuItems}
           selectedMenuId={themePreference}
           onMenuSelect={(id) => setThemePreference(id as ThemePreference)}
-          showDivider
-          accessibilityLabel={t('profile.appearance')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-language"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.language}
           label={t('profile.language')}
           value={t(LOCALE_LABEL_KEY[locale])}
           trailingDisplay="menu"
           menuItems={languageMenuItems}
           selectedMenuId={locale}
           onMenuSelect={(id) => setLocale(id as LocaleCode)}
-          showDivider
-          accessibilityLabel={t('profile.language')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-currency-unit"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.currencyUnit}
           label={t('profile.currencyUnit')}
           value={t(CURRENCY_LABEL_KEY[currencyUnit])}
           trailingDisplay="menu"
           menuItems={currencyMenuItems}
           selectedMenuId={currencyUnit}
           onMenuSelect={(id) => setCurrencyUnit(id as CurrencyUnit)}
-          showDivider
-          accessibilityLabel={t('profile.currencyUnit')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-timezone"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.timezone}
           label={t('profile.timezone')}
-          showChevron
-          onPress={() => undefined}
-          showDivider
-          accessibilityLabel={t('profile.timezone')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-mpc-network"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.mpcNetwork}
           label={t('profile.mpcNetworkSettings')}
-          showChevron
-          onPress={() => navigation.navigate('MpcNetworkSettings')}
           showDivider={false}
-          accessibilityLabel={t('profile.mpcNetworkSettings')}
+          onPress={() => navigation.navigate('MpcNetworkSettings')}
         />
       </PersonalCenterSettingsGroup>
 
       <PersonalCenterSettingsGroup sectionTitle={t('profile.sectionCregis')}>
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-customer-support"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.customerSupport}
           label={t('profile.customerSupport')}
-          showChevron
-          onPress={() => undefined}
-          showDivider
-          accessibilityLabel={t('profile.customerSupport')}
         />
-        <EgItem
+        <PersonalCenterSettingsRow
           testID="profile-row-about"
-          mode={mode}
-          icon={rowIcon}
+          iconName={PERSONAL_CENTER_ITEM_ICONS.about}
           label={t('profile.about')}
-          showChevron
-          onPress={() => navigation.navigate('About')}
           showDivider={false}
-          accessibilityLabel={t('profile.about')}
+          onPress={() => navigation.navigate('About')}
         />
       </PersonalCenterSettingsGroup>
     </SceneScaffold>

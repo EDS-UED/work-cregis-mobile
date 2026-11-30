@@ -61,6 +61,7 @@ export function MessagesCategoryScene({ route }: MessagesCategorySceneProps) {
     <SceneScaffold
       title={t(messageCategoryLabelKey[category])}
       showNavBack
+      shortPageScrollLayout
       overlayNavTrailing={
         nativeNavBar ? undefined : <MessagesNavClearButton onPress={markAllNotificationsRead} />
       }

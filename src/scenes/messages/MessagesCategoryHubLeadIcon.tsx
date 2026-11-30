@@ -2,37 +2,43 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { EgSymbol } from '@/eds/home-ui';
-import mobileTheme from '@/eds/tokens';
-import type { MessageCategory } from '@/scenes/messages/messagesMock';
+import { useThemeColors } from '@/hooks/useEffectiveTheme';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import type { MessageCategory } from '@/scenes/messages/messagesMock';
+import {
+  MESSAGE_HUB_LEAD_HUE_BY_CATEGORY,
+  messageHubLeadHueShellHex,
+  messageHubLeadHueUsesLightGlyph,
+} from '@/scenes/messages/messagesCategoryHubLeadHue';
+import {
+  messagesHubLeadSlotPx,
+  messagesHubLeadSymbolPx,
+} from '@/scenes/messages/messagesHubLeadIconMetrics';
 import { edsPx } from '@/utils/edsTheme';
 
-type ThemeMode = 'light' | 'dark';
-
-/** 前置页分类圆标。底色跟主设计：深绿 / 品牌绿 / 橙 / 海军蓝 / 天蓝，字形白色。 */
-const HUB_LEAD_ICON: Record<MessageCategory, string> = {
-  transaction: 'eds-coin-trading-fill',
-  collaboration: 'eds-circulation-fill',
-  amlAlert: 'eds-alarm-fill',
-  teamActivity: 'eds-team-fill',
-  announcement: 'eds-push-fill',
+const HUB_LEAD_ICON_BY_CATEGORY: Record<MessageCategory, string> = {
+  transaction: 'eds-coin-trading',
+  collaboration: 'eds-circulation',
+  amlAlert: 'eds-alarm',
+  teamActivity: 'eds-team',
+  announcement: 'eds-push',
 };
-
-const TAG_BAR = mobileTheme.tags.custom as Record<
-  'orange' | 'clear-sky',
-  Record<ThemeMode, { bar: string }>
->;
 
 type MessagesCategoryHubLeadIconProps = {
   category: MessageCategory;
 };
 
+/** 通知前置 · `capsule-md` + Palette Hue 底 + 线框 · `symbol-sm` · 白描边（五色头像）。 */
 export function MessagesCategoryHubLeadIcon({
   category,
 }: MessagesCategoryHubLeadIconProps) {
-  const { mode, colors, spacing } = useEdsTheme();
-  const slot = edsPx(spacing['capsule-lg']);
-  const background = hubLeadBackground(category, mode, colors);
+  const colors = useThemeColors();
+  const { mode, spacing } = useEdsTheme();
+  const slot = messagesHubLeadSlotPx(spacing);
+  const iconPx = messagesHubLeadSymbolPx(spacing);
+  const hueId = MESSAGE_HUB_LEAD_HUE_BY_CATEGORY[category];
+  const shellBg = messageHubLeadHueShellHex(hueId, mode, colors as Record<string, unknown>);
+  const lightGlyph = messageHubLeadHueUsesLightGlyph(hueId, mode);
 
   const styles = useMemo(
     () =>
@@ -43,42 +49,22 @@ export function MessagesCategoryHubLeadIcon({
           borderRadius: edsPx(spacing['radius-full']),
           alignItems: 'center',
           justifyContent: 'center',
-          overflow: 'hidden',
-          backgroundColor: background,
+          backgroundColor: shellBg,
         },
       }),
-    [background, slot, spacing],
+    [shellBg, slot, spacing],
   );
 
   return (
     <View style={styles.shell}>
       <EgSymbol
-        name={HUB_LEAD_ICON[category]}
+        name={HUB_LEAD_ICON_BY_CATEGORY[category]}
         mode={mode}
-        size="md"
-        fillTone="primary"
-        strokeColorToken="text-same-white"
+        displayPx={iconPx}
+        fillTone={lightGlyph ? 'primary' : 'decor'}
+        strokeColorToken={lightGlyph ? 'text-base-primary' : 'stroke-same-white'}
         accessibilityLabel=""
       />
     </View>
   );
-}
-
-function hubLeadBackground(
-  category: MessageCategory,
-  mode: ThemeMode,
-  colors: Record<string, string>,
-): string {
-  switch (category) {
-    case 'transaction':
-      return String(colors['material-decor']);
-    case 'collaboration':
-      return String(colors['material-brand']);
-    case 'amlAlert':
-      return TAG_BAR.orange[mode].bar;
-    case 'teamActivity':
-      return String(colors['material-match']);
-    case 'announcement':
-      return TAG_BAR['clear-sky'][mode].bar;
-  }
 }
