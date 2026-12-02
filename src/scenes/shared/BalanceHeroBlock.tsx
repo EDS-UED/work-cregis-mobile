@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { EgOdometer } from '@/eds/animations';
@@ -43,7 +43,6 @@ function BalanceVisibilityIcon({
 export function BalanceHeroBlock({
   balanceVisible,
   balanceText,
-  balanceOdometerIntroKey,
   balanceLabel,
   mode,
   colors,
@@ -64,7 +63,6 @@ export function BalanceHeroBlock({
 }: {
   balanceVisible: boolean;
   balanceText: string;
-  balanceOdometerIntroKey?: number;
   balanceLabel: string;
   mode: 'light' | 'dark';
   colors: ReturnType<typeof useEdsTheme>['colors'];
@@ -84,7 +82,13 @@ export function BalanceHeroBlock({
   /** 打开时数字滚动 intro · 切换 Sheet 等场景可关。 */
   animateAmountIntro?: boolean;
 }) {
-  const odometerIntroKey = balanceOdometerIntroKey ?? 0;
+  const [odometerIntroKey, setOdometerIntroKey] = useState(0);
+  const [odometerIntroFromToggle, setOdometerIntroFromToggle] = useState(false);
+  const handleToggle = useCallback(() => {
+    setOdometerIntroFromToggle(true);
+    setOdometerIntroKey((key) => key + 1);
+    onToggle();
+  }, [onToggle]);
   const typography = useEdsTypography();
   const labelIconGap = edsPx(spacing['spacing-1']);
   const assetChartGap = edsPx(spacing['spacing-3']);
@@ -103,7 +107,7 @@ export function BalanceHeroBlock({
       }}
     >
       <Pressable
-        onPress={onToggle}
+        onPress={handleToggle}
         accessibilityRole="button"
         accessibilityLabel={balanceVisible ? hideBalanceLabel : showBalanceLabel}
         style={{ flex: 1, flexShrink: 1, minWidth: 0, alignSelf: 'stretch' }}
@@ -129,7 +133,7 @@ export function BalanceHeroBlock({
               <EgOdometer
                 key={`${balanceText}-${odometerIntroKey}`}
                 value={balanceText}
-                animateIntro
+                animateIntro={odometerIntroFromToggle}
                 textStyle={balanceAmountTextStyle}
                 testID={amountTestID}
               />

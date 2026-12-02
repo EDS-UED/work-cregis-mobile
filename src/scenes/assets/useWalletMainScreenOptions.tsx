@@ -6,6 +6,7 @@ import { egNavBarNativeStackOptions } from '@/eds/nav-bar';
 import { shouldUseEgEdsAnimaNativePage } from '@/eds/page-motion';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { edsPageRootScreenOptions } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
+import { cregisTabContentWaveScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { edsPageBackground } from '@/utils/edsTheme';
 
 import { useWalletIosNativeHeaderItems } from '@/scenes/assets/useWalletIosNativeHeaderItems';
@@ -19,6 +20,7 @@ export function useWalletMainScreenOptions(): StackNavigationOptions {
   return useMemo(() => {
     if (shouldUseEgEdsAnimaNativePage()) {
       return {
+        ...cregisTabContentWaveScreenOptions,
         ...egNavBarNativeStackOptions({
           title: t('tabs.wallet'),
           showTitle: false,
@@ -33,6 +35,7 @@ export function useWalletMainScreenOptions(): StackNavigationOptions {
 
     return {
       ...edsPageRootScreenOptions,
+      ...cregisTabContentWaveScreenOptions,
       headerShown: false,
       cardStyle: { backgroundColor: pageBackground, overflow: 'visible' },
     };

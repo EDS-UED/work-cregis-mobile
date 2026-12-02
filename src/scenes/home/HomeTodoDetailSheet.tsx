@@ -7,11 +7,7 @@ import { EgDivider, EgSymbol } from '@/eds/home-ui';
 import { EgTextarea } from '@/eds/input';
 import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
 import { PageStackLayer, usePageStack } from '@/eds/page-stack';
-import {
-  EgSheets,
-  type EgSheetsActionsBlankCompensation,
-  type EgSheetsDetent,
-} from '@/eds/sheets';
+import { EgSheets, type EgSheetsDetent } from '@/eds/sheets';
 import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgLink } from '@/eds/link-button';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
@@ -68,6 +64,18 @@ function DetailFieldRow({
 }
 
 const TODO_SHEET_REJECT_PAGE = 'reject' as const;
+
+/** Sheet 底栏单格 · 等分父级 row。 */
+const TODO_SHEET_DUAL_ACTION_CELL_STYLE = {
+  flex: 1,
+  minWidth: 0,
+} as const;
+
+/** 格内按钮通栏（压住 EgButtonBase `alignSelf: 'flex-start'`）。 */
+const TODO_SHEET_DUAL_ACTION_BUTTON_STYLE = {
+  alignSelf: 'stretch',
+  width: '100%',
+} as const;
 
 function sheetActionsRow(
   spacing: ReturnType<typeof useEdsTheme>['spacing'],
@@ -371,11 +379,17 @@ export function HomeTodoDetailSheet({ visible, item, onDismiss }: HomeTodoDetail
   );
 
   const detailActions = useMemo(
-    () =>
-      sheetActionsRow(
-        spacing,
-        0,
-        <>
+    () => (
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          alignSelf: 'stretch',
+          width: '100%',
+          gap: edsPx(spacing['spacing-2']),
+        }}
+      >
+        <View style={TODO_SHEET_DUAL_ACTION_CELL_STYLE}>
           <EgOptionButton
             label={t('home.todoSheetReject')}
             mode={mode}
@@ -383,18 +397,21 @@ export function HomeTodoDetailSheet({ visible, item, onDismiss }: HomeTodoDetail
             figmaType="primary"
             labelStyle="danger"
             onPress={openReject}
-            style={{ flex: 1 }}
+            style={TODO_SHEET_DUAL_ACTION_BUTTON_STYLE}
           />
+        </View>
+        <View style={TODO_SHEET_DUAL_ACTION_CELL_STYLE}>
           <EgDecorButton
             label={t('home.todoSheetApprove')}
             mode={mode}
             size="lg"
             figmaType="primary"
             onPress={() => undefined}
-            style={{ flex: 1 }}
+            style={TODO_SHEET_DUAL_ACTION_BUTTON_STYLE}
           />
-        </>,
-      ),
+        </View>
+      </View>
+    ),
     [mode, openReject, spacing, t],
   );
 
@@ -486,7 +503,6 @@ export function HomeTodoDetailSheet({ visible, item, onDismiss }: HomeTodoDetail
       initialDetent="adaptive"
       detent={sheetDetent}
       onDetentChange={setSheetDetent}
-      actionsBlankCompensation={'spacing-14' as EgSheetsActionsBlankCompensation}
       contentStyle={
         sheetContentPaddingBottom > 0 ? { paddingBottom: sheetContentPaddingBottom } : null
       }

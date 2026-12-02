@@ -1,6 +1,5 @@
 import { CREGIS_TAB_BAR_NATIVE_TABS } from '@/eds/cregis-tab-bar';
 import type { ThemeMode } from '@/eds/theme';
-
 import { getCregisThemeColors } from '@/utils/edsTheme';
 
 /** iOS 26+ 系统 Tab — 选中 tint 对齐 `--material-decor`。 */

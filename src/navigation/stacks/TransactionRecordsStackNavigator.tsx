@@ -11,6 +11,7 @@ import {
   edsPageRootScreenOptions,
   edsPageStackNavigatorExtraProps,
 } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
+import { cregisTabContentWaveScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
 import type { TransactionRecordsStackParamList } from '@/navigation/types';
 
@@ -41,7 +42,7 @@ export function TransactionRecordsStackNavigator() {
       <Stack.Screen
         name="TransactionRecordsMain"
         component={TransactionRecordsScene}
-        options={{ ...edsPageRootScreenOptions }}
+        options={{ ...edsPageRootScreenOptions, ...cregisTabContentWaveScreenOptions }}
       />
       <Stack.Screen
         name="NotificationDiffHub"
