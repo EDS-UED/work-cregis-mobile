@@ -5,7 +5,18 @@ import { HomeMainScreen } from '@/scenes/home/HomeMainScreen';
 import { MessagesCategoryScene } from '@/scenes/messages/MessagesCategoryScene';
 import { useMessagesCategoryScreenOptions } from '@/scenes/messages/useMessagesCategoryScreenOptions';
 import { useMessagesScreenOptions } from '@/scenes/messages/useMessagesScreenOptions';
+import { useAboutScreenOptions } from '@/scenes/profile/useAboutScreenOptions';
+import {
+  useAccountEmailScreenOptions,
+  useResetAccountEmailScreenOptions,
+} from '@/scenes/profile/useAccountEmailScreenOptions';
+import { useGoogleAuthenticatorScreenOptions } from '@/scenes/profile/useGoogleAuthenticatorScreenOptions';
+import { useIdentityVerificationScreenOptions } from '@/scenes/profile/useIdentityVerificationScreenOptions';
+import { useLoginDevicesScreenOptions } from '@/scenes/profile/useLoginDevicesScreenOptions';
+import { useMpcNetworkSettingsScreenOptions } from '@/scenes/profile/useMpcNetworkSettingsScreenOptions';
 import { usePersonalCenterScreenOptions } from '@/scenes/profile/usePersonalCenterScreenOptions';
+import { useProfileEditScreenOptions } from '@/scenes/profile/useProfileEditScreenOptions';
+import { useSetTransactionPasswordScreenOptions } from '@/scenes/profile/useSetTransactionPasswordScreenOptions';
 import { useScanScreenOptions } from '@/scenes/scan/useScanScreenOptions';
 import { useTeamCenterDetailScreenOptions } from '@/scenes/team/useTeamCenterDetailScreenOptions';
 import { useTeamCenterScreenOptions } from '@/scenes/team/useTeamCenterScreenOptions';
@@ -16,6 +27,15 @@ import type { HomeStackParamList } from '@/navigation/types';
 const Stack = createCregisPageStackNavigator<HomeStackParamList>();
 
 let personalCenterScreen: ComponentType<object> | null = null;
+let profileEditScreen: ComponentType<object> | null = null;
+let identityVerificationScreen: ComponentType<object> | null = null;
+let accountEmailScreen: ComponentType<object> | null = null;
+let resetAccountEmailScreen: ComponentType<object> | null = null;
+let googleAuthenticatorScreen: ComponentType<object> | null = null;
+let setTransactionPasswordScreen: ComponentType<object> | null = null;
+let loginDevicesScreen: ComponentType<object> | null = null;
+let mpcNetworkSettingsScreen: ComponentType<object> | null = null;
+let aboutScreen: ComponentType<object> | null = null;
 let teamCenterScreen: ComponentType<object> | null = null;
 let teamCenterDetailScreen: ComponentType<object> | null = null;
 let messagesHubScreen: ComponentType<object> | null = null;
@@ -27,6 +47,86 @@ function PersonalCenterRoute(props: object) {
       .PersonalCenterScene as ComponentType<object>;
   }
   const Screen = personalCenterScreen;
+  return <Screen {...props} />;
+}
+
+function ProfileEditRoute(props: object) {
+  if (!profileEditScreen) {
+    profileEditScreen = require('@/scenes/profile/ProfileEditScene')
+      .ProfileEditScene as ComponentType<object>;
+  }
+  const Screen = profileEditScreen;
+  return <Screen {...props} />;
+}
+
+function IdentityVerificationRoute(props: object) {
+  if (!identityVerificationScreen) {
+    identityVerificationScreen = require('@/scenes/profile/IdentityVerificationScene')
+      .IdentityVerificationScene as ComponentType<object>;
+  }
+  const Screen = identityVerificationScreen;
+  return <Screen {...props} />;
+}
+
+function AccountEmailRoute(props: object) {
+  if (!accountEmailScreen) {
+    accountEmailScreen = require('@/scenes/profile/AccountEmailScene')
+      .AccountEmailScene as ComponentType<object>;
+  }
+  const Screen = accountEmailScreen;
+  return <Screen {...props} />;
+}
+
+function ResetAccountEmailRoute(props: object) {
+  if (!resetAccountEmailScreen) {
+    resetAccountEmailScreen = require('@/scenes/profile/ResetAccountEmailScene')
+      .ResetAccountEmailScene as ComponentType<object>;
+  }
+  const Screen = resetAccountEmailScreen;
+  return <Screen {...props} />;
+}
+
+function GoogleAuthenticatorRoute(props: object) {
+  if (!googleAuthenticatorScreen) {
+    googleAuthenticatorScreen = require('@/scenes/profile/GoogleAuthenticatorScene')
+      .GoogleAuthenticatorScene as ComponentType<object>;
+  }
+  const Screen = googleAuthenticatorScreen;
+  return <Screen {...props} />;
+}
+
+function SetTransactionPasswordRoute(props: object) {
+  if (!setTransactionPasswordScreen) {
+    setTransactionPasswordScreen = require('@/scenes/profile/SetTransactionPasswordScene')
+      .SetTransactionPasswordScene as ComponentType<object>;
+  }
+  const Screen = setTransactionPasswordScreen;
+  return <Screen {...props} />;
+}
+
+function LoginDevicesRoute(props: object) {
+  if (!loginDevicesScreen) {
+    loginDevicesScreen = require('@/scenes/profile/LoginDevicesScene')
+      .LoginDevicesScene as ComponentType<object>;
+  }
+  const Screen = loginDevicesScreen;
+  return <Screen {...props} />;
+}
+
+function MpcNetworkSettingsRoute(props: object) {
+  if (!mpcNetworkSettingsScreen) {
+    mpcNetworkSettingsScreen = require('@/scenes/profile/MpcNetworkSettingsScene')
+      .MpcNetworkSettingsScene as ComponentType<object>;
+  }
+  const Screen = mpcNetworkSettingsScreen;
+  return <Screen {...props} />;
+}
+
+function AboutRoute(props: object) {
+  if (!aboutScreen) {
+    aboutScreen = require('@/scenes/profile/AboutScene').AboutScene as ComponentType<object>;
+  }
+  const Screen = aboutScreen;
   return <Screen {...props} />;
 }
 
@@ -67,6 +167,15 @@ function ScanRoute(props: object) {
 
 export function HomeStackNavigator() {
   const personalCenterOptions = usePersonalCenterScreenOptions();
+  const profileEditOptions = useProfileEditScreenOptions();
+  const identityVerificationOptions = useIdentityVerificationScreenOptions();
+  const accountEmailOptions = useAccountEmailScreenOptions();
+  const resetAccountEmailOptions = useResetAccountEmailScreenOptions();
+  const googleAuthenticatorOptions = useGoogleAuthenticatorScreenOptions();
+  const setTransactionPasswordOptions = useSetTransactionPasswordScreenOptions();
+  const loginDevicesOptions = useLoginDevicesScreenOptions();
+  const mpcNetworkSettingsOptions = useMpcNetworkSettingsScreenOptions();
+  const aboutOptions = useAboutScreenOptions();
   const teamCenterOptions = useTeamCenterScreenOptions();
   const teamCenterDetailOptions = useTeamCenterDetailScreenOptions();
   const messagesOptions = useMessagesScreenOptions();
@@ -86,6 +195,78 @@ export function HomeStackNavigator() {
         options={(props) => ({
           ...screenOptions(props),
           ...personalCenterOptions,
+        })}
+      />
+      <Stack.Screen
+        name="ProfileEdit"
+        component={ProfileEditRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...profileEditOptions,
+        })}
+      />
+      <Stack.Screen
+        name="IdentityVerification"
+        component={IdentityVerificationRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...identityVerificationOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AccountEmail"
+        component={AccountEmailRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...accountEmailOptions,
+        })}
+      />
+      <Stack.Screen
+        name="ResetAccountEmail"
+        component={ResetAccountEmailRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...resetAccountEmailOptions,
+        })}
+      />
+      <Stack.Screen
+        name="GoogleAuthenticator"
+        component={GoogleAuthenticatorRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...googleAuthenticatorOptions,
+        })}
+      />
+      <Stack.Screen
+        name="SetTransactionPassword"
+        component={SetTransactionPasswordRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...setTransactionPasswordOptions,
+        })}
+      />
+      <Stack.Screen
+        name="LoginDevices"
+        component={LoginDevicesRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...loginDevicesOptions,
+        })}
+      />
+      <Stack.Screen
+        name="MpcNetworkSettings"
+        component={MpcNetworkSettingsRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...mpcNetworkSettingsOptions,
+        })}
+      />
+      <Stack.Screen
+        name="About"
+        component={AboutRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...aboutOptions,
         })}
       />
       <Stack.Screen

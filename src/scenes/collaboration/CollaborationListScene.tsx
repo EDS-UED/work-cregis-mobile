@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { CollaborationTodoRow } from '@/scenes/collaboration/CollaborationTodoRow';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { TabContentWaveBlock, TabContentWaveScope } from '@/scenes/shared/TabContentWave';
 import { EgDataList } from '@/eds/data-list';
 import type { CollaborationStackParamList } from '@/navigation/types';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
@@ -111,6 +112,8 @@ export function CollaborationListScene({ navigation }: Props) {
             },
           ]}
         >
+          <TabContentWaveScope blockCount={3}>
+          <TabContentWaveBlock index={0}>
           <View style={styles.headerRow}>
             <View style={styles.titleCluster}>
               <SceneText variant="title">{t('scenes.collaborationTodoTitle')}</SceneText>
@@ -143,11 +146,15 @@ export function CollaborationListScene({ navigation }: Props) {
               />
             </View>
           </View>
+          </TabContentWaveBlock>
 
+          <TabContentWaveBlock index={1}>
           <SceneText variant="bodySmallSecondary">
             {t('scenes.collaborationPendingSummary', { count: totalPendingCount })}
           </SceneText>
+          </TabContentWaveBlock>
 
+          <TabContentWaveBlock index={2}>
           <EgDataList sceneContentInset={edsSceneContentInset(spacing)}>
             {items.map((item) => (
               <CollaborationTodoRow
@@ -164,6 +171,8 @@ export function CollaborationListScene({ navigation }: Props) {
               />
             ))}
           </EgDataList>
+          </TabContentWaveBlock>
+          </TabContentWaveScope>
         </ScrollView>
       </View>
     </View>

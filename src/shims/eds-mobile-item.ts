@@ -18,7 +18,11 @@ export {
   resolveEgItemPadVertical,
 } from '@eds/internal/dist/components/organisms/item/index.js';
 
-export { EG_ITEM_LEADING_ICON_STROKE } from '@eds/internal/dist/components/organisms/item/egItemMetrics.js';
+export {
+  EG_ITEM_LEADING_ICON_STROKE,
+  EG_ITEM_TRAILING_ICON_COLOR,
+  EG_ITEM_TRAILING_ICON_STROKE,
+} from '@eds/internal/dist/components/organisms/item/egItemMetrics.js';
 
 export type {
   EgItemPadSize,

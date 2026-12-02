@@ -433,7 +433,7 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 本地：git status 须 working tree clean
 ```
 
-仅备份 **`origin/yang`**：仍须 **全量 commit + 工作区干净**，再 `push origin yang`；交付块同上（**可省略** main/PR/EAS 若未跑 workflow，但须写明「仅 yang 备份 · 未发 preview」）。
+仅备份 **`origin/yang`**：仍须 **全量 commit + 工作区干净**，再 `push origin yang`；交付块同上（**不触发 EAS** — `publish-preview-update` 仅 `main` push；须写明「仅 yang 备份 · 未发 preview」）。
 
 用户要备份远程 `yang`：`push origin yang` 须 **先** 全量提交且工作区干净，**禁**部分提交后 push。
 

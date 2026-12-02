@@ -1,5 +1,4 @@
-import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { EgDivider } from '@/eds/home-ui';
 import {
@@ -16,6 +15,7 @@ import { WalletTopBar } from '@/scenes/assets/WalletTopBar';
 import { homeScrollTopReserve } from '@/scenes/home/HomeTopBar';
 import { WalletAssetRow } from '@/scenes/assets/WalletAssetRow';
 import { EdsGlassScreenShell } from '@/scenes/shared/EdsGlassScreenShell';
+import { TabContentWaveBlock, TabContentWaveScope } from '@/scenes/shared/TabContentWave';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { BalanceHeroBlock } from '@/scenes/shared/BalanceHeroBlock';
 import { EgDataList } from '@/eds/data-list';
@@ -71,19 +71,6 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
   const assets = useAssetsStore((s) => s.assets);
   const toggleBalanceVisible = useAssetsStore((s) => s.toggleBalanceVisible);
 
-  const [balanceOdometerIntroKey, setBalanceOdometerIntroKey] = useState(0);
-  const skipOdometerIntroOnNextFocus = useRef(true);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (skipOdometerIntroOnNextFocus.current) {
-        skipOdometerIntroOnNextFocus.current = false;
-        return;
-      }
-      setBalanceOdometerIntroKey((key) => key + 1);
-    }, []),
-  );
-
   const activeWalletBalance =
     wallets.find((w) => w.id === activeWalletId)?.balanceDisplay ??
     wallets[0]?.balanceDisplay ??
@@ -138,11 +125,11 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
   );
 
   const scrollBody = (
-    <>
+    <TabContentWaveScope blockCount={2}>
+      <TabContentWaveBlock index={0}>
       <BalanceHeroBlock
         balanceVisible={balanceVisible}
         balanceText={balanceText}
-        balanceOdometerIntroKey={balanceOdometerIntroKey}
         balanceLabel={t('scenes.walletAccountAssets')}
         mode={mode}
         colors={colors}
@@ -159,7 +146,9 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
       <View style={styles.balanceToListDivider}>
         <EgDivider variant="page" mode={mode} />
       </View>
+      </TabContentWaveBlock>
 
+      <TabContentWaveBlock index={1}>
       <View style={styles.currencySection}>
         <View style={styles.currencyHeaderBleed}>
           <SceneText variant="title" style={styles.currencyTitle}>
@@ -184,7 +173,8 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
           ))}
         </EgDataList>
       </View>
-    </>
+      </TabContentWaveBlock>
+    </TabContentWaveScope>
   );
 
   if (nativeNavBar) {

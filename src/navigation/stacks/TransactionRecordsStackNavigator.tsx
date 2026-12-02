@@ -1,28 +1,38 @@
 import { createCregisPageStackNavigator } from '@/navigation/createCregisPageStackNavigator';
 
-import { CompareHomeTodoCardScreen } from '@/scenes/compare/home-todo-card/CompareHomeTodoCardScreen';
-import { CompareHomeTodoDividerScreen } from '@/scenes/compare/home-todo-divider/CompareHomeTodoDividerScreen';
-import {
-  CompareTeamCenterCardGrayScene,
-  CompareTeamCenterCardTraditionalScene,
-} from '@/scenes/compare/team-center-card/CompareTeamCenterCardScene';
-import { useCompareTeamCenterCardScreenOptions } from '@/scenes/compare/team-center-card/useCompareTeamCenterCardScreenOptions';
+import type { ComponentType } from 'react';
+import { NotificationDiffCategoryScene } from '@/scenes/notification-diff/NotificationDiffCategoryScene';
+import { NotificationDiffHubScene } from '@/scenes/notification-diff/NotificationDiffHubScene';
+import { useNotificationDiffCategoryScreenOptions } from '@/scenes/notification-diff/useNotificationDiffCategoryScreenOptions';
+import { useNotificationDiffHubScreenOptions } from '@/scenes/notification-diff/useNotificationDiffHubScreenOptions';
+import { useNotificationDiffAnnouncementScreenOptions } from '@/scenes/notification-diff/useNotificationDiffAnnouncementScreenOptions';
 import { TransactionRecordsScene } from '@/scenes/transaction-records/TransactionRecordsScene';
 import {
   edsPageRootScreenOptions,
   edsPageStackNavigatorExtraProps,
 } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
+import { cregisTabContentWaveScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
 import type { TransactionRecordsStackParamList } from '@/navigation/types';
 
 const Stack = createCregisPageStackNavigator<TransactionRecordsStackParamList>();
 
+let notificationDiffAnnouncementScreen: ComponentType<object> | null = null;
+
+function NotificationDiffAnnouncementRoute(props: object) {
+  if (!notificationDiffAnnouncementScreen) {
+    notificationDiffAnnouncementScreen = require('@/scenes/notification-diff/NotificationDiffAnnouncementScene')
+      .NotificationDiffAnnouncementScene as ComponentType<object>;
+  }
+  const Screen = notificationDiffAnnouncementScreen;
+  return <Screen {...props} />;
+}
+
 export function TransactionRecordsStackNavigator() {
   const screenOptions = useCregisStackScreenOptions();
-  const compareTeamCenterTraditionalOptions =
-    useCompareTeamCenterCardScreenOptions('traditional');
-  const compareTeamCenterGrayOptions =
-    useCompareTeamCenterCardScreenOptions('gray');
+  const notificationDiffHubOptions = useNotificationDiffHubScreenOptions();
+  const notificationDiffCategoryOptions = useNotificationDiffCategoryScreenOptions();
+  const notificationDiffAnnouncementOptions = useNotificationDiffAnnouncementScreenOptions();
 
   return (
     <Stack.Navigator
@@ -32,31 +42,31 @@ export function TransactionRecordsStackNavigator() {
       <Stack.Screen
         name="TransactionRecordsMain"
         component={TransactionRecordsScene}
-        options={{ ...edsPageRootScreenOptions }}
+        options={{ ...edsPageRootScreenOptions, ...cregisTabContentWaveScreenOptions }}
       />
       <Stack.Screen
-        name="CompareTeamCenterCardTraditional"
-        component={CompareTeamCenterCardTraditionalScene}
+        name="NotificationDiffHub"
+        component={NotificationDiffHubScene}
         options={(props) => ({
           ...screenOptions(props),
-          ...compareTeamCenterTraditionalOptions(props),
+          ...notificationDiffHubOptions(props),
         })}
       />
       <Stack.Screen
-        name="CompareTeamCenterCardGray"
-        component={CompareTeamCenterCardGrayScene}
+        name="NotificationDiffCategory"
+        component={NotificationDiffCategoryScene}
         options={(props) => ({
           ...screenOptions(props),
-          ...compareTeamCenterGrayOptions(props),
+          ...notificationDiffCategoryOptions(props),
         })}
       />
       <Stack.Screen
-        name="CompareHomeTodoCard"
-        component={CompareHomeTodoCardScreen}
-      />
-      <Stack.Screen
-        name="CompareHomeTodoDivider"
-        component={CompareHomeTodoDividerScreen}
+        name="NotificationDiffAnnouncement"
+        component={NotificationDiffAnnouncementRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...notificationDiffAnnouncementOptions(props),
+        })}
       />
     </Stack.Navigator>
   );

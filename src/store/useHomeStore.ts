@@ -95,6 +95,25 @@ type HomeState = {
   teamGasBalance: string;
   teamGasBalanceFiat: string;
   userDisplayName: string;
+  setUserDisplayName: (name: string) => void;
+  /** 登录邮箱 · 重置电子邮箱后更新。 */
+  accountEmail: string;
+  setAccountEmail: (email: string) => void;
+  /** 交易密码是否已设置。默认未设置。 */
+  transactionPasswordSet: boolean;
+  setTransactionPasswordSet: (set: boolean) => void;
+  /** 交易密码强度 · 已设置时展示三竖条（默认强，逻辑后续接入）。 */
+  transactionPasswordStrength: 'strong' | 'medium' | 'weak';
+  setTransactionPasswordStrength: (strength: 'strong' | 'medium' | 'weak') => void;
+  identityVerified: boolean;
+  setIdentityVerified: (verified: boolean) => void;
+  googleAuthenticatorBound: boolean;
+  setGoogleAuthenticatorBound: (bound: boolean) => void;
+  passkeyBound: boolean;
+  setPasskeyBound: (bound: boolean) => void;
+  /** 个人头像本地 uri · 未设置时用色板首字母。 */
+  userAvatarUri: string | null;
+  setUserAvatarUri: (uri: string | null) => void;
   userAvatarColorIndex: number;
   totalBalanceDisplay: string;
   balanceVisible: boolean;
@@ -106,6 +125,12 @@ type HomeState = {
   setQuickEntryIds: (ids: QuickServiceId[]) => void;
   toggleBalanceVisible: () => void;
   setTodoFilter: (filter: HomeTodoFilter) => void;
+  /** 通知「标记为已读」后，列表红点与分类角标全部隐藏。 */
+  notificationsMarkedRead: boolean;
+  markAllNotificationsRead: () => void;
+  /** 交易记录 · 通知模板差异流 · 独立已读状态（不影响首页铃铛角标）。 */
+  notificationDiffMarkedRead: boolean;
+  markAllNotificationDiffRead: () => void;
 };
 
 /** @see `.cursor/rules/work.md` §4.3 */
@@ -262,6 +287,21 @@ export const useHomeStore = create<HomeState>((set, get) => ({
   teamGasBalance: '0.045 ETH',
   teamGasBalanceFiat: '($145.20)',
   userDisplayName: 'Alex Mah.',
+  setUserDisplayName: (userDisplayName) => set({ userDisplayName }),
+  accountEmail: 'testo@gmail.com',
+  setAccountEmail: (accountEmail) => set({ accountEmail }),
+  transactionPasswordSet: false,
+  setTransactionPasswordSet: (transactionPasswordSet) => set({ transactionPasswordSet }),
+  transactionPasswordStrength: 'strong',
+  setTransactionPasswordStrength: (transactionPasswordStrength) => set({ transactionPasswordStrength }),
+  identityVerified: false,
+  setIdentityVerified: (identityVerified) => set({ identityVerified }),
+  googleAuthenticatorBound: false,
+  setGoogleAuthenticatorBound: (googleAuthenticatorBound) => set({ googleAuthenticatorBound }),
+  passkeyBound: false,
+  setPasskeyBound: (passkeyBound) => set({ passkeyBound }),
+  userAvatarUri: null,
+  setUserAvatarUri: (userAvatarUri) => set({ userAvatarUri }),
   /** DS 头像色板 index 1 · `web3-avatar-2`（`#256034`）。 */
   userAvatarColorIndex: 1,
   totalBalanceDisplay: '$ 730,650.83',
@@ -274,4 +314,8 @@ export const useHomeStore = create<HomeState>((set, get) => ({
     set({ quickEntryIds: quickEntryIds.slice(0, 7) }),
   toggleBalanceVisible: () => set((state) => ({ balanceVisible: !state.balanceVisible })),
   setTodoFilter: (todoFilter) => set({ todoFilter }),
+  notificationsMarkedRead: false,
+  markAllNotificationsRead: () => set({ notificationsMarkedRead: true }),
+  notificationDiffMarkedRead: false,
+  markAllNotificationDiffRead: () => set({ notificationDiffMarkedRead: true }),
 }));

@@ -71,7 +71,6 @@ export function WalletAssetRow({
       tag={tag}
       subSegmentA={amountSegment}
       subSegmentB={` ${item.symbol}`}
-      boldSubA
       lead={<WalletCryptoListLead currency={item.symbol} />}
       trailing={null}
       onPress={handlePress}
