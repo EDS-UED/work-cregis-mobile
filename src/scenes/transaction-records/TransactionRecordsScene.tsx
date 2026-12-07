@@ -38,6 +38,7 @@ export function TransactionRecordsScene({ navigation }: Props) {
     <SceneScaffold
       title={t('scenes.transactionRecordsTitle')}
       subtitle={t('compare.hubSubtitle')}
+      tabContentWaveBlockCount={1}
     >
       <View style={styles.list}>
         <EgDecorButton

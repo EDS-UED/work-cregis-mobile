@@ -75,8 +75,8 @@ export const QUICK_SERVICE_SECTIONS: QuickServiceSection[] = [
     id: 'transfer',
     titleKey: 'home.quickServiceSectionTransfer',
     items: [
-      { id: 'send', icon: icon(), labelKey: 'home.send' },
-      { id: 'receive', icon: icon(), labelKey: 'home.receive' },
+      { id: 'send', icon: icon('eds-arrow-up'), labelKey: 'home.send' },
+      { id: 'receive', icon: icon('eds-arrow-down'), labelKey: 'home.receive' },
     ],
   },
   {
@@ -98,7 +98,7 @@ export const QUICK_SERVICE_SECTIONS: QuickServiceSection[] = [
       { id: 'strategy', icon: icon(), labelKey: 'home.quickServiceStrategy' },
       { id: 'log', icon: icon(), labelKey: 'home.quickServiceLog' },
       { id: 'automation', icon: icon(), labelKey: 'home.quickServiceAutomation' },
-      { id: 'whitelist', icon: icon(), labelKey: 'home.whitelist' },
+      { id: 'whitelist', icon: icon('eds-white-list'), labelKey: 'home.whitelist' },
       { id: 'blacklist', icon: icon(), labelKey: 'home.blacklist' },
     ],
   },

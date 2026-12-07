@@ -1,5 +1,4 @@
-import { useFocusEffect } from "@react-navigation/native";
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   Pressable,
   ScrollView,
@@ -44,6 +43,7 @@ import { HomeTodoFilterBar } from "@/scenes/home/HomeTodoFilterBar";
 import { HomeTopBar, homeScrollTopReserve } from "@/scenes/home/HomeTopBar";
 import { useHomeStackNavigation } from "@/scenes/home/useHomeStackNavigation";
 import { EdsGlassScreenShell } from "@/scenes/shared/EdsGlassScreenShell";
+import { TabContentWaveBlock, TabContentWaveScope } from "@/scenes/shared/TabContentWave";
 import { SceneText } from "@/scenes/shared/SceneText";
 import { BalanceHeroBlock } from "@/scenes/shared/BalanceHeroBlock";
 import { useHomeStore, type HomeTodoFilter, type HomeTodoItem } from "@/store";
@@ -311,19 +311,6 @@ export function HomeScene() {
   const [quickServicesVisible, setQuickServicesVisible] = useState(false);
   const [todoSheetItem, setTodoSheetItem] = useState<HomeTodoItem | null>(null);
   const [todoSheetVisible, setTodoSheetVisible] = useState(false);
-  const [balanceOdometerIntroKey, setBalanceOdometerIntroKey] = useState(0);
-  const skipOdometerIntroOnNextFocus = useRef(true);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (skipOdometerIntroOnNextFocus.current) {
-        skipOdometerIntroOnNextFocus.current = false;
-        return;
-      }
-      setBalanceOdometerIntroKey((key) => key + 1);
-    }, []),
-  );
-
   const quickEntryServices = useMemo(
     () => resolveQuickServices(quickEntryIds),
     [quickEntryIds],
@@ -439,12 +426,12 @@ export function HomeScene() {
   );
 
   const scrollBody = (
-    <>
+    <TabContentWaveScope blockCount={3}>
+      <TabContentWaveBlock index={0}>
       <View style={styles.balanceSection}>
         <BalanceHeroBlock
           balanceVisible={balanceVisible}
           balanceText={balanceText}
-          balanceOdometerIntroKey={balanceOdometerIntroKey}
           balanceLabel={t("home.estTotalValue")}
           mode={mode}
           colors={colors}
@@ -459,7 +446,9 @@ export function HomeScene() {
           assetChartTestID="home-balance-asset-chart"
         />
       </View>
+      </TabContentWaveBlock>
 
+      <TabContentWaveBlock index={1}>
       <View
         style={styles.quickActions}
         onLayout={(event) => setQuickActionsTrackWidth(event.nativeEvent.layout.width)}
@@ -502,6 +491,7 @@ export function HomeScene() {
           </View>
         ))}
       </View>
+      </TabContentWaveBlock>
 
       <HomeQuickServicesSheet
         visible={quickServicesVisible}
@@ -517,6 +507,7 @@ export function HomeScene() {
         }}
       />
 
+      <TabContentWaveBlock index={2}>
       <View style={styles.quickActionsToTodoDivider}>
         <EgDivider variant="page" mode={mode} />
       </View>
@@ -558,7 +549,8 @@ export function HomeScene() {
           </EgDataList>
         </HomeTodoFilterBar>
       </View>
-    </>
+      </TabContentWaveBlock>
+    </TabContentWaveScope>
   );
 
   const homeTopBarOverlay = useMemo(

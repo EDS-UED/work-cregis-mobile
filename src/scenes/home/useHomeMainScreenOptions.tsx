@@ -6,6 +6,7 @@ import { egNavBarNativeStackOptions } from '@/eds/nav-bar';
 import { shouldUseEgEdsAnimaNativePage } from '@/eds/page-motion';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { edsPageRootScreenOptions } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
+import { cregisTabContentWaveScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { edsPageBackground } from '@/utils/edsTheme';
 
 import { useHomeIosNativeHeaderItems } from '@/scenes/home/useHomeIosNativeHeaderItems';
@@ -30,6 +31,7 @@ export function useHomeMainScreenOptions(): StackNavigationOptions {
       });
       /** 只改标题/栏项；scroll edge 交给栈底 `EgEdsAnimaPage` defer + `useEgNavBarScroll`。 */
       return {
+        ...cregisTabContentWaveScreenOptions,
         title: hiddenTitle.title,
         headerTitleStyle: hiddenTitle.headerTitleStyle,
         ...iosItems,
@@ -39,6 +41,7 @@ export function useHomeMainScreenOptions(): StackNavigationOptions {
 
     return {
       ...edsPageRootScreenOptions,
+      ...cregisTabContentWaveScreenOptions,
       headerShown: false,
       cardStyle: { backgroundColor: pageBackground, overflow: 'visible' },
     };

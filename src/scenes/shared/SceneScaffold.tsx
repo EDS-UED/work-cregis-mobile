@@ -22,6 +22,10 @@ import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { EdsGlassScreenShell } from '@/scenes/shared/EdsGlassScreenShell';
 import { SceneText } from '@/scenes/shared/SceneText';
 import {
+  TabContentWaveBlock,
+  TabContentWaveScope,
+} from '@/scenes/shared/TabContentWave';
+import {
   edsNavContentGap,
   edsPageBackground,
   edsPageCardBackground,
@@ -65,6 +69,8 @@ type SceneScaffoldProps = PropsWithChildren<{
   bodyScrollOverlay?: ReactNode;
   /** 正文 `ScrollView` ref（与 {@link bodyScrollOverlay} 联动）。 */
   onBodyScrollRef?: (ref: ComponentRef<typeof ScrollView> | null) => void;
+  /** Tab 根屏 · 切换 Tab 时内容波浪（单块包整段正文）。 */
+  tabContentWaveBlockCount?: number;
 }>;
 
 export function SceneScaffold({
@@ -85,6 +91,7 @@ export function SceneScaffold({
   scrollContentPaddingRight,
   bodyScrollOverlay,
   onBodyScrollRef,
+  tabContentWaveBlockCount,
   children,
 }: SceneScaffoldProps) {
   const { colors, mode, spacing } = useEdsTheme();
@@ -225,16 +232,25 @@ export function SceneScaffold({
     contentExtentBottom: sceneContentPaddingBottom,
   });
 
-  const body = (
-  <>
-    {subtitle ? (
-      <View style={styles.subtitleBlock}>
-        <SceneText variant="footnote">{subtitle}</SceneText>
-      </View>
-    ) : null}
-    {children}
-  </>
+  const bodyCore = (
+    <>
+      {subtitle ? (
+        <View style={styles.subtitleBlock}>
+          <SceneText variant="footnote">{subtitle}</SceneText>
+        </View>
+      ) : null}
+      {children}
+    </>
   );
+
+  const body =
+    tabContentWaveBlockCount != null && tabContentWaveBlockCount > 0 ? (
+      <TabContentWaveScope blockCount={tabContentWaveBlockCount}>
+        <TabContentWaveBlock index={0}>{bodyCore}</TabContentWaveBlock>
+      </TabContentWaveScope>
+    ) : (
+      bodyCore
+    );
 
   const nativeScrollPaddingBottomResolved =
     (nativeScrollLayoutGate
