@@ -56,12 +56,7 @@ export function MessagesListRow({
       layout={layout}
       gap={mediaGap}
     >
-      <View style={{ flex: 1, minWidth: 0, gap: edsPx(spacing['spacing-1']) }}>
-        {timeLabel ? (
-          <SceneText variant="bodySmallTertiary" style={{ alignSelf: 'flex-start' }}>
-            {timeLabel}
-          </SceneText>
-        ) : null}
+      <View style={{ flex: 1, minWidth: 0, gap: edsPx(spacing['spacing-05']) }}>
         <View
           style={{
             flexDirection: 'row',
@@ -69,47 +64,64 @@ export function MessagesListRow({
             gap: edsPx(spacing['spacing-3']),
           }}
         >
-          <View style={{ flex: 1, minWidth: 0, gap: edsPx(spacing['spacing-05']) }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: titleGap,
-                alignSelf: 'stretch',
-              }}
+          <View
+            style={{
+              flex: 1,
+              minWidth: 0,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: titleGap,
+            }}
+          >
+            {unread ? (
+              <EgDataListReddot mode={mode} accessibilityLabel={t('messages.unreadBadge')} />
+            ) : null}
+            <EgDataListPrimaryText
+              mode={mode}
+              weight="heavy"
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={{ flex: 1, minWidth: 0 }}
             >
-              {unread ? (
-                <EgDataListReddot mode={mode} accessibilityLabel={t('messages.unreadBadge')} />
+              {title}
+            </EgDataListPrimaryText>
+          </View>
+          {timeLabel ? (
+            <SceneText variant="bodySmallTertiary" numberOfLines={1}>
+              {timeLabel}
+            </SceneText>
+          ) : null}
+        </View>
+        {subtitle || showArrow ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: edsPx(spacing['spacing-3']),
+            }}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {subtitle ? (
+                <EgDataListSubText
+                  mode={mode}
+                  segmentA={subtitle}
+                  segmentB=""
+                  ellipsizeMode="tail"
+                  style={{ alignSelf: 'stretch', marginLeft: subtitleIndent }}
+                />
               ) : null}
-              <EgDataListPrimaryText
-                mode={mode}
-                weight="heavy"
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                style={{ flex: 1, minWidth: 0 }}
-              >
-                {title}
-              </EgDataListPrimaryText>
             </View>
-            {subtitle ? (
-              <EgDataListSubText
+            {showArrow ? (
+              <EgSymbol
+                name="eds-arrow-right-ios"
                 mode={mode}
-                segmentA={subtitle}
-                ellipsizeMode="tail"
-                style={{ alignSelf: 'stretch', marginLeft: subtitleIndent }}
+                size="sm"
+                strokeColorToken="text-base-tertiary"
+                accessibilityLabel=""
               />
             ) : null}
           </View>
-          {showArrow ? (
-            <EgSymbol
-              name="eds-arrow-right-ios"
-              mode={mode}
-              size="sm"
-              strokeColorToken="text-base-tertiary"
-              accessibilityLabel=""
-            />
-          ) : null}
-        </View>
+        ) : null}
       </View>
     </EgDataListRow>
   );

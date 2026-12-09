@@ -7,6 +7,7 @@ import type { CategoryHubSubtitleSegments } from '@/scenes/messages/messagesCate
 import type { MessageCategory } from '@/scenes/messages/messagesMock';
 import { MessagesCategoryHubLeadIcon } from '@/scenes/messages/MessagesCategoryHubLeadIcon';
 import {
+  EG_DATA_LIST_SUB_TEXT_MAX_LINES,
   EgDataListPrimaryText,
   EgDataListRow,
   EgDataListSubText,
@@ -65,17 +66,19 @@ export function MessagesHubListRow({
           <EgDataListPrimaryText mode={mode} weight="heavy" numberOfLines={1}>
             {title}
           </EgDataListPrimaryText>
-          {timeLabel ? (
-            <SceneText variant="bodySmallTertiary" numberOfLines={1}>
-              {timeLabel}
-            </SceneText>
-          ) : null}
           <EgDataListSubText
             mode={mode}
             segmentA={subtitle.segmentA}
             segmentB={subtitle.segmentB}
             boldSegmentA={subtitle.boldSegmentA === true}
+            numberOfLines={EG_DATA_LIST_SUB_TEXT_MAX_LINES}
+            ellipsizeMode="tail"
           />
+          {timeLabel ? (
+            <SceneText variant="bodySmallTertiary" numberOfLines={1}>
+              {timeLabel}
+            </SceneText>
+          ) : null}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: trailGap }}>
           {unreadLabel ? (

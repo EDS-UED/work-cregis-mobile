@@ -2,6 +2,7 @@ import type { ComponentRef, PropsWithChildren, ReactElement, ReactNode } from 'r
 import { useLayoutEffect, useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useHeaderHeight } from '@react-navigation/elements';
 import {
   EgNavBar,
   EG_NAV_BAR_PADDING_BOTTOM,
@@ -71,6 +72,8 @@ type SceneScaffoldProps = PropsWithChildren<{
   onBodyScrollRef?: (ref: ComponentRef<typeof ScrollView> | null) => void;
   /** Tab 根屏 · 切换 Tab 时内容波浪（单块包整段正文）。 */
   tabContentWaveBlockCount?: number;
+  /** 钉在正文顶部（分段、搜索）· 不随列表滚走。ScrollView 仍是屏内首子，以保留 iOS 26 顶栏滚动。 */
+  pinnedHeader?: ReactNode;
 }>;
 
 export function SceneScaffold({
@@ -92,10 +95,12 @@ export function SceneScaffold({
   bodyScrollOverlay,
   onBodyScrollRef,
   tabContentWaveBlockCount,
+  pinnedHeader,
   children,
 }: SceneScaffoldProps) {
   const { colors, mode, spacing } = useEdsTheme();
   const navigation = useNavigation();
+  const nativeHeaderHeight = useHeaderHeight();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
@@ -252,6 +257,12 @@ export function SceneScaffold({
       bodyCore
     );
 
+  const contentPadH = contentPaddingHorizontal ?? edsSceneContentInset(spacing);
+  /** 原生透明顶栏用系统栏高；overlay 顶栏用 EDS 预留。分段和搜索放在列表滚动区之外。 */
+  const pinnedTopGap = overlayNav
+    ? overlayScrollPaddingTop
+    : nativeHeaderHeight + resolvedNavToContentGap;
+
   const nativeScrollPaddingBottomResolved =
     (nativeScrollLayoutGate
       ? nativeScrollLayout.contentContainerExtras.paddingBottom ?? 0
@@ -270,7 +281,52 @@ export function SceneScaffold({
       ? overlayScrollLayout.showsVerticalScrollIndicator
       : true);
 
+  const pinnedChrome = pinnedHeader ? (
+    <View
+      style={{
+        backgroundColor: pageBg,
+        paddingTop: pinnedTopGap,
+        paddingHorizontal: contentPadH,
+        paddingBottom: edsPx(spacing['spacing-3']),
+        zIndex: 2,
+      }}
+    >
+      {pinnedHeader}
+    </View>
+  ) : null;
+  const pinnedListPaddingBottom = overlayNav
+    ? overlayScrollPaddingBottom
+    : insets.bottom + (contentPaddingBottom ?? edsSceneContentInset(spacing));
+
   if (!overlayNav) {
+  if (pinnedChrome) {
+    return (
+      <View style={[styles.root, { backgroundColor: pageBg }]} collapsable={false}>
+        {pinnedChrome}
+        <ScrollView
+          ref={(node) => onBodyScrollRef?.(node)}
+          style={[nativeNavScrollSurfaceStyle(colors), { flex: 1, backgroundColor: pageBg }]}
+          contentInsetAdjustmentBehavior="never"
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
+          showsVerticalScrollIndicator={nativeBodyShowsScrollIndicator}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[
+            styles.content,
+            { paddingTop: 0, gap: 0, flexGrow: 1, paddingBottom: pinnedListPaddingBottom },
+          ]}
+        >
+          {body}
+        </ScrollView>
+        {fixedBottomChrome ? (
+          <View pointerEvents="box-none" style={StyleSheet.absoluteFill} collapsable={false}>
+            {bodyScrollOverlay}
+            {fixedBottomChrome}
+          </View>
+        ) : null}
+      </View>
+    );
+  }
   if (fixedBottomChrome) {
     return (
       <View style={styles.root} pointerEvents="box-none" collapsable={false}>
@@ -428,7 +484,26 @@ export function SceneScaffold({
         </View>
       }
     >
-      {fixedBottomChrome ? (
+      {pinnedChrome ? (
+        <View style={{ flex: 1, minHeight: 0, backgroundColor: pageBg }}>
+          {pinnedChrome}
+          <ScrollView
+            ref={(node) => onBodyScrollRef?.(node)}
+            style={[overlayNavScrollSurfaceStyle(), { flex: 1, backgroundColor: pageBg }]}
+            nestedScrollEnabled
+            onScroll={onScroll}
+            scrollEventThrottle={scrollEventThrottle}
+            showsVerticalScrollIndicator={overlayBodyShowsScrollIndicator}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[
+              styles.content,
+              { paddingTop: 0, gap: 0, flexGrow: 1, paddingBottom: pinnedListPaddingBottom },
+            ]}
+          >
+            {body}
+          </ScrollView>
+        </View>
+      ) : fixedBottomChrome ? (
         <View style={[styles.root, { minHeight: 0 }]} pointerEvents="box-none" collapsable={false}>
           <ScrollView
             ref={(node) => onBodyScrollRef?.(node)}

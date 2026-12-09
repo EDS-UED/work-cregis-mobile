@@ -24,6 +24,9 @@ export const TAB_BAR_HIDDEN_HOME_STACK_ROUTES = new Set<keyof HomeStackParamList
   'MessagesCategory',
   'MessagesAnnouncement',
   'Scan',
+  'AmlAutoRules',
+  'AmlQueryRecords',
+  'Blacklist',
 ]);
 
 export const CREGIS_RN_TAB_BAR_STYLE = {

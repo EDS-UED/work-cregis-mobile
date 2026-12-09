@@ -19,6 +19,9 @@ import { useMpcNetworkSettingsScreenOptions } from '@/scenes/profile/useMpcNetwo
 import { usePersonalCenterScreenOptions } from '@/scenes/profile/usePersonalCenterScreenOptions';
 import { useProfileEditScreenOptions } from '@/scenes/profile/useProfileEditScreenOptions';
 import { useSetTransactionPasswordScreenOptions } from '@/scenes/profile/useSetTransactionPasswordScreenOptions';
+import { useAmlAutoRulesScreenOptions } from '@/scenes/aml/useAmlAutoRulesScreenOptions';
+import { useAmlQueryRecordsScreenOptions } from '@/scenes/aml/useAmlQueryRecordsScreenOptions';
+import { useBlacklistScreenOptions } from '@/scenes/aml/useBlacklistScreenOptions';
 import { useScanScreenOptions } from '@/scenes/scan/useScanScreenOptions';
 import { useTeamCenterDetailScreenOptions } from '@/scenes/team/useTeamCenterDetailScreenOptions';
 import { useTeamCenterScreenOptions } from '@/scenes/team/useTeamCenterScreenOptions';
@@ -42,6 +45,9 @@ let teamCenterScreen: ComponentType<object> | null = null;
 let teamCenterDetailScreen: ComponentType<object> | null = null;
 let messagesHubScreen: ComponentType<object> | null = null;
 let scanScreen: ComponentType<object> | null = null;
+let amlAutoRulesScreen: ComponentType<object> | null = null;
+let amlQueryRecordsScreen: ComponentType<object> | null = null;
+let blacklistScreen: ComponentType<object> | null = null;
 let assetDistributionScreen: ComponentType<object> | null = null;
 let announcementDetailScreen: ComponentType<object> | null = null;
 
@@ -179,6 +185,32 @@ function AnnouncementDetailRoute(props: object) {
   return <Screen {...props} />;
 }
 
+function AmlAutoRulesRoute(props: object) {
+  if (!amlAutoRulesScreen) {
+    amlAutoRulesScreen = require('@/scenes/aml/AmlAutoRulesScene')
+      .AmlAutoRulesScene as ComponentType<object>;
+  }
+  const Screen = amlAutoRulesScreen;
+  return <Screen {...props} />;
+}
+
+function AmlQueryRecordsRoute(props: object) {
+  if (!amlQueryRecordsScreen) {
+    amlQueryRecordsScreen = require('@/scenes/aml/AmlQueryRecordsScene')
+      .AmlQueryRecordsScene as ComponentType<object>;
+  }
+  const Screen = amlQueryRecordsScreen;
+  return <Screen {...props} />;
+}
+
+function BlacklistRoute(props: object) {
+  if (!blacklistScreen) {
+    blacklistScreen = require('@/scenes/aml/BlacklistScene').BlacklistScene as ComponentType<object>;
+  }
+  const Screen = blacklistScreen;
+  return <Screen {...props} />;
+}
+
 function ScanRoute(props: object) {
   if (!scanScreen) {
     scanScreen = require('@/scenes/scan/ScanScene').ScanScene as ComponentType<object>;
@@ -203,6 +235,9 @@ export function HomeStackNavigator() {
   const messagesOptions = useMessagesScreenOptions();
   const messagesCategoryOptions = useMessagesCategoryScreenOptions();
   const scanOptions = useScanScreenOptions();
+  const amlAutoRulesOptions = useAmlAutoRulesScreenOptions();
+  const amlQueryRecordsOptions = useAmlQueryRecordsScreenOptions();
+  const blacklistOptions = useBlacklistScreenOptions();
   const assetDistributionOptions = useAssetDistributionScreenOptions();
   const announcementDetailOptions = useAnnouncementDetailScreenOptions();
   const screenOptions = useCregisStackScreenOptions();
@@ -348,6 +383,27 @@ export function HomeStackNavigator() {
           ...screenOptions(props),
           ...scanOptions(props),
         })}
+      />
+      <Stack.Screen
+        name="AmlAutoRules"
+        component={AmlAutoRulesRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...amlAutoRulesOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AmlQueryRecords"
+        component={AmlQueryRecordsRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...amlQueryRecordsOptions(props),
+        })}
+      />
+      <Stack.Screen
+        name="Blacklist"
+        component={BlacklistRoute}
+        options={blacklistOptions}
       />
     </Stack.Navigator>
   );

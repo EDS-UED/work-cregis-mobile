@@ -23,6 +23,9 @@ export type HomeStackParamList = {
   MessagesCategory: { category: MessageCategory };
   MessagesAnnouncement: { id: string };
   Scan: undefined;
+  AmlAutoRules: undefined;
+  AmlQueryRecords: undefined;
+  Blacklist: { address: string };
 };
 
 export type CollaborationStackParamList = {

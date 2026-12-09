@@ -28,6 +28,8 @@ const GRID_COLUMN_PERCENT = `${100 / GRID_COLUMNS}%` as const;
 type HomeQuickServicesSheetProps = {
   visible: boolean;
   onDismiss: () => void;
+  /** 浏览态点服务。编辑态仍只改快捷入口。 */
+  onOpenService?: (id: QuickServiceId) => void;
 };
 
 function QuickServiceSectionTitle({ children }: { children: string }) {
@@ -134,6 +136,7 @@ function SectionBlock({
 export function HomeQuickServicesSheet({
   visible,
   onDismiss,
+  onOpenService,
 }: HomeQuickServicesSheetProps) {
   const { t } = useTranslation();
   const { mode, colors, spacing } = useEdsTheme();
@@ -278,6 +281,13 @@ export function HomeQuickServicesSheet({
               tilePadding={tilePadding}
               labelGap={labelGap}
               mode={mode}
+              onPress={
+                bodyMode === 'browse' &&
+                (item.id === 'amlAutoRule' || item.id === 'amlQueryRecord') &&
+                onOpenService
+                  ? () => onOpenService(item.id)
+                  : undefined
+              }
               badge={
                 showRemoveFromCatalog
                   ? 'removeDecor'

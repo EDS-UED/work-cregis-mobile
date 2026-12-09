@@ -464,6 +464,13 @@ export function HomeScene() {
                   key={cell.service.id}
                   label={t(cell.service.labelKey)}
                   accessibilityLabel={t(cell.service.labelKey)}
+                  onPress={
+                    cell.service.id === "amlAutoRule"
+                      ? () => navigation.navigate("AmlAutoRules")
+                      : cell.service.id === "amlQueryRecord"
+                        ? () => navigation.navigate("AmlQueryRecords")
+                        : undefined
+                  }
                   iconSlot={
                     <QuickServiceHomeIcon
                       id={cell.service.id}
@@ -496,6 +503,16 @@ export function HomeScene() {
       <HomeQuickServicesSheet
         visible={quickServicesVisible}
         onDismiss={() => setQuickServicesVisible(false)}
+        onOpenService={(id) => {
+          if (id === "amlAutoRule") {
+            setQuickServicesVisible(false);
+            navigation.navigate("AmlAutoRules");
+          }
+          if (id === "amlQueryRecord") {
+            setQuickServicesVisible(false);
+            navigation.navigate("AmlQueryRecords");
+          }
+        }}
       />
 
       <HomeTodoDetailSheet
