@@ -25,6 +25,10 @@ export type HomeStackParamList = {
   Scan: undefined;
   AmlAutoRules: undefined;
   AmlQueryRecords: undefined;
+  Whitelist: undefined;
+  AddressTokenSelect: undefined;
+  AddressEntry: undefined;
+  AddressBatch: undefined;
   Blacklist: { address: string };
 };
 

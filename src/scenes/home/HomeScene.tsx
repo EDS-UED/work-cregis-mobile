@@ -469,7 +469,9 @@ export function HomeScene() {
                       ? () => navigation.navigate("AmlAutoRules")
                       : cell.service.id === "amlQueryRecord"
                         ? () => navigation.navigate("AmlQueryRecords")
-                        : undefined
+                        : cell.service.id === "whitelist"
+                          ? () => navigation.navigate("Whitelist")
+                          : undefined
                   }
                   iconSlot={
                     <QuickServiceHomeIcon
@@ -511,6 +513,10 @@ export function HomeScene() {
           if (id === "amlQueryRecord") {
             setQuickServicesVisible(false);
             navigation.navigate("AmlQueryRecords");
+          }
+          if (id === "whitelist") {
+            setQuickServicesVisible(false);
+            navigation.navigate("Whitelist");
           }
         }}
       />

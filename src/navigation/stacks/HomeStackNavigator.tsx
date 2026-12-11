@@ -19,6 +19,12 @@ import { useMpcNetworkSettingsScreenOptions } from '@/scenes/profile/useMpcNetwo
 import { usePersonalCenterScreenOptions } from '@/scenes/profile/usePersonalCenterScreenOptions';
 import { useProfileEditScreenOptions } from '@/scenes/profile/useProfileEditScreenOptions';
 import { useSetTransactionPasswordScreenOptions } from '@/scenes/profile/useSetTransactionPasswordScreenOptions';
+import { useAddressBookScreenOptions } from '@/scenes/address-book/useAddressBookScreenOptions';
+import { useAddressTokenSelectScreenOptions } from '@/scenes/address-book/useAddressTokenSelectScreenOptions';
+import {
+  useAddressBatchScreenOptions,
+  useAddressEntryScreenOptions,
+} from '@/scenes/address-book/useAddressDraftScreenOptions';
 import { useAmlAutoRulesScreenOptions } from '@/scenes/aml/useAmlAutoRulesScreenOptions';
 import { useAmlQueryRecordsScreenOptions } from '@/scenes/aml/useAmlQueryRecordsScreenOptions';
 import { useBlacklistScreenOptions } from '@/scenes/aml/useBlacklistScreenOptions';
@@ -47,6 +53,10 @@ let messagesHubScreen: ComponentType<object> | null = null;
 let scanScreen: ComponentType<object> | null = null;
 let amlAutoRulesScreen: ComponentType<object> | null = null;
 let amlQueryRecordsScreen: ComponentType<object> | null = null;
+let addressBookScreen: ComponentType<object> | null = null;
+let addressTokenSelectScreen: ComponentType<object> | null = null;
+let addressEntryScreen: ComponentType<object> | null = null;
+let addressBatchScreen: ComponentType<object> | null = null;
 let blacklistScreen: ComponentType<object> | null = null;
 let assetDistributionScreen: ComponentType<object> | null = null;
 let announcementDetailScreen: ComponentType<object> | null = null;
@@ -203,6 +213,42 @@ function AmlQueryRecordsRoute(props: object) {
   return <Screen {...props} />;
 }
 
+function AddressBookRoute(props: object) {
+  if (!addressBookScreen) {
+    addressBookScreen = require('@/scenes/address-book/AddressBookScene')
+      .AddressBookScene as ComponentType<object>;
+  }
+  const Screen = addressBookScreen;
+  return <Screen {...props} />;
+}
+
+function AddressTokenSelectRoute(props: object) {
+  if (!addressTokenSelectScreen) {
+    addressTokenSelectScreen = require('@/scenes/address-book/AddressTokenSelectScene')
+      .AddressTokenSelectScene as ComponentType<object>;
+  }
+  const Screen = addressTokenSelectScreen;
+  return <Screen {...props} />;
+}
+
+function AddressEntryRoute(props: object) {
+  if (!addressEntryScreen) {
+    addressEntryScreen = require('@/scenes/address-book/AddressEntryScene')
+      .AddressEntryScene as ComponentType<object>;
+  }
+  const Screen = addressEntryScreen;
+  return <Screen {...props} />;
+}
+
+function AddressBatchRoute(props: object) {
+  if (!addressBatchScreen) {
+    addressBatchScreen = require('@/scenes/address-book/AddressBatchScene')
+      .AddressBatchScene as ComponentType<object>;
+  }
+  const Screen = addressBatchScreen;
+  return <Screen {...props} />;
+}
+
 function BlacklistRoute(props: object) {
   if (!blacklistScreen) {
     blacklistScreen = require('@/scenes/aml/BlacklistScene').BlacklistScene as ComponentType<object>;
@@ -237,6 +283,10 @@ export function HomeStackNavigator() {
   const scanOptions = useScanScreenOptions();
   const amlAutoRulesOptions = useAmlAutoRulesScreenOptions();
   const amlQueryRecordsOptions = useAmlQueryRecordsScreenOptions();
+  const addressBookOptions = useAddressBookScreenOptions();
+  const addressTokenSelectOptions = useAddressTokenSelectScreenOptions();
+  const addressEntryOptions = useAddressEntryScreenOptions();
+  const addressBatchOptions = useAddressBatchScreenOptions();
   const blacklistOptions = useBlacklistScreenOptions();
   const assetDistributionOptions = useAssetDistributionScreenOptions();
   const announcementDetailOptions = useAnnouncementDetailScreenOptions();
@@ -398,6 +448,38 @@ export function HomeStackNavigator() {
         options={(props) => ({
           ...screenOptions(props),
           ...amlQueryRecordsOptions(props),
+        })}
+      />
+      <Stack.Screen
+        name="Whitelist"
+        component={AddressBookRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...addressBookOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AddressTokenSelect"
+        component={AddressTokenSelectRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...addressTokenSelectOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AddressEntry"
+        component={AddressEntryRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...addressEntryOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AddressBatch"
+        component={AddressBatchRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...addressBatchOptions,
         })}
       />
       <Stack.Screen

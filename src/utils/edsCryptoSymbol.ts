@@ -8,6 +8,10 @@ const CURRENCY_TO_EDS_CRYPTO_SYMBOL: Record<string, string> = {
   BTC: 'eds-btc-bitcoin',
   DEEP: 'eds-deep-deepbook protocol',
   ETH: 'eds-eth-ethereum',
+  MATIC: 'eds-pol-polygon',
+  TBNB: 'eds-bnb-binance coin',
+  TRX: 'eds-trx-tron',
+  USDC: 'eds-usdc-usdcoin',
   /** Mock ticker `GBG` → EDS Bitget Token icon */
   GBG: 'eds-bgb-bitget token',
   HYPE: 'eds-hype-hyperliquid',
