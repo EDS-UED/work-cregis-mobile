@@ -4,7 +4,7 @@ import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { SceneText } from '@/scenes/shared/SceneText';
 type PersonalCenterSettingsStatusTextProps = {
   children: ReactNode;
-  colorToken: 'status-success' | 'status-danger' | 'status-warning' | 'text-base-tertiary';
+  colorToken: 'status-success' | 'status-danger' | 'text-base-tertiary';
 };
 
 export function PersonalCenterSettingsStatusText({

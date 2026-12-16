@@ -8,7 +8,10 @@ import { shouldUseEgNavBarNativeStack } from '@/eds/nav-bar';
 import type { HomeStackParamList } from '@/navigation/types';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { MessagesHubListRow } from '@/scenes/messages/MessagesHubListRow';
-import { MessagesNavClearButton } from '@/scenes/messages/MessagesNavClearButton';
+import {
+  MessagesNavClearButton,
+  messagesNavClearAction,
+} from '@/scenes/messages/MessagesNavClearButton';
 import {
   MESSAGE_HUB_CATEGORY_ORDER,
   formatCategoryHubSubtitleSegments,
@@ -21,6 +24,8 @@ import {
   messageCategoryUnreadCounts,
   type MessageCategory,
 } from '@/scenes/messages/messagesMock';
+import { MessagesCategoryPage } from '@/scenes/messages/MessagesCategoryScene';
+import { CregisSplitPage, useCregisSplitPage } from '@/scenes/shared/CregisSplitPage';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { messagesDataListRowGap } from '@/scenes/messages/messagesDataListLayout';
 import { useHomeStore } from '@/store';
@@ -68,32 +73,43 @@ export function MessagesHubScene() {
     [i18n.language, t, unreadByCategory],
   );
 
+  const split = useCregisSplitPage<MessageCategory>(MESSAGE_HUB_CATEGORY_ORDER[0]);
+
   const openCategory = (category: MessageCategory) => {
-    navigation.navigate('MessagesCategory', { category });
+    split.open(category, () => navigation.navigate('MessagesCategory', { category }));
   };
 
   return (
-    <SceneScaffold
-      title={t('messages.title')}
-      showNavBack
-      shortPageScrollLayout
-      overlayNavTrailing={
-        nativeNavBar ? undefined : <MessagesNavClearButton onPress={markAllNotificationsRead} />
+    <CregisSplitPage
+      state={split}
+      auxiliary={
+        <SceneScaffold
+          title={t('messages.title')}
+          showNavBack
+          shortPageScrollLayout
+          overlayNavTrailing={
+            nativeNavBar ? undefined : (
+              <MessagesNavClearButton onPress={markAllNotificationsRead} />
+            )
+          }
+          navRight={messagesNavClearAction(t, markAllNotificationsRead)}
+        >
+          <EgDataList sceneContentInset={sceneInset} rowGap={messagesDataListRowGap(spacing)}>
+            {rows.map((row) => (
+              <MessagesHubListRow
+                key={row.category}
+                category={row.category}
+                title={row.title}
+                subtitle={row.subtitle}
+                timeLabel={row.timeLabel}
+                unreadCount={row.unreadCount}
+                onPress={() => openCategory(row.category)}
+              />
+            ))}
+          </EgDataList>
+        </SceneScaffold>
       }
-    >
-      <EgDataList sceneContentInset={sceneInset} rowGap={messagesDataListRowGap(spacing)}>
-        {rows.map((row) => (
-          <MessagesHubListRow
-            key={row.category}
-            category={row.category}
-            title={row.title}
-            subtitle={row.subtitle}
-            timeLabel={row.timeLabel}
-            unreadCount={row.unreadCount}
-            onPress={() => openCategory(row.category)}
-          />
-        ))}
-      </EgDataList>
-    </SceneScaffold>
+      renderPrimary={(category) => <MessagesCategoryPage key={category} category={category} />}
+    />
   );
 }

@@ -11,7 +11,10 @@ import type { TransactionRecordsStackParamList } from '@/navigation/types';
 import { HomeTodoEmptyState } from '@/scenes/home/HomeTodoEmptyState';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { MessagesListRow } from '@/scenes/notification-diff/MessagesListRow';
-import { NotificationDiffNavClearButton } from '@/scenes/notification-diff/NotificationDiffNavClearButton';
+import {
+  NotificationDiffNavClearButton,
+  notificationDiffNavClearAction,
+} from '@/scenes/notification-diff/NotificationDiffNavClearButton';
 import { MessagesListSectionHeader } from '@/scenes/notification-diff/MessagesListSectionHeader';
 import { resolveNotificationCopy } from '@/scenes/notification-diff/notificationExamples';
 import { messageCategoryLabelKey } from '@/scenes/notification-diff/messagesCategoryPreview';
@@ -19,8 +22,10 @@ import { resolveMessagesSectionLabel } from '@/scenes/messages/messagesSectionLa
 import {
   MESSAGE_MOCK_ITEMS,
   groupMessageItemsByDateSection,
+  type MessageCategory,
 } from '@/scenes/notification-diff/messagesMock';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
+import { useIsCregisSplitPrimaryPane } from '@/scenes/shared/CregisSplitPage';
 import { useHomeStore } from '@/store';
 import { edsPx, edsSceneContentInset } from '@/utils/edsTheme';
 
@@ -33,14 +38,19 @@ type NotificationDiffCategoryNav = StackNavigationProp<
   'NotificationDiffCategory'
 >;
 
-/** 通知模板差异 · 分类内页。 */
+/** 通知模板差异 · 分类内页 · Stack 路由入口。 */
 export function NotificationDiffCategoryScene({ route }: NotificationDiffCategorySceneProps) {
-  const { category } = route.params;
+  return <NotificationDiffCategoryPage category={route.params.category} />;
+}
+
+/** 通知模板差异 · 分类内页（Stack 页 / 并排主视图共用）。 */
+export function NotificationDiffCategoryPage({ category }: { category: MessageCategory }) {
   const navigation = useNavigation<NotificationDiffCategoryNav>();
   const { t, i18n } = useTranslation();
   const { spacing } = useEdsTheme();
   const sceneInset = edsSceneContentInset(spacing);
   const nativeNavBar = shouldUseEgNavBarNativeStack();
+  const splitPrimary = useIsCregisSplitPrimaryPane();
   const notificationDiffMarkedRead = useHomeStore((state) => state.notificationDiffMarkedRead);
   const markAllNotificationDiffRead = useHomeStore((state) => state.markAllNotificationDiffRead);
   const sectionGroupGap = edsPx(spacing['spacing-7']);
@@ -68,9 +78,12 @@ export function NotificationDiffCategoryScene({ route }: NotificationDiffCategor
       title={t(messageCategoryLabelKey[category])}
       showNavBack
       overlayNavTrailing={
-        nativeNavBar ? undefined : (
+        splitPrimary || nativeNavBar ? undefined : (
           <NotificationDiffNavClearButton onPress={markAllNotificationDiffRead} />
         )
+      }
+      navRight={
+        splitPrimary ? undefined : notificationDiffNavClearAction(t, markAllNotificationDiffRead)
       }
     >
       <EgDataList sceneContentInset={sceneInset} rowGap={sectionGroupGap}>

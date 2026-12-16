@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -8,6 +7,7 @@ import { EgInput } from '@/eds/input';
 import { EgSymbol } from '@/eds/profile-icons';
 import { EgDecorButton } from '@/eds/scene-buttons';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { useSceneBack } from '@/scenes/shared/CregisSplitPage';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { useHomeStore } from '@/store';
@@ -36,7 +36,7 @@ function applyMaskedEdit(password: string, next: string): string {
 /** 设置交易密码 · 未输入为灰勾，不符为红叉，符合为绿勾；两次一致后才可提交。 */
 export function SetTransactionPasswordScene() {
   const { t } = useTranslation();
-  const navigation = useNavigation();
+  const goBack = useSceneBack();
   const insets = useSafeAreaInsets();
   const { mode, spacing, colors } = useEdsTheme();
   const setTransactionPasswordSet = useHomeStore((state) => state.setTransactionPasswordSet);
@@ -60,7 +60,7 @@ export function SetTransactionPasswordScene() {
       return;
     }
     setTransactionPasswordSet(true);
-    navigation.goBack();
+    goBack();
   };
 
   const eye = (revealed: boolean, onPress: () => void) => (

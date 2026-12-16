@@ -17,12 +17,18 @@ import {
 import { TeamCenterPageShotHost } from '@/scenes/team/TeamCenterPageShotHost';
 import { TeamCenterPlanCard } from '@/scenes/team/TeamCenterPlanCard';
 import { teamCenterDataListRowGap } from '@/scenes/team/teamCenterDataListLayout';
+import type { TeamCenterDetailId } from '@/scenes/team/teamCenterDetail';
 import { edsPx, edsSceneContentInset } from '@/utils/edsTheme';
 
 type TeamCenterNav = StackNavigationProp<HomeStackParamList, 'TeamCenter'>;
 
+type TeamCenterContentProps = {
+  /** 打开子页；未传则 Stack push `TeamCenterDetail`。 */
+  onOpenDetail?: (id: TeamCenterDetailId) => void;
+};
+
 /** 团队中心正文 · 套餐卡 + 菜单 DataList（仅主标题 · 无副文本）。 */
-export function TeamCenterContent() {
+export function TeamCenterContent({ onOpenDetail }: TeamCenterContentProps) {
   const { t } = useTranslation();
   const navigation = useNavigation<TeamCenterNav>();
   const { spacing } = useEdsTheme();
@@ -49,7 +55,9 @@ export function TeamCenterContent() {
               testID={TEAM_CENTER_MENU_TEST_IDS[id]}
               icon={TEAM_CENTER_MENU_ICONS[id]}
               label={t(TEAM_CENTER_MENU_LABEL_KEYS[id])}
-              onPress={() => navigation.navigate('TeamCenterDetail', { id })}
+              onPress={() =>
+                onOpenDetail ? onOpenDetail(id) : navigation.navigate('TeamCenterDetail', { id })
+              }
             />
           ))}
         </EgDataList>

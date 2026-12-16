@@ -1,8 +1,8 @@
 import type { ComponentRef, PropsWithChildren, ReactElement, ReactNode } from 'react';
-import { useLayoutEffect, useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
+import { useNavigation } from '@react-navigation/native';
 import {
   EgNavBar,
   EG_NAV_BAR_PADDING_BOTTOM,
@@ -17,9 +17,17 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { useEgSplitPagePane, type EgSplitPageNavBar } from '@/eds/split-page';
 import { useEdsMainScrollLayout } from '@/hooks/useEdsMainScrollLayout';
+import { useEdsPageSideInsets } from '@/hooks/useEdsPageSideInsets';
 import { useHideTabBarForInnerPage } from '@/hooks/useHideTabBarForInnerPage';
+import { useTabBarPersistent } from '@/hooks/useTabBarPersistent';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import {
+  useCregisSplitNavBarRegistry,
+  useIsCregisSplitPrimaryPane,
+  type CregisNavAction,
+} from '@/scenes/shared/CregisSplitPage';
 import { EdsGlassScreenShell } from '@/scenes/shared/EdsGlassScreenShell';
 import { SceneText } from '@/scenes/shared/SceneText';
 import {
@@ -56,8 +64,15 @@ type SceneScaffoldProps = PropsWithChildren<{
   showNavTitle?: boolean;
   /** overlay 顶栏右侧槽（iOS 26+ 系统栏请走 Stack `screenOptions`）。 */
   overlayNavTrailing?: ReactNode;
+  /**
+   * 分栏栏内顶栏右操作（`EgSplitPage` 绘制 · 横向贴边栏图标操作移入侧边工具栏）。
+   * 有右区的页须与 {@link overlayNavTrailing} / Stack 右区同源声明。
+   */
+  navRight?: CregisNavAction;
   /** 短页滚动闸（与首页 `useEdsMainScrollLayout`）：未溢出隐藏滚动条、不撑 `flexGrow`。 */
   shortPageScrollLayout?: boolean;
+  /** 关闭正文滚动。内容仍留在页壳原位。 */
+  bodyScrollEnabled?: boolean;
   /** 覆盖正文 `ScrollView` 纵轴滚动条；未设时短页闸溢出后才显示。 */
   bodyShowsVerticalScrollIndicator?: boolean;
   /** 屏底固定区（如搜索条）· 不随正文滚动；仍走外壳 `ScrollView` 以保留 NavBar 滚动联动。 */
@@ -87,7 +102,9 @@ export function SceneScaffold({
   customHeaderTitle,
   showNavTitle = true,
   overlayNavTrailing,
+  navRight,
   shortPageScrollLayout = false,
+  bodyScrollEnabled = true,
   bodyShowsVerticalScrollIndicator,
   fixedBottomChrome,
   fixedBottomChromeReserve = 0,
@@ -107,19 +124,30 @@ export function SceneScaffold({
   const { scrollOffset, onScroll, scrollEventThrottle } = useEgNavBarScroll({
     nativeScrollEdge: true,
   });
+  /** 并排主视图 — 不接管 Stack 标题 / TabBar / 返回。 */
+  const splitPrimary = useIsCregisSplitPrimaryPane();
+  const showBack = showNavBack && !splitPrimary;
 
-  useHideTabBarForInnerPage(showNavBack);
+  useHideTabBarForInnerPage(showBack);
   /** RN 栈 / 非原生 Nav — overlay `EgNavBar`；iOS 26+ 由 `EgEdsAnimaPage` 系统栏承担。 */
   const overlayNav = !nativeNavBar;
+  /**
+   * `EgSplitPage` 栏内 — 顶栏由壳层固定在栏顶（本页只上报）、本栏独立滚动挂 `pane.scroll`；
+   * 栏背景与左右让位归壳层（对齐 DS `EgPage`）。
+   */
+  const pane = useEgSplitPagePane();  const inSplitPane = pane != null;
+  const tabBarPersistent = useTabBarPersistent();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const pageShowsTabBar = !showNavBack || tabBarPersistent;
 
   const tabBarReserve =
-    overlayNav && !showNavBack
+    overlayNav && pageShowsTabBar
       ? egTabBarScrollContentReserveWithSafeArea(insets.bottom)
       : 0;
   /** overlay 内页无 Tab · Android edge-to-edge 须让出系统导航栏，末行才能滚出。 */
-  const overlayBottomReserve = showNavBack
-    ? insets.bottom + edsSceneContentInset(spacing)
-    : tabBarReserve;
+  const overlayBottomReserve = pageShowsTabBar
+    ? tabBarReserve
+    : insets.bottom + edsSceneContentInset(spacing);
   const topReserve = overlayNav ? egNavBarScrollContentReserve(insets.top) : 0;
   const navContentGap = edsNavContentGap(spacing);
   const resolvedNavToContentGap = navToContentGap ?? navContentGap;
@@ -130,10 +158,47 @@ export function SceneScaffold({
   const overlayScrollPaddingTop = topReserve + resolvedNavToContentGap;
   const overlayScrollPaddingBottom = overlayBottomReserve;
 
+  const registerPaneNavBar = useCregisSplitNavBarRegistry();
+  const paneName = pane?.pane;
+  const navRightRef = useRef(navRight);
+  navRightRef.current = navRight;
+  /** 操作只按可见字段比对（`onPress` 走 ref）— 避免主视图每次重渲染重复上报。 */
+  const navRightKey = navRight ? JSON.stringify(navRight) : '';
+  const paneNavBar = useMemo<EgSplitPageNavBar | null>(() => {
+    if (!paneName) return null;
+    const right = navRightRef.current;
+    return {
+      title: showNavTitle ? title : undefined,
+      back: showBack
+        ? {
+            accessibilityLabel: backLabel,
+            onPress: () => {
+              if (navigation.canGoBack()) navigation.goBack();
+            },
+          }
+        : undefined,
+      actions:
+        navRightKey && right
+          ? [{ ...right, onPress: () => navRightRef.current?.onPress?.() }]
+          : undefined,
+    };
+  }, [backLabel, navRightKey, navigation, paneName, showBack, showNavTitle, title]);
   useLayoutEffect(() => {
+    if (!registerPaneNavBar || !paneName) return;
+    registerPaneNavBar(paneName, paneNavBar);
+    return () => registerPaneNavBar(paneName, null);
+  }, [paneName, paneNavBar, registerPaneNavBar]);
+
+  useLayoutEffect(() => {
+    if (splitPrimary) return;
+    /** 并排辅视图 — 系统栏整屏横跨两栏，须隐藏；顶栏改由 `EgSplitPage` 按栏绘制。 */
+    if (inSplitPane) {
+      navigation.setOptions({ headerShown: false, title });
+      return;
+    }
     if (nativeNavBar) {
       if (customHeaderTitle) {
-        navigation.setOptions({ headerTitle: customHeaderTitle });
+        navigation.setOptions({ headerShown: true, headerTitle: customHeaderTitle });
         return;
       }
       if (!showNavTitle) {
@@ -144,16 +209,26 @@ export function SceneScaffold({
         });
         /** 只改标题可见性，勿展开整包 options（会冲掉 `unstable_headerLeftItems` 玻璃返回）。 */
         navigation.setOptions({
+          headerShown: true,
           title: hiddenTitle.title,
           headerTitleStyle: hiddenTitle.headerTitleStyle,
         });
         return;
       }
-      navigation.setOptions({ title });
+      navigation.setOptions({ headerShown: true, title });
       return;
     }
     navigation.setOptions({ headerShown: false, title });
-  }, [customHeaderTitle, mode, nativeNavBar, navigation, showNavTitle, title]);
+  }, [
+    customHeaderTitle,
+    inSplitPane,
+    mode,
+    nativeNavBar,
+    navigation,
+    showNavTitle,
+    splitPrimary,
+    title,
+  ]);
 
   const styles = useMemo(
     () =>
@@ -207,15 +282,27 @@ export function SceneScaffold({
     [contentPaddingBottom, contentPaddingHorizontal, spacing],
   );
 
-  const pageBg =
-    pageBackground === 'card'
+  const pageBg = inSplitPane
+    ? 'transparent'
+    : pageBackground === 'card'
       ? edsPageCardBackground(colors)
       : edsPageBackground(colors);
   const pageStyle = [styles.root, { backgroundColor: pageBg }];
+  const sideInsets = useEdsPageSideInsets(inSplitPane);
 
   const sceneContentPaddingBottom = edsSceneContentInset(spacing);
+  /**
+   * 内页常驻 Tab 在屏底时（竖向 · Android RN Tab）— 屏底固定区抬到 Tab 之上；
+   * iOS 系统 Tab 横向侧置不占屏底。
+   */
+  const bottomTabOnInnerPage =
+    showNavBack && tabBarPersistent && (overlayNav || windowHeight >= windowWidth);
+  const fixedChromeLift = bottomTabOnInnerPage
+    ? egTabBarScrollContentReserveWithSafeArea(insets.bottom) - insets.bottom
+    : 0;
+  const fixedChromeLayerStyle = [StyleSheet.absoluteFill, { bottom: fixedChromeLift }];
   const chromeScrollPaddingBottom = fixedBottomChrome
-    ? fixedBottomChromeReserve
+    ? fixedBottomChromeReserve + fixedChromeLift
     : 0;
   /** Tab 根 / 显式短页走 layout 闸；其余栈内页默认 `flexGrow:1`（减轻 push 首帧）。 */
   const nativeScrollLayoutGate =
@@ -257,12 +344,6 @@ export function SceneScaffold({
       bodyCore
     );
 
-  const contentPadH = contentPaddingHorizontal ?? edsSceneContentInset(spacing);
-  /** 原生透明顶栏用系统栏高；overlay 顶栏用 EDS 预留。分段和搜索放在列表滚动区之外。 */
-  const pinnedTopGap = overlayNav
-    ? overlayScrollPaddingTop
-    : nativeHeaderHeight + resolvedNavToContentGap;
-
   const nativeScrollPaddingBottomResolved =
     (nativeScrollLayoutGate
       ? nativeScrollLayout.contentContainerExtras.paddingBottom ?? 0
@@ -270,6 +351,15 @@ export function SceneScaffold({
         ? nativeScrollPaddingBottom
         : 0) + chromeScrollPaddingBottom;
 
+  const lockedScrollProps = bodyScrollEnabled
+    ? null
+    : {
+        scrollEnabled: false,
+        bounces: false,
+        alwaysBounceVertical: false,
+        overScrollMode: 'never' as const,
+        showsVerticalScrollIndicator: false,
+      };
   const nativeBodyShowsScrollIndicator =
     bodyShowsVerticalScrollIndicator ??
     (nativeScrollLayoutGate
@@ -281,15 +371,23 @@ export function SceneScaffold({
       ? overlayScrollLayout.showsVerticalScrollIndicator
       : true);
 
+  const contentPadH = contentPaddingHorizontal ?? edsSceneContentInset(spacing);
+  /** 原生透明顶栏用系统栏高；overlay 顶栏用 EDS 预留。分段和搜索放在列表滚动区之外。 */
+  const pinnedTopGap = overlayNav
+    ? overlayScrollPaddingTop
+    : nativeHeaderHeight + resolvedNavToContentGap;
   const pinnedChrome = pinnedHeader ? (
     <View
-      style={{
-        backgroundColor: pageBg,
-        paddingTop: pinnedTopGap,
-        paddingHorizontal: contentPadH,
-        paddingBottom: edsPx(spacing['spacing-3']),
-        zIndex: 2,
-      }}
+      style={[
+        {
+          backgroundColor: pageBg,
+          paddingTop: pinnedTopGap,
+          paddingHorizontal: contentPadH,
+          paddingBottom: edsPx(spacing['spacing-3']),
+          zIndex: 2,
+        },
+        sideInsets,
+      ]}
     >
       {pinnedHeader}
     </View>
@@ -298,35 +396,82 @@ export function SceneScaffold({
     ? overlayScrollPaddingBottom
     : insets.bottom + (contentPaddingBottom ?? edsSceneContentInset(spacing));
 
-  if (!overlayNav) {
-  if (pinnedChrome) {
+  if (pane) {
+    const paneBottomReserve = overlayNav
+      ? egTabBarScrollContentReserveWithSafeArea(insets.bottom)
+      : pane.contentInsets.bottom;
+    const paneScroll = (
+      <ScrollView
+        ref={(node) => onBodyScrollRef?.(node)}
+        style={styles.root}
+        {...pane.scroll}
+        automaticallyAdjustsScrollIndicatorInsets={false}
+        scrollIndicatorInsets={{ top: pane.contentInsets.top, bottom: paneBottomReserve }}
+        showsVerticalScrollIndicator={bodyShowsVerticalScrollIndicator ?? true}
+        {...lockedScrollProps}
+        contentContainerStyle={[
+          styles.content,
+          fixedBottomChrome ? { gap: 0 } : null,
+          {
+            flexGrow: 1,
+            paddingTop: pane.contentInsets.top + resolvedNavToContentGap,
+            paddingBottom:
+              paneBottomReserve +
+              (fixedBottomChrome ? 0 : (contentPaddingBottom ?? sceneContentPaddingBottom)) +
+              chromeScrollPaddingBottom,
+          },
+          scrollContentPaddingRight != null ? { paddingRight: scrollContentPaddingRight } : null,
+        ]}
+      >
+        {body}
+      </ScrollView>
+    );
+    if (!fixedBottomChrome && !bodyScrollOverlay) return paneScroll;
     return (
-      <View style={[styles.root, { backgroundColor: pageBg }]} collapsable={false}>
-        {pinnedChrome}
-        <ScrollView
-          ref={(node) => onBodyScrollRef?.(node)}
-          style={[nativeNavScrollSurfaceStyle(colors), { flex: 1, backgroundColor: pageBg }]}
-          contentInsetAdjustmentBehavior="never"
-          onScroll={onScroll}
-          scrollEventThrottle={scrollEventThrottle}
-          showsVerticalScrollIndicator={nativeBodyShowsScrollIndicator}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.content,
-            { paddingTop: 0, gap: 0, flexGrow: 1, paddingBottom: pinnedListPaddingBottom },
-          ]}
-        >
-          {body}
-        </ScrollView>
-        {fixedBottomChrome ? (
-          <View pointerEvents="box-none" style={StyleSheet.absoluteFill} collapsable={false}>
-            {bodyScrollOverlay}
-            {fixedBottomChrome}
-          </View>
-        ) : null}
+      <View style={styles.root} pointerEvents="box-none" collapsable={false}>
+        {paneScroll}
+        <View pointerEvents="box-none" style={fixedChromeLayerStyle} collapsable={false}>
+          {bodyScrollOverlay}
+          {fixedBottomChrome}
+        </View>
       </View>
     );
   }
+
+  if (!overlayNav) {
+    if (pinnedChrome) {
+      return (
+        <View style={[styles.root, { backgroundColor: pageBg }]} collapsable={false}>
+          {pinnedChrome}
+          <ScrollView
+            ref={(node) => onBodyScrollRef?.(node)}
+            style={[
+              nativeNavScrollSurfaceStyle(colors),
+              { flex: 1, backgroundColor: pageBg },
+              sideInsets,
+            ]}
+            contentInsetAdjustmentBehavior="never"
+            onScroll={onScroll}
+            scrollEventThrottle={scrollEventThrottle}
+            showsVerticalScrollIndicator={nativeBodyShowsScrollIndicator}
+            keyboardShouldPersistTaps="handled"
+            {...lockedScrollProps}
+            contentContainerStyle={[
+              styles.content,
+              { paddingTop: 0, gap: 0, flexGrow: 1, paddingBottom: pinnedListPaddingBottom },
+            ]}
+          >
+            {body}
+          </ScrollView>
+          {fixedBottomChrome ? (
+            <View pointerEvents="box-none" style={fixedChromeLayerStyle} collapsable={false}>
+              {bodyScrollOverlay}
+              {fixedBottomChrome}
+            </View>
+          ) : null}
+        </View>
+      );
+    }
   if (fixedBottomChrome) {
     return (
       <View style={styles.root} pointerEvents="box-none" collapsable={false}>
@@ -335,6 +480,7 @@ export function SceneScaffold({
           style={[
             nativeNavScrollSurfaceStyle(colors),
             { flex: 1, backgroundColor: pageBg },
+            sideInsets,
           ]}
           contentInsetAdjustmentBehavior="automatic"
           scrollIndicatorInsets={{ right: 0, left: 0 }}
@@ -346,6 +492,7 @@ export function SceneScaffold({
           bounces={nativeScrollLayout.bounces}
           alwaysBounceVertical={nativeScrollLayout.alwaysBounceVertical}
           overScrollMode={nativeScrollLayout.overScrollMode}
+          {...lockedScrollProps}
           contentContainerStyle={[
             styles.content,
             { gap: 0, paddingBottom: 0 },
@@ -369,7 +516,7 @@ export function SceneScaffold({
             body
           )}
         </ScrollView>
-        <View pointerEvents="box-none" style={StyleSheet.absoluteFill} collapsable={false}>
+        <View pointerEvents="box-none" style={fixedChromeLayerStyle} collapsable={false}>
           {bodyScrollOverlay}
           {fixedBottomChrome}
         </View>
@@ -382,6 +529,7 @@ export function SceneScaffold({
         style={[
           nativeNavScrollSurfaceStyle(colors),
           { flex: 1, backgroundColor: pageBg },
+          sideInsets,
         ]}
         contentInsetAdjustmentBehavior="automatic"
         onScroll={onScroll}
@@ -396,6 +544,7 @@ export function SceneScaffold({
         bounces={nativeScrollLayout.bounces}
         alwaysBounceVertical={nativeScrollLayout.alwaysBounceVertical}
         overScrollMode={nativeScrollLayout.overScrollMode}
+        {...lockedScrollProps}
         contentContainerStyle={[
           styles.content,
           nativeScrollLayoutGate
@@ -441,14 +590,18 @@ export function SceneScaffold({
             title={title}
             showTitle={showNavTitle && !customHeaderTitle}
             background="auto"
-            showLeft={showNavBack}
+            showLeft={showBack}
             left={
-              showNavBack
+              showBack
                 ? {
                     kind: 'icon',
                     icon: 'eds-arrow-left-ios',
                     accessibilityLabel: backLabel,
-                    onPress: () => navigation.goBack(),
+                    onPress: () => {
+                      if (navigation.canGoBack()) {
+                        navigation.goBack();
+                      }
+                    },
                   }
                 : undefined
             }
@@ -489,12 +642,17 @@ export function SceneScaffold({
           {pinnedChrome}
           <ScrollView
             ref={(node) => onBodyScrollRef?.(node)}
-            style={[overlayNavScrollSurfaceStyle(), { flex: 1, backgroundColor: pageBg }]}
+            style={[
+              overlayNavScrollSurfaceStyle(),
+              { flex: 1, backgroundColor: pageBg },
+              sideInsets,
+            ]}
             nestedScrollEnabled
             onScroll={onScroll}
             scrollEventThrottle={scrollEventThrottle}
             showsVerticalScrollIndicator={overlayBodyShowsScrollIndicator}
             keyboardShouldPersistTaps="handled"
+            {...lockedScrollProps}
             contentContainerStyle={[
               styles.content,
               { paddingTop: 0, gap: 0, flexGrow: 1, paddingBottom: pinnedListPaddingBottom },
@@ -507,7 +665,7 @@ export function SceneScaffold({
         <View style={[styles.root, { minHeight: 0 }]} pointerEvents="box-none" collapsable={false}>
           <ScrollView
             ref={(node) => onBodyScrollRef?.(node)}
-            style={[overlayNavScrollSurfaceStyle(), { flex: 1, backgroundColor: pageBg }]}
+            style={[overlayNavScrollSurfaceStyle(), { flex: 1, backgroundColor: pageBg }, sideInsets]}
             nestedScrollEnabled
             scrollIndicatorInsets={{ right: 0, left: 0 }}
             onScroll={onScroll}
@@ -516,6 +674,7 @@ export function SceneScaffold({
             bounces
             alwaysBounceVertical
             overScrollMode="always"
+            {...lockedScrollProps}
             contentContainerStyle={[
               styles.content,
               { gap: 0, paddingBottom: 0 },
@@ -533,7 +692,7 @@ export function SceneScaffold({
           >
             {body}
           </ScrollView>
-          <View pointerEvents="box-none" style={StyleSheet.absoluteFill} collapsable={false}>
+          <View pointerEvents="box-none" style={fixedChromeLayerStyle} collapsable={false}>
             {bodyScrollOverlay}
             {fixedBottomChrome}
           </View>
@@ -551,7 +710,7 @@ export function SceneScaffold({
             ]}
           >
             <ScrollView
-              style={overlayNavScrollSurfaceStyle()}
+              style={[overlayNavScrollSurfaceStyle(), sideInsets]}
               nestedScrollEnabled
               onScroll={onScroll}
               scrollEventThrottle={scrollEventThrottle}
@@ -560,6 +719,7 @@ export function SceneScaffold({
               bounces={overlayScrollLayout.bounces}
               alwaysBounceVertical={overlayScrollLayout.alwaysBounceVertical}
               overScrollMode={overlayScrollLayout.overScrollMode}
+              {...lockedScrollProps}
               contentContainerStyle={[
                 styles.content,
                 overlayScrollLayout.contentContainerExtras.flexGrow != null
@@ -583,7 +743,7 @@ export function SceneScaffold({
       ) : (
         <View style={{ flex: 1, minHeight: 0 }}>
           <ScrollView
-            style={overlayNavScrollSurfaceStyle()}
+            style={[overlayNavScrollSurfaceStyle(), sideInsets]}
             nestedScrollEnabled
             onScroll={onScroll}
             scrollEventThrottle={scrollEventThrottle}
@@ -591,6 +751,7 @@ export function SceneScaffold({
             bounces
             alwaysBounceVertical
             overScrollMode="always"
+            {...lockedScrollProps}
             contentContainerStyle={[
               styles.content,
               { flexGrow: 1 },

@@ -7,4 +7,4 @@ export {
   useEgPageContentRevealClock,
 } from '@eds/internal/dist/components/shared/motion/EgPageContentReveal.js';
 
-export { contentRevealTotalMs } from '@eds/internal/dist/components/shared/motion/contentRevealWaveMotion.js';
+export { pageContentRevealTotalMs as contentRevealTotalMs } from '@eds/internal/dist/components/shared/motion/contentRevealWaveMotion.js';

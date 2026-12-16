@@ -1,3 +1,4 @@
+import type { CregisNavAction } from '@/scenes/shared/CregisSplitPage';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,12 +14,14 @@ import { teamMemberSearchChromeReserve } from '@/scenes/team/detail/teamMemberSe
 type TeamMemberManagementSceneProps = {
   title: string;
   overlayNavTrailing?: React.ReactNode;
+  navRight?: CregisNavAction;
 };
 
 /** 成员管理 · 底栏 `EgSearch` + 右侧浮动 `EgLocate`（不占列表宽度）。 */
 export function TeamMemberManagementScene({
   title,
   overlayNavTrailing,
+  navRight,
 }: TeamMemberManagementSceneProps) {
   const { spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
@@ -52,6 +55,7 @@ export function TeamMemberManagementScene({
         ) : null
       }
       overlayNavTrailing={overlayNavTrailing}
+      navRight={navRight}
       fixedBottomChrome={
         <TeamMemberSearchDock query={query} onChangeQuery={setQuery} />
       }

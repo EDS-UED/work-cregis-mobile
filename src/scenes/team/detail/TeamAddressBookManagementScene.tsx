@@ -1,3 +1,4 @@
+import type { CregisNavAction } from '@/scenes/shared/CregisSplitPage';
 import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,12 +11,14 @@ import { teamMemberSearchChromeReserve } from '@/scenes/team/detail/teamMemberSe
 type TeamAddressBookManagementSceneProps = {
   title: string;
   overlayNavTrailing?: React.ReactNode;
+  navRight?: CregisNavAction;
 };
 
 /** 地址簿 · 底栏 `EgSearch`（与成员管理同源）。 */
 export function TeamAddressBookManagementScene({
   title,
   overlayNavTrailing,
+  navRight,
 }: TeamAddressBookManagementSceneProps) {
   const { spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
@@ -31,6 +34,7 @@ export function TeamAddressBookManagementScene({
       shortPageScrollLayout
       fixedBottomChromeReserve={chromeReserve}
       overlayNavTrailing={overlayNavTrailing}
+      navRight={navRight}
       fixedBottomChrome={
         <TeamMemberSearchDock query={query} onChangeQuery={setQuery} />
       }

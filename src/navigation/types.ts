@@ -25,7 +25,7 @@ export type HomeStackParamList = {
   Scan: undefined;
   AmlAutoRules: undefined;
   AmlQueryRecords: undefined;
-  Whitelist: undefined;
+  Whitelist: { list?: 'whitelist' | 'blacklist'; entry?: number } | undefined;
   AddressTokenSelect: undefined;
   AddressEntry: undefined;
   AddressBatch: undefined;
@@ -46,6 +46,17 @@ export type TransactionRecordsStackParamList = {
   NotificationDiffHub: undefined;
   NotificationDiffCategory: { category: MessageCategory };
   NotificationDiffAnnouncement: { id: string };
+};
+
+export type AuthStackParamList = {
+  Welcome: undefined;
+  AccountLogin: undefined;
+  SignInEmail: undefined;
+  LoginEmail: undefined;
+  SignInCode: { email: string };
+  SignInAuthenticator: { email: string };
+  SignInAuthenticatorKey: { email: string };
+  SignInIdentity: { email: string };
 };
 
 export type RootTabParamList = {

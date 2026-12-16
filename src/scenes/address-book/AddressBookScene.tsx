@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import { useNavigation, useRoute, type NavigationProp, type RouteProp } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -340,13 +340,14 @@ function AddressBookEmptyState({ section }: { section: AddressBookList }) {
 export function AddressBookScene() {
   const { t } = useTranslation();
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
+  const route = useRoute<RouteProp<HomeStackParamList, 'Whitelist'>>();
   const { mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
   const addLabel = t('home.whitelistAddAddress');
   const addButtonHeight = edsPx(spacing['button-lg']);
   const addDockBottom = Math.max(insets.bottom, edsPx(spacing['spacing-5']));
-  const [section, setSection] = useState<AddressBookList>('whitelist');
+  const [section, setSection] = useState<AddressBookList>(route.params?.list ?? 'whitelist');
   const [entries, setEntries] = useState<AddressBookEntry[]>([]);
   const begin = useAddressAddFlow((state) => state.begin);
   const pendingBatch = useAddressAddFlow((state) => state.pending);
@@ -363,6 +364,10 @@ export function AddressBookScene() {
   const [copiedTick, setCopiedTick] = useState(0);
   const [copiedVisible, setCopiedVisible] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (route.params?.list) setSection(route.params.list);
+  }, [route.params?.entry, route.params?.list]);
 
   useEffect(() => {
     if (!pendingBatch && !flowNotice) return;

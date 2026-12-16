@@ -9,6 +9,7 @@ import {
 import { shouldUseEgTabBarNativeStack } from '@/eds/runtime';
 import { EgSymbolAction } from '@/eds/scene-buttons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEdsPageSideInsets } from '@/hooks/useEdsPageSideInsets';
 import { useTranslation } from 'react-i18next';
 
 import { WalletTopBar } from '@/scenes/assets/WalletTopBar';
@@ -48,6 +49,7 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
   const { t } = useTranslation();
   const { colors, mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
+  const sideInsets = useEdsPageSideInsets();
   const { scrollOffset, onScroll, scrollEventThrottle } = useEgNavBarScroll({
     nativeScrollEdge: true,
   });
@@ -180,7 +182,7 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
   if (nativeNavBar) {
     return (
       <ScrollView
-        style={[nativeNavScrollSurfaceStyle(colors), styles.root]}
+        style={[nativeNavScrollSurfaceStyle(colors), styles.root, sideInsets]}
         contentInsetAdjustmentBehavior="automatic"
         onScroll={onScroll}
         scrollEventThrottle={scrollEventThrottle}
@@ -219,7 +221,7 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
       }
     >
       <ScrollView
-        style={overlayNavScrollSurfaceStyle()}
+        style={[overlayNavScrollSurfaceStyle(), sideInsets]}
         nestedScrollEnabled
         contentInsetAdjustmentBehavior="never"
         onScroll={onScroll}

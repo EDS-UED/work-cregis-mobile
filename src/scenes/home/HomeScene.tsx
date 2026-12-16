@@ -6,6 +6,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -25,10 +26,12 @@ import { shouldUseEgTabBarNativeStack } from "@/eds/runtime";
 import mobileTheme from "@/eds/tokens";
 import { edsMotionSpring } from "@/utils/edsMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useEdsPageSideInsets } from "@/hooks/useEdsPageSideInsets";
 import { useTranslation } from "react-i18next";
 
 import { useEdsMainScrollLayout } from "@/hooks/useEdsMainScrollLayout";
 import { useEdsTheme } from "@/hooks/useEdsTheme";
+import type { HomeStackParamList } from "@/navigation/types";
 import { useEdsTypography } from "@/hooks/useEdsTypography";
 import { HomeTodoEmptyState } from "@/scenes/home/HomeTodoEmptyState";
 import { HomeQuickServicesSheet } from "@/scenes/home/HomeQuickServicesSheet";
@@ -36,12 +39,12 @@ import {
   HOME_QUICK_ENTRY_PER_ROW,
   resolveQuickServices,
   type QuickServiceDef,
+  type QuickServiceId,
 } from "@/scenes/home/homeQuickServicesCatalog";
 import { QuickServiceHomeIcon } from "@/scenes/home/homeQuickServiceIcons";
 import { HomeTodoDetailSheet } from "@/scenes/home/HomeTodoDetailSheet";
 import { HomeTodoFilterBar } from "@/scenes/home/HomeTodoFilterBar";
 import { HomeTopBar, homeScrollTopReserve } from "@/scenes/home/HomeTopBar";
-import { useHomeStackNavigation } from "@/scenes/home/useHomeStackNavigation";
 import { EdsGlassScreenShell } from "@/scenes/shared/EdsGlassScreenShell";
 import { TabContentWaveBlock, TabContentWaveScope } from "@/scenes/shared/TabContentWave";
 import { SceneText } from "@/scenes/shared/SceneText";
@@ -284,9 +287,10 @@ function HomeTodoRow({
 
 export function HomeScene() {
   const { t } = useTranslation();
-  const navigation = useHomeStackNavigation();
+  const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const { colors, mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
+  const sideInsets = useEdsPageSideInsets();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
   const nativeTabBar = shouldUseEgTabBarNativeStack();
   const { scrollOffset, onScroll, scrollEventThrottle } = useEgNavBarScroll({
@@ -314,6 +318,23 @@ export function HomeScene() {
   const quickEntryServices = useMemo(
     () => resolveQuickServices(quickEntryIds),
     [quickEntryIds],
+  );
+  const openQuickService = useCallback(
+    (id: QuickServiceId) => {
+      setQuickServicesVisible(false);
+      if (id === "whitelist" || id === "blacklist") {
+        navigation.navigate("Whitelist", { list: id, entry: Date.now() });
+        return;
+      }
+      if (id === "amlAutoRule") {
+        navigation.navigate("AmlAutoRules");
+        return;
+      }
+      if (id === "amlQueryRecord") {
+        navigation.navigate("AmlQueryRecords");
+      }
+    },
+    [navigation],
   );
   const quickActionTileSize = edsPx(spacing["capsule-xl"]);
   const [quickActionsTrackWidth, setQuickActionsTrackWidth] = useState(0);
@@ -441,7 +462,6 @@ export function HomeScene() {
           hideBalanceLabel={t("home.hideBalance")}
           showBalanceLabel={t("home.showBalance")}
           assetChartLabel={t("home.assetDistribution")}
-          onAssetChartPress={() => navigation.navigate("AssetDistribution")}
           amountTestID="home-balance-amount"
           assetChartTestID="home-balance-asset-chart"
         />
@@ -465,13 +485,12 @@ export function HomeScene() {
                   label={t(cell.service.labelKey)}
                   accessibilityLabel={t(cell.service.labelKey)}
                   onPress={
-                    cell.service.id === "amlAutoRule"
-                      ? () => navigation.navigate("AmlAutoRules")
-                      : cell.service.id === "amlQueryRecord"
-                        ? () => navigation.navigate("AmlQueryRecords")
-                        : cell.service.id === "whitelist"
-                          ? () => navigation.navigate("Whitelist")
-                          : undefined
+                    cell.service.id === "whitelist" ||
+                    cell.service.id === "blacklist" ||
+                    cell.service.id === "amlAutoRule" ||
+                    cell.service.id === "amlQueryRecord"
+                      ? () => openQuickService(cell.service.id)
+                      : undefined
                   }
                   iconSlot={
                     <QuickServiceHomeIcon
@@ -505,20 +524,7 @@ export function HomeScene() {
       <HomeQuickServicesSheet
         visible={quickServicesVisible}
         onDismiss={() => setQuickServicesVisible(false)}
-        onOpenService={(id) => {
-          if (id === "amlAutoRule") {
-            setQuickServicesVisible(false);
-            navigation.navigate("AmlAutoRules");
-          }
-          if (id === "amlQueryRecord") {
-            setQuickServicesVisible(false);
-            navigation.navigate("AmlQueryRecords");
-          }
-          if (id === "whitelist") {
-            setQuickServicesVisible(false);
-            navigation.navigate("Whitelist");
-          }
-        }}
+        onOpenService={openQuickService}
       />
 
       <HomeTodoDetailSheet
@@ -610,7 +616,7 @@ export function HomeScene() {
   if (nativeNavBar) {
     return (
       <ScrollView
-        style={[nativeNavScrollSurfaceStyle(colors), styles.root]}
+        style={[nativeNavScrollSurfaceStyle(colors), styles.root, sideInsets]}
         contentInsetAdjustmentBehavior="automatic"
         onLayout={scrollLayout.onViewportLayout}
         {...homeScrollProps}
@@ -623,7 +629,7 @@ export function HomeScene() {
   return (
     <EdsGlassScreenShell style={styles.root} overlay={homeTopBarOverlay}>
       <ScrollView
-        style={overlayNavScrollSurfaceStyle()}
+        style={[overlayNavScrollSurfaceStyle(), sideInsets]}
         nestedScrollEnabled
         contentInsetAdjustmentBehavior="never"
         onScroll={onScroll}

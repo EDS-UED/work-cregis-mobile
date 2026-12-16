@@ -285,7 +285,8 @@ export function HomeQuickServicesSheet({
                 bodyMode === 'browse' &&
                 (item.id === 'amlAutoRule' ||
                   item.id === 'amlQueryRecord' ||
-                  item.id === 'whitelist') &&
+                  item.id === 'whitelist' ||
+                  item.id === 'blacklist') &&
                 onOpenService
                   ? () => onOpenService(item.id)
                   : undefined

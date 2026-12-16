@@ -4,13 +4,16 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { EgDataList, egDataListRowGap } from '@/eds/data-list';
-import type { HomeStackParamList } from '@/navigation/types';
-import { useHomeStackNavigation } from '@/scenes/home/useHomeStackNavigation';
-import { HomeTodoEmptyState } from '@/scenes/home/HomeTodoEmptyState';
 import { shouldUseEgNavBarNativeStack } from '@/eds/nav-bar';
+import type { HomeStackParamList } from '@/navigation/types';
+import { HomeTodoEmptyState } from '@/scenes/home/HomeTodoEmptyState';
+import { useHomeStackNavigation } from '@/scenes/home/useHomeStackNavigation';
+import {
+  MessagesNavClearButton,
+  messagesNavClearAction,
+} from '@/scenes/messages/MessagesNavClearButton';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { MessagesListRow } from '@/scenes/messages/MessagesListRow';
-import { MessagesNavClearButton } from '@/scenes/messages/MessagesNavClearButton';
 import { MessagesListSectionHeader } from '@/scenes/messages/MessagesListSectionHeader';
 import { resolveNotificationCopy } from '@/scenes/messages/notificationExamples';
 import { messageCategoryLabelKey } from '@/scenes/messages/messagesCategoryPreview';
@@ -18,8 +21,10 @@ import { resolveMessagesSectionLabel } from '@/scenes/messages/messagesSectionLa
 import {
   MESSAGE_MOCK_ITEMS,
   groupMessageItemsByDateSection,
+  type MessageCategory,
 } from '@/scenes/messages/messagesMock';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
+import { useIsCregisSplitPrimaryPane } from '@/scenes/shared/CregisSplitPage';
 import { useHomeStore } from '@/store';
 import { edsPx, edsSceneContentInset } from '@/utils/edsTheme';
 
@@ -27,14 +32,19 @@ type MessagesCategorySceneProps = {
   route: RouteProp<HomeStackParamList, 'MessagesCategory'>;
 };
 
-/** 通知分类内页 · 无顶部分段 Tab。 */
+/** 通知分类内页 · Stack 路由入口。 */
 export function MessagesCategoryScene({ route }: MessagesCategorySceneProps) {
-  const { category } = route.params;
+  return <MessagesCategoryPage category={route.params.category} />;
+}
+
+/** 通知分类内页 · 无顶部分段 Tab（Stack 页 / 并排主视图共用）。 */
+export function MessagesCategoryPage({ category }: { category: MessageCategory }) {
   const navigation = useHomeStackNavigation();
   const { t, i18n } = useTranslation();
   const { spacing } = useEdsTheme();
-  const sceneInset = edsSceneContentInset(spacing);
   const nativeNavBar = shouldUseEgNavBarNativeStack();
+  const splitPrimary = useIsCregisSplitPrimaryPane();
+  const sceneInset = edsSceneContentInset(spacing);
   const notificationsMarkedRead = useHomeStore((state) => state.notificationsMarkedRead);
   const markAllNotificationsRead = useHomeStore((state) => state.markAllNotificationsRead);
   const sectionGroupGap = edsPx(spacing['spacing-7']);
@@ -63,8 +73,11 @@ export function MessagesCategoryScene({ route }: MessagesCategorySceneProps) {
       showNavBack
       shortPageScrollLayout
       overlayNavTrailing={
-        nativeNavBar ? undefined : <MessagesNavClearButton onPress={markAllNotificationsRead} />
+        splitPrimary || nativeNavBar ? undefined : (
+          <MessagesNavClearButton onPress={markAllNotificationsRead} />
+        )
       }
+      navRight={splitPrimary ? undefined : messagesNavClearAction(t, markAllNotificationsRead)}
     >
       <EgDataList sceneContentInset={sceneInset} rowGap={sectionGroupGap}>
         {!hasListRows ? (
@@ -101,7 +114,8 @@ export function MessagesCategoryScene({ route }: MessagesCategorySceneProps) {
                         showArrow={!announcementId && canOpen}
                         onPress={
                           announcementId
-                            ? () => navigation.navigate('MessagesAnnouncement', { id: announcementId })
+                            ? () =>
+                                navigation.navigate('MessagesAnnouncement', { id: announcementId })
                             : canOpen
                               ? () => undefined
                               : undefined

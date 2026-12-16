@@ -8,7 +8,10 @@ import { shouldUseEgNavBarNativeStack } from '@/eds/nav-bar';
 import type { TransactionRecordsStackParamList } from '@/navigation/types';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { MessagesHubListRow } from '@/scenes/notification-diff/MessagesHubListRow';
-import { NotificationDiffNavClearButton } from '@/scenes/notification-diff/NotificationDiffNavClearButton';
+import {
+  NotificationDiffNavClearButton,
+  notificationDiffNavClearAction,
+} from '@/scenes/notification-diff/NotificationDiffNavClearButton';
 import {
   MESSAGE_HUB_CATEGORY_ORDER,
   formatCategoryHubSubtitleSegments,
@@ -21,6 +24,8 @@ import {
   messageCategoryUnreadCounts,
   type MessageCategory,
 } from '@/scenes/notification-diff/messagesMock';
+import { NotificationDiffCategoryPage } from '@/scenes/notification-diff/NotificationDiffCategoryScene';
+import { CregisSplitPage, useCregisSplitPage } from '@/scenes/shared/CregisSplitPage';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { useHomeStore } from '@/store';
 import { edsSceneContentInset } from '@/utils/edsTheme';
@@ -70,33 +75,44 @@ export function NotificationDiffHubScene() {
     [i18n.language, t, unreadByCategory],
   );
 
+  const split = useCregisSplitPage<MessageCategory>(MESSAGE_HUB_CATEGORY_ORDER[0]);
+
   const openCategory = (category: MessageCategory) => {
-    navigation.navigate('NotificationDiffCategory', { category });
+    split.open(category, () => navigation.navigate('NotificationDiffCategory', { category }));
   };
 
   return (
-    <SceneScaffold
-      title={t('messages.title')}
-      showNavBack
-      overlayNavTrailing={
-        nativeNavBar ? undefined : (
-          <NotificationDiffNavClearButton onPress={markAllNotificationDiffRead} />
-        )
+    <CregisSplitPage
+      state={split}
+      auxiliary={
+        <SceneScaffold
+          title={t('messages.title')}
+          showNavBack
+          overlayNavTrailing={
+            nativeNavBar ? undefined : (
+              <NotificationDiffNavClearButton onPress={markAllNotificationDiffRead} />
+            )
+          }
+          navRight={notificationDiffNavClearAction(t, markAllNotificationDiffRead)}
+        >
+          <EgDataList sceneContentInset={sceneInset} rowGap={egDataListRowGap()}>
+            {rows.map((row) => (
+              <MessagesHubListRow
+                key={row.category}
+                category={row.category}
+                title={row.title}
+                subtitle={row.subtitle}
+                timeLabel={row.timeLabel}
+                unreadCount={row.unreadCount}
+                onPress={() => openCategory(row.category)}
+              />
+            ))}
+          </EgDataList>
+        </SceneScaffold>
       }
-    >
-      <EgDataList sceneContentInset={sceneInset} rowGap={egDataListRowGap()}>
-        {rows.map((row) => (
-          <MessagesHubListRow
-            key={row.category}
-            category={row.category}
-            title={row.title}
-            subtitle={row.subtitle}
-            timeLabel={row.timeLabel}
-            unreadCount={row.unreadCount}
-            onPress={() => openCategory(row.category)}
-          />
-        ))}
-      </EgDataList>
-    </SceneScaffold>
+      renderPrimary={(category) => (
+        <NotificationDiffCategoryPage key={category} category={category} />
+      )}
+    />
   );
 }

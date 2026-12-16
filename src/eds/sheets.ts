@@ -1,4 +1,4 @@
-export { EgSheets } from '@/shims/eds-mobile-sheets';
+export { EgSheets, SHEETS_MAX_WIDTH } from '@/shims/eds-mobile-sheets';
 export type {
   EgNavBarAction,
   EgSheetsActionsBlankCompensation,

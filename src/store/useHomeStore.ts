@@ -99,6 +99,12 @@ type HomeState = {
   /** 登录邮箱 · 重置电子邮箱后更新。 */
   accountEmail: string;
   setAccountEmail: (email: string) => void;
+  /** 登录页切换已保存账户：姓名、邮箱与头像色。 */
+  switchLoginAccount: (account: {
+    name: string;
+    email: string;
+    avatarColorIndex: number;
+  }) => void;
   /** 交易密码是否已设置。默认未设置。 */
   transactionPasswordSet: boolean;
   setTransactionPasswordSet: (set: boolean) => void;
@@ -290,6 +296,13 @@ export const useHomeStore = create<HomeState>((set, get) => ({
   setUserDisplayName: (userDisplayName) => set({ userDisplayName }),
   accountEmail: 'testo@gmail.com',
   setAccountEmail: (accountEmail) => set({ accountEmail }),
+  switchLoginAccount: ({ name, email, avatarColorIndex }) =>
+    set({
+      userDisplayName: name,
+      accountEmail: email,
+      userAvatarUri: null,
+      userAvatarColorIndex: avatarColorIndex,
+    }),
   transactionPasswordSet: false,
   setTransactionPasswordSet: (transactionPasswordSet) => set({ transactionPasswordSet }),
   transactionPasswordStrength: 'strong',

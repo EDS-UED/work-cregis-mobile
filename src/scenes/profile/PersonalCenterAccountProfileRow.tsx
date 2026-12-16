@@ -7,7 +7,6 @@ import { useEdsTheme } from '@/hooks/useEdsTheme';
 import {
   useAccountEmail,
   useHomeUserAvatarColorIndex,
-  useHomeUserAvatarSource,
   useHomeUserDisplayName,
 } from '@/scenes/shared/homeUserIdentity';
 import { SceneText } from '@/scenes/shared/SceneText';
@@ -26,7 +25,6 @@ export function PersonalCenterAccountProfileRow({
   const displayName = useHomeUserDisplayName();
   const accountEmail = useAccountEmail();
   const userAvatarColorIndex = useHomeUserAvatarColorIndex();
-  const avatarSource = useHomeUserAvatarSource();
 
   const rowPaddingH = edsPx(spacing['spacing-4']);
   const rowPaddingV = edsPx(spacing['spacing-4']);
@@ -69,7 +67,6 @@ export function PersonalCenterAccountProfileRow({
             name={displayName}
             size="5xl"
             colorIndex={userAvatarColorIndex}
-            source={avatarSource}
             accessibilityLabel={displayName}
           />
         </View>

@@ -12,6 +12,7 @@ import {
   shouldHideTabBarForHomeStackRoute,
 } from '@/navigation/homeTabScreenOptions';
 import { shouldUseNativeRootTabBar } from '@/navigation/nativeEdsRuntime';
+import { useTabBarPersistent } from '@/hooks/useTabBarPersistent';
 
 type NavWithParent = {
   getParent: () => NavWithParent | undefined;
@@ -27,13 +28,17 @@ function findTabNavigator(navigation: NavWithParent): NavWithParent | undefined 
   return tab;
 }
 
-/** Stack 子页 — 聚焦隐藏 Tab；`homeTabScreenOptions` 已藏条时跳过重复 `setOptions`。 */
+/**
+ * Stack 子页 — 手机聚焦隐藏 Tab；折叠屏 / 平板 Tab 全页常驻（`useTabBarPersistent`）不隐藏。
+ * `homeTabScreenOptions` 已藏条时跳过重复 `setOptions`。
+ */
 export function useHideTabBarForInnerPage(enabled: boolean) {
   const navigation = useNavigation();
+  const tabBarPersistent = useTabBarPersistent();
 
   useFocusEffect(
     useCallback(() => {
-      if (!enabled) return;
+      if (!enabled || tabBarPersistent) return;
       const tab = findTabNavigator(navigation as NavWithParent);
       if (!tab) return;
 
@@ -52,6 +57,6 @@ export function useHideTabBarForInnerPage(enabled: boolean) {
           shouldUseNativeRootTabBar() ? undefined : CREGIS_RN_TAB_BAR_STYLE,
         );
       };
-    }, [enabled, navigation]),
+    }, [enabled, navigation, tabBarPersistent]),
   );
 }

@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
@@ -13,6 +12,7 @@ import { EgDecorButton } from '@/eds/scene-buttons';
 import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
 import { EgSheets } from '@/eds/sheets';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { useSceneBack } from '@/scenes/shared/CregisSplitPage';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { useAccountEmail } from '@/scenes/shared/homeUserIdentity';
@@ -46,7 +46,7 @@ function applyMaskedEdit(password: string, next: string): string {
 /** 绑定 Google 验证器 · 二维码、密钥与复制。 */
 export function GoogleAuthenticatorScene() {
   const { t } = useTranslation();
-  const navigation = useNavigation();
+  const goBack = useSceneBack();
   const insets = useSafeAreaInsets();
   const { mode, spacing, colors } = useEdsTheme();
   const email = useAccountEmail();
@@ -196,7 +196,7 @@ export function GoogleAuthenticatorScene() {
             disabled={password.length === 0}
             onPress={() => {
               setPasswordVisible(false);
-              navigation.goBack();
+              goBack();
             }}
             style={{ alignSelf: 'stretch' }}
             testID="google-auth-password-confirm"

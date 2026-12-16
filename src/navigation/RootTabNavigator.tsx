@@ -1,31 +1,16 @@
-import type { ComponentType } from 'react';
+import { useMemo, type ComponentType } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { CregisTabBar } from '@/navigation/CregisTabBar';
-import {
-  CREGIS_RN_TAB_BAR_STYLE,
-  homeTabScreenOptions,
-} from '@/navigation/homeTabScreenOptions';
+import { homeTabScreenOptions } from '@/navigation/homeTabScreenOptions';
+import { useTabBarPersistent } from '@/hooks/useTabBarPersistent';
 import { shouldUseNativeRootTabBar } from '@/navigation/nativeEdsRuntime';
 import { HomeStackNavigator } from '@/navigation/stacks/HomeStackNavigator';
 import type { RootTabParamList } from '@/navigation/types';
 import { useThemeColors } from '@/hooks/useEffectiveTheme';
+import { tabStackWhenFocused } from '@/navigation/tabStackWhenFocused';
 import { edsPageBackground } from '@/utils/edsTheme';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
-
-/** 首屏仅解析 Home 栈；其它 Tab 在首次聚焦时再 `require`，缩短初始 Metro bundle。 */
-function tabStackWhenFocused(
-  loader: () => ComponentType<object>,
-): ComponentType<object> {
-  let cached: ComponentType<object> | null = null;
-  return function TabStackScreen(props: object) {
-    if (!cached) {
-      cached = loader();
-    }
-    const Screen = cached;
-    return <Screen {...props} />;
-  };
-}
 
 const WalletStack = tabStackWhenFocused(
   () =>
@@ -44,6 +29,8 @@ const TransactionRecordsStack = tabStackWhenFocused(
 
 function RootTabNavigatorRn() {
   const colors = useThemeColors();
+  const tabBarPersistent = useTabBarPersistent();
+  const homeOptions = useMemo(() => homeTabScreenOptions(tabBarPersistent), [tabBarPersistent]);
 
   return (
     <Tab.Navigator
@@ -62,7 +49,7 @@ function RootTabNavigatorRn() {
       <Tab.Screen
         name="Home"
         component={HomeStackNavigator}
-        options={homeTabScreenOptions}
+        options={homeOptions}
       />
       <Tab.Screen name="Wallet" component={WalletStack} options={{ lazy: true }} />
       <Tab.Screen name="Collaboration" component={CollaborationStack} options={{ lazy: true }} />

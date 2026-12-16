@@ -1,8 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import { EgButtonGlass } from '@/eds/button-glass';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import type { CregisNavAction } from '@/scenes/shared/CregisSplitPage';
 import type { TeamCenterDetailId } from '@/scenes/team/teamCenterDetail';
 import { edsPx } from '@/utils/edsTheme';
 
@@ -11,6 +13,35 @@ const glassIconDefaults = {
   iconCount: 1 as const,
   size: 'md' as const,
 };
+
+/** 分栏栏内顶栏 · 与 {@link TeamCenterDetailNavTrailing} 同源。 */
+export function teamCenterDetailNavAction(
+  detailId: TeamCenterDetailId,
+  t: TFunction,
+): CregisNavAction | undefined {
+  switch (detailId) {
+    case 'memberManagement':
+      return { kind: 'icon', icon: 'eds-add', accessibilityLabel: t('team.memberAdd'), onPress: () => undefined };
+    case 'roleManagement':
+      return { kind: 'icon', icon: 'eds-add', accessibilityLabel: t('team.roleAdd'), onPress: () => undefined };
+    case 'addressBook':
+      return {
+        kind: 'icon',
+        iconCount: 2,
+        iconLayout: 'split',
+        icon: 'eds-filter',
+        iconAlt: 'eds-add',
+        accessibilityLabel: `${t('team.addressFilter')} · ${t('team.addressAdd')}`,
+        onPress: () => undefined,
+      };
+    case 'teamInfo': {
+      const label = t('team.edit');
+      return { kind: 'text', label, accessibilityLabel: label, onPress: () => undefined };
+    }
+    default:
+      return undefined;
+  }
+}
 
 type TeamCenterDetailNavTrailingProps = {
   detailId: TeamCenterDetailId;

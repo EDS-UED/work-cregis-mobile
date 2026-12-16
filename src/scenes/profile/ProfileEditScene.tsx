@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -28,7 +28,7 @@ import {
   useHomeUserAvatarSource,
   useHomeUserDisplayName,
 } from '@/scenes/shared/homeUserIdentity';
-import { useHomeStore } from '@/store';
+import { useAuthStore, useHomeStore } from '@/store';
 import { maskEmail } from '@/utils/maskEmail';
 import { edsPageCardBackground, edsPx } from '@/utils/edsTheme';
 
@@ -110,6 +110,101 @@ function NicknameEditSheet({ visible, initialName, onDismiss }: NicknameEditShee
   );
 }
 
+type AccountConfirmSheetProps = {
+  visible: boolean;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  showClose?: boolean;
+  testID: string;
+  onDismiss: () => void;
+  onConfirm: () => void;
+  avatar?: ReactNode;
+};
+
+function AccountConfirmSheet({
+  visible,
+  title,
+  body,
+  confirmLabel,
+  cancelLabel,
+  showClose = true,
+  testID,
+  onDismiss,
+  onConfirm,
+  avatar,
+}: AccountConfirmSheetProps) {
+  const { mode, spacing } = useEdsTheme();
+
+  return (
+    <EgSheets
+      visible={visible}
+      onDismiss={onDismiss}
+      mode={mode}
+      detents={['adaptive']}
+      initialDetent="adaptive"
+      showTitle={false}
+      showLeft={false}
+      showRight={showClose}
+      dismissible
+      testID={testID}
+      actions={
+        cancelLabel ? (
+          <View style={{ gap: edsPx(spacing['spacing-3']), alignItems: 'stretch' }}>
+            <EgDecorButton
+              label={confirmLabel}
+              mode="light"
+              size="lg"
+              figmaType="primary"
+              onPress={onConfirm}
+              style={{ alignSelf: 'stretch' }}
+              testID={`${testID}-confirm`}
+            />
+            <EgDecorButton
+              label={cancelLabel}
+              mode={mode}
+              size="lg"
+              figmaType="secondary"
+              onPress={onDismiss}
+              style={{ alignSelf: 'stretch' }}
+              testID={`${testID}-cancel`}
+            />
+          </View>
+        ) : (
+          <EgDecorButton
+            label={confirmLabel}
+            mode="light"
+            size="lg"
+            figmaType="primary"
+            onPress={onConfirm}
+            style={{ alignSelf: 'stretch' }}
+            testID={`${testID}-confirm`}
+          />
+        )
+      }
+    >
+      <View
+        style={{
+          alignItems: 'center',
+          gap: edsPx(spacing['spacing-3']),
+          paddingTop: edsPx(spacing['spacing-2']),
+        }}
+      >
+        {avatar}
+        <View style={{ alignItems: 'center', gap: edsPx(spacing['spacing-2']) }}>
+          <SceneText variant="title" style={{ textAlign: 'center' }}>
+            {title}
+          </SceneText>
+          <SceneText variant="bodySmallSecondary" style={{ textAlign: 'center' }}>
+            {body}
+          </SceneText>
+        </View>
+      </View>
+    </EgSheets>
+  );
+}
+
 /** 管理个人资料 · 设置页分组卡片 + 头像 / 昵称 / 账户。 */
 export function ProfileEditScene() {
   const { t } = useTranslation();
@@ -119,11 +214,15 @@ export function ProfileEditScene() {
   const avatarColorIndex = useHomeUserAvatarColorIndex();
   const avatarSource = useHomeUserAvatarSource();
   const setUserDisplayName = useHomeStore((state) => state.setUserDisplayName);
+  const signOut = useAuthStore((state) => state.signOut);
+  const signOutToCreateAccount = useAuthStore((state) => state.signOutToCreateAccount);
   const pickAvatar = useProfileAvatarPicker();
   const avatarSize = edsPx(spacing['avatar-5xl']);
   const badgeSize = edsPx(spacing['spacing-6']);
   const [nicknameSheetVisible, setNicknameSheetVisible] = useState(false);
   const [nicknameSheetSession, setNicknameSheetSession] = useState(0);
+  const [logOutSheetVisible, setLogOutSheetVisible] = useState(false);
+  const [deleteSheetVisible, setDeleteSheetVisible] = useState(false);
 
   const userIcon = (
     <EgSymbol
@@ -145,7 +244,12 @@ export function ProfileEditScene() {
   );
 
   return (
-    <SceneScaffold title={t('profile.changeNickname')} showNavBack pageBackground="card">
+    <SceneScaffold
+      title={t('profile.changeNickname')}
+      showNavBack
+      pageBackground="card"
+      bodyScrollEnabled={false}
+    >
       <View
         style={{
           alignItems: 'center',
@@ -265,13 +369,13 @@ export function ProfileEditScene() {
           label={t('profile.logOut')}
           showChevron
           showDivider
-          onPress={() => undefined}
+          onPress={() => setLogOutSheetVisible(true)}
           accessibilityLabel={t('profile.logOut')}
         />
         <EgDataListRowPressable
           testID="profile-edit-delete-account"
           accessibilityLabel={t('profile.deleteAccount')}
-          onPress={() => undefined}
+          onPress={() => setDeleteSheetVisible(true)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -312,6 +416,43 @@ export function ProfileEditScene() {
           />
         </EgDataListRowPressable>
       </PersonalCenterSettingsGroup>
+      <AccountConfirmSheet
+        visible={logOutSheetVisible}
+        title={t('profile.logOutConfirmTitle')}
+        body={t('profile.logOutConfirmBody')}
+        confirmLabel={t('profile.confirmAction')}
+        cancelLabel={t('profile.cancelAction')}
+        showClose={false}
+        testID="profile-logout-sheet"
+        onDismiss={() => setLogOutSheetVisible(false)}
+        onConfirm={() => {
+          setLogOutSheetVisible(false);
+          signOut();
+        }}
+      />
+      <AccountConfirmSheet
+        visible={deleteSheetVisible}
+        title={t('profile.deleteAccountTitle')}
+        body={t('profile.deleteAccountBody', { email: accountEmail })}
+        confirmLabel={t('profile.confirmAction')}
+        cancelLabel={t('profile.cancelAction')}
+        showClose={false}
+        testID="profile-delete-sheet"
+        onDismiss={() => setDeleteSheetVisible(false)}
+        onConfirm={() => {
+          setDeleteSheetVisible(false);
+          signOutToCreateAccount();
+        }}
+        avatar={
+          <EgAvatar
+            name={displayName}
+            size="4xl"
+            colorIndex={avatarColorIndex}
+            source={avatarSource}
+            accessibilityLabel={displayName}
+          />
+        }
+      />
     </SceneScaffold>
   );
 }
