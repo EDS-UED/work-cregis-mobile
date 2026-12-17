@@ -7,6 +7,7 @@ import { EgDivider, EgSymbol, EgSystemTag } from '@/eds/home-ui';
 import { EG_ITEM_PAD_H, EG_ITEM_PAD_V } from '@/eds/item';
 import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
 import { EgSheets } from '@/eds/sheets';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { LOGIN_DEVICES, type LoginDevice } from '@/scenes/profile/loginDevicesMock';
 import { PersonalCenterSettingsGroup } from '@/scenes/profile/PersonalCenterSettingsGroup';
@@ -124,8 +125,9 @@ export function LoginDevicesScene() {
           ))}
         </PersonalCenterSettingsGroup>
       </SceneScaffold>
+      {selected != null ? (
       <EgSheets
-        visible={selected != null}
+        visible
         onDismiss={() => setSelected(null)}
         mode={mode}
         showTitle={false}
@@ -136,6 +138,7 @@ export function LoginDevicesScene() {
         detents={['large']}
         initialDetent="large"
         showActions={false}
+        {...cregisEgSheetsScrollEdgeProps}
         testID="login-device-detail-sheet"
       >
         {selected ? (
@@ -208,6 +211,7 @@ export function LoginDevicesScene() {
           </View>
         ) : null}
       </EgSheets>
+      ) : null}
     </>
   );
 }

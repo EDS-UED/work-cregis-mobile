@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useShellDebugSheetItemOuterMarginStyle } from '@/dev/shell-debug/panels/shellDebugSheetItemOuterMargin';
 import { useShellDebugToolStore } from '@/dev/shell-debug/useShellDebugToolStore';
 import { EgSheets } from '@/eds/sheets';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { PersonalCenterSettingsGroup } from '@/scenes/profile/PersonalCenterSettingsGroup';
 import { PersonalCenterSettingsRow } from '@/scenes/profile/PersonalCenterSettingsRow';
@@ -34,9 +35,13 @@ export function ShellDebugModelPanel() {
   const setLocale = useAppStore((state) => state.setLocale);
   const setThemePreference = useAppStore((state) => state.setThemePreference);
 
+  if (!visible) {
+    return null;
+  }
+
   return (
     <EgSheets
-      visible={visible}
+      visible
       onDismiss={closePanel}
       mode={mode}
       detents={['medium', 'large']}
@@ -46,6 +51,7 @@ export function ShellDebugModelPanel() {
       showRight
       dismissible
       showActions={false}
+      {...cregisEgSheetsScrollEdgeProps}
       contentStyle={contentStyle}
     >
       <PersonalCenterSettingsGroup marginBottom={0}>

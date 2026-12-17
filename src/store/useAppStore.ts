@@ -14,6 +14,13 @@ function readCurrencyUnit(value: string | null): CurrencyUnit {
   return CURRENCY_UNITS.find((unit) => unit === value) ?? 'CNY';
 }
 
+function readLocale(value: string | null): LocaleCode {
+  if (value === 'en-US' || value === 'zh-CN' || value === 'zh-TW') {
+    return value;
+  }
+  return 'en-US';
+}
+
 type AppState = {
   locale: LocaleCode;
   themePreference: ThemePreference;
@@ -47,7 +54,7 @@ async function writePreference(key: string, value: string): Promise<void> {
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  locale: 'zh-CN',
+  locale: 'en-US',
   themePreference: 'system',
   currencyUnit: 'CNY',
   globalLoading: false,
@@ -74,7 +81,7 @@ export const useAppStore = create<AppState>((set) => ({
     ]);
 
     set({
-      locale: locale === 'en-US' || locale === 'zh-TW' ? locale : 'zh-CN',
+      locale: readLocale(locale),
       themePreference:
         theme === 'light' || theme === 'dark' || theme === 'system' ? theme : 'system',
       currencyUnit: readCurrencyUnit(currency),

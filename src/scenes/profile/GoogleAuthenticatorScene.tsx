@@ -11,6 +11,7 @@ import { EgSymbol } from '@/eds/profile-icons';
 import { EgDecorButton } from '@/eds/scene-buttons';
 import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
 import { EgSheets } from '@/eds/sheets';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { useSceneBack } from '@/scenes/shared/CregisSplitPage';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
@@ -176,8 +177,9 @@ export function GoogleAuthenticatorScene() {
           testID="google-authenticator-verify"
         />
       </View>
+      {passwordVisible ? (
       <EgSheets
-        visible={passwordVisible}
+        visible
         onDismiss={() => setPasswordVisible(false)}
         mode={mode}
         detents={['medium']}
@@ -186,6 +188,7 @@ export function GoogleAuthenticatorScene() {
         showLeft={false}
         showRight
         dismissible
+        {...cregisEgSheetsScrollEdgeProps}
         testID="google-auth-password-sheet"
         actions={
           <EgDecorButton
@@ -256,6 +259,7 @@ export function GoogleAuthenticatorScene() {
           </View>
         </View>
       </EgSheets>
+      ) : null}
     </View>
   );
 }
