@@ -1,7 +1,7 @@
 /** 首页快捷入口 + 服务 Sheet 共用服务目录（最多 7 项同步至首页）。 */
 
 export const HOME_QUICK_ENTRY_MAX = 7;
-/** 首页快捷区每行最多格数（含「更多」顺序排在已选入口后）。 */
+/** 手机竖屏 Sheet 宫格列数；折叠屏 Sheet 5 等分 · 主页行 8 · 见 `useQuickEntryColumnsPerRow` / `useHomeQuickEntryColumnsPerRow`。 */
 export const HOME_QUICK_ENTRY_PER_ROW = 4;
 export const HOME_QUICK_ENTRY_WRAP_AFTER = HOME_QUICK_ENTRY_PER_ROW;
 

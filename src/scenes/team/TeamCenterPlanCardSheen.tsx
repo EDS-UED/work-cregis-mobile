@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import Animated, {
   cancelAnimation,
   interpolate,
+  useAnimatedReaction,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -63,6 +64,8 @@ export function TeamCenterPlanCardSheen({
 }: TeamCenterPlanCardSheenProps) {
   const reduceMotion = useReducedMotion();
   const clock = useSharedValue(0);
+  /** 起播时若落在扫光中段，本轮不画，等下一轮从左侧起扫（否则光带凭空出现在卡面中间，像卡片发虚）。 */
+  const sweepArmed = useSharedValue(false);
   const active = animated && !reduceMotion && width > 0 && height > 0;
 
   const bandWidth = Math.round(width * BAND_WIDTH_RATIO);
@@ -73,13 +76,24 @@ export function TeamCenterPlanCardSheen({
       return undefined;
     }
     const { phase, animation } = teamPlanAmbientClock(CYCLE_MS);
+    sweepArmed.value = phase >= SWEEP_SHARE;
     clock.value = phase;
     clock.value = animation;
     return () => cancelAnimation(clock);
-  }, [active, clock]);
+  }, [active, clock, sweepArmed]);
+
+  useAnimatedReaction(
+    () => clock.value,
+    (current, previous) => {
+      if (previous != null && current < previous) {
+        sweepArmed.value = true;
+      }
+    },
+  );
 
   const bandStyle = useAnimatedStyle(() => {
-    const sweep = clock.value < SWEEP_SHARE ? sweepEasing(clock.value / SWEEP_SHARE) : 1;
+    const sweep =
+      !sweepArmed.value || clock.value >= SWEEP_SHARE ? 1 : sweepEasing(clock.value / SWEEP_SHARE);
     return {
       transform: [
         { translateX: interpolate(sweep, [0, 1], [0, width + bandWidth * 2]) },

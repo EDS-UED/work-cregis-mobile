@@ -4,7 +4,6 @@ import { EgDivider } from '@/eds/home-ui';
 import {
   egTabBarScrollContentReserveWithSafeArea,
   shouldUseEgNavBarNativeStack,
-  useEgNavBarScroll,
 } from '@/eds/nav-bar';
 import { shouldUseEgTabBarNativeStack } from '@/eds/runtime';
 import { EgSymbolAction } from '@/eds/scene-buttons';
@@ -27,6 +26,7 @@ import {
 import {
   teamCenterDataListRowGap,
 } from '@/scenes/team/teamCenterDataListLayout';
+import { useCregisNavBarScroll } from '@/hooks/useCregisNavBarScroll';
 import { useEdsMainScrollLayout } from '@/hooks/useEdsMainScrollLayout';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { useAssetsStore } from '@/store';
@@ -40,6 +40,7 @@ import {
   nativeNavScrollSurfaceStyle,
   overlayNavScrollSurfaceStyle,
 } from '@/utils/nativeNavScrollSurface';
+import { EG_SCROLL_INDICATOR_HIDDEN } from '@/eds/scroll-indicator';
 
 type WalletSceneProps = {
   onOpenWalletSwitcher: () => void;
@@ -50,7 +51,7 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
   const { colors, mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
   const sideInsets = useEdsPageSideInsets();
-  const { scrollOffset, onScroll, scrollEventThrottle } = useEgNavBarScroll({
+  const { scrollOffset, onScroll, scrollEventThrottle } = useCregisNavBarScroll({
     nativeScrollEdge: true,
   });
   const nativeNavBar = shouldUseEgNavBarNativeStack();
@@ -188,7 +189,6 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
         scrollEventThrottle={scrollEventThrottle}
         onLayout={scrollLayout.onViewportLayout}
         scrollEnabled={scrollLayout.scrollEnabled}
-        showsVerticalScrollIndicator={scrollLayout.showsVerticalScrollIndicator}
         bounces={scrollLayout.bounces}
         alwaysBounceVertical={scrollLayout.alwaysBounceVertical}
         overScrollMode={scrollLayout.overScrollMode}
@@ -202,6 +202,7 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
             : { paddingBottom: scrollPaddingBottom },
           { paddingTop: scrollPaddingTop },
         ]}
+        {...EG_SCROLL_INDICATOR_HIDDEN}
       >
         <View onLayout={scrollLayout.onContentLayout} collapsable={false}>
           {scrollBody}
@@ -234,6 +235,7 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
             paddingBottom: scrollPaddingBottom,
           },
         ]}
+        {...EG_SCROLL_INDICATOR_HIDDEN}
       >
         {scrollBody}
       </ScrollView>

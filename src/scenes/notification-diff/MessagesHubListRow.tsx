@@ -52,7 +52,6 @@ export function MessagesHubListRow({
       <View style={{ flex: 1, minWidth: 0, gap: edsPx(spacing['spacing-05']) }}>
         <EgDataListPrimaryText
           mode={mode}
-          weight="heavy"
           numberOfLines={1}
           style={{ alignSelf: 'stretch' }}
         >

@@ -201,11 +201,13 @@ withSpring(0, { damping: 18 })  // 硬编码 spring
 
 | 平台 | Stack / Scene | 顶栏 |
 |------|----------------|------|
-| **iOS 26+** | `useCregisNativeStackScreenOptions` · Home 叠加 `useHomeMainScreenOptions` + `useHomeIosNativeHeaderItems` | 系统 Nav + scroll edge；栏钮 `EgButtonGlass` `host="navigationBar"` + `egNavBarNativeStackHeaderGlassItem` · `iconCount={1}` |
+| **iOS 26+** | `useCregisNativeStackScreenOptions` · Home 叠加 `useHomeMainScreenOptions` + `useHomeIosNativeHeaderItems` | 系统 Nav + scroll edge；栏钮 `EgButtonGlass` `host="navigationBar"` + `egNavBarNativeStackHeaderGlassItem`；右区 **扫码+通知合并** `iconCount={2}` + `onPress`/`onPressAlt` + **设置** 独立 `iconCount={1}` |
 | **Android / iOS ≤25** | `headerShown: false` | `HomeTopBar` · `EgNavBar` + canvas `EgButtonGlass` |
-| **HomeScene** | `shouldUseEgNavBarNativeStack()` | 系统 Nav：**勿** `EdsGlassScreenShell` · `contentInsetAdjustmentBehavior="automatic"` + `useEgNavBarScroll`。否则 shell + `homeScrollTopReserve` |
+| **HomeScene** | `shouldUseEgNavBarNativeStack()` | 系统 Nav：**勿** `EdsGlassScreenShell` · `ScrollView` 须为屏内**首子视图** · `contentInsetAdjustmentBehavior="automatic"`。`useHomeMainScreenOptions` 须 **完整** `...egNavBarNativeStackOptions`（同钱包 Tab）；首页根 `background: 'visible'` → scroll edge 常显 **`soft`**（`markEgNavBarScrollEdgeFixed` · `nativeScrollEdge: false`）。否则 shell + `homeScrollTopReserve` |
 
-**【禁止】** iOS 26+ overlay `HomeTopBar`；**禁止** `iconCount={2}` 合并右胶囊；**禁止** `forceRnImplementation`；**禁止** 业务改 EDS 分流。
+**【禁止】** iOS 26+ overlay `HomeTopBar`；**禁止** `forceRnImplementation`；**禁止** 业务改 EDS 分流。
+
+**【必须】** **侧边工具栏窗**（`useEgSideToolbarWindow` · 横向且宽 ≥ 840）：顶栏 **勿**再放 icon 胶囊；扫码+通知合并钮与设置钮移 **`HomeSideToolbar`**（对齐 DS `EgSideToolbarColumn` 顶距 / 中线）。手机竖屏 / 窄窗仍在系统 Nav 或 `HomeTopBar` 右区展示合并钮 + 设置。
 
 ### 2.4 EgButtonGlass 内边距（iOS 26+ 必知）
 
@@ -339,7 +341,7 @@ Effect 栈 **`EgGlass` + `glass-*-box`**（expo-blur · 非系统 Liquid Glass�
 | **`EgOdometer`** | 场景数字滚动 · `@/eds/animations`；业务传 **`textStyle`**（如 `useEdsTypography().display` + 色 token），动画层不自建 typography / color |
 | **`EgItem` / `EgItemGroup`** | 设置列表行 · `@/eds/item`（如个人中心） |
 | **`EgTab` / `EgTabBlock`** | 下划线分段 · `@/eds/tab`；胶囊 + 正文 layout-content · `@/eds/tab-block`（首页/通知 `HomeTodoFilterBar` 薄封装）· `useEgHorizontalSegmentSwipe` |
-| **`EgSplitPage`** | 列表 + 详情分栏 · 业务统一走 `CregisSplitPage` + `useCregisSplitPage`（`scenes/shared/CregisSplitPage.tsx`）· `requireLandscape={false}`（App 锁竖屏：13" iPad / Duo 内屏并排，iPhone 恒单列）。**单列不挂载 `EgSplitPage`**（仅布局探测 + 原列表页），避免 DS 在 w>h 容器上的侧 control rail / 全屏背景与根 Tab 抢位；**≥840 并排**时才包 `EgSplitPage`。**背景按 DS 默认**（主背景 `box-page` 贯穿 · 辅视图 `box-page-card` · 主视图透明 · 无分割线）：栏内 `SceneScaffold` 自动透明，自绘列表页须在并排时去掉页底色。**单页不贯穿侧边菜单**（对齐 `EgPage`）：`SceneScaffold` 滚动区左右 `margin` = 安全区，栏内由壳层让位。**Tab 常驻**：`useTabBarPersistent()`（窗口短边 ≥ 600 · 折叠屏内屏 / 平板）时内页不隐藏 Tab（扫码除外）；手机仍仅 Tab 根页显示。单页让位统一用 `useEdsPageSideInsets()`（Duo 内屏横向实测安全区 `right: 84` = 系统状态 + 侧置 Tab 栏）。**并排顶栏**：栏内 `SceneScaffold` 不画顶栏、隐藏 Stack 系统栏（整屏横跨两栏），把「标题 / 返回 / `navRight`」上报 `CregisSplitPage` → `EgSplitPage` 的 `auxiliaryNavBar` / `primaryNavBar` 固定在栏顶；正文为本栏独立 `ScrollView`（挂 `pane.scroll` · 顶距 `pane.contentInsets.top`）。顶栏右区一律声明 `navRight`（`CregisNavAction`，与 Stack 右区 / overlay 槽同源工厂，如 `messagesNavClearAction`），横向出现侧边工具栏时，两栏顶栏的左右图标操作（含返回）一律由 DS 移入工具栏（辅视图在前），顶栏只留标题与文字操作；工具栏位置、与状态区间距、中线对齐，以及顶栏 scroll edge（iOS 26+ 系统栏承载 · 静止隐藏 · 滚动 soft；其余平台 RN）均由 `EgSplitPage` 控制，业务侧不得自绘或改写。栏内滚动区须整体展开 `pane.scroll`（含 `contentInsetAdjustmentBehavior`）。内页常驻 Tab 在屏底时，`fixedBottomChrome` 由 `SceneScaffold` 自动抬到 Tab 之上。**iOS 系统 Tab 横屏冷启动不出现**（UIKit 侧置未布局，旋转后才出）→ `RootTabNavigatorNativeTabs` 横屏挂载首帧先隐藏再显示以触发重排，勿删。单列保留原 Stack push，并排时点左栏原地刷新右栏；右栏内 `SceneScaffold` 自动不接管 Stack 标题 / TabBar / 返回，「完成后返回」用 `useSceneBack`。详情页须拆 `XxxPage(params)` + `XxxScene({ route })`。已接：个人中心 · 团队中心 · 消息 · 通知（交易记录）· 协作；**实名认证**（`beforeRemove` 拦截）恒全屏 push |
+| **`EgSplitPage`** | 列表 + 详情分栏 · 业务统一走 `CregisSplitPage` + `useCregisSplitPage`（`scenes/shared/CregisSplitPage.tsx`）· `requireLandscape={false}`（App 锁竖屏：13" iPad / Duo 内屏并排，iPhone 恒单列）。**单列不挂载 `EgSplitPage`**（仅布局探测 + 原列表页），避免 DS 在 w>h 容器上的侧 control rail / 全屏背景与根 Tab 抢位；**≥840 并排**时才包 `EgSplitPage`。**背景按 DS 默认**（主背景 `box-page` 贯穿 · 辅视图 `box-page-card` · 主视图透明 · 无分割线）：栏内 `SceneScaffold` 自动透明，自绘列表页须在并排时去掉页底色。**单页不贯穿侧边菜单**（对齐 `EgPage`）：`SceneScaffold` 滚动区左右 `margin` = 安全区，栏内由壳层让位。**Tab 常驻**：`useTabBarPersistent()`（窗口短边 ≥ 600 · 折叠屏内屏 / 平板）时内页不隐藏 Tab（扫码除外）；手机仍仅 Tab 根页显示。单页让位统一用 `useEdsPageSideInsets()`（Duo 内屏横向实测安全区 `right: 84` = 系统状态 + 侧置 Tab 栏）。**并排顶栏**：栏内 `SceneScaffold` 不画顶栏、隐藏 Stack 系统栏（整屏横跨两栏），把「标题 / 返回 / `navRight`」上报 `CregisSplitPage` → `EgSplitPage` 的 `auxiliaryNavBar` / `primaryNavBar` 固定在栏顶；正文为本栏独立 `ScrollView`（挂 `pane.scroll` · 顶距 `pane.contentInsets.top`）。**顶栏常驻（`pinned`）**：折叠屏 / 平板并排、各栏单页滚动时，主 / 辅两栏顶栏均须常驻（不随内容上滑移出栏外，scroll edge 仍由 `EgSplitPage` 绑本栏滚动）；eds-mobile `EgSplitPage` 已改为主 / 辅默认均 `pinned: true`（2026-12-15，待「同步」进 dist）；同步前由 `CregisSplitPage.withSplitPaneNavPinnedDefault` 兜底（未显式传 `pinned` 时两栏统一 `true`），同步后可删。业务禁止传 `pinned: false`，除非设计明确要求顶栏随内容移出。顶栏右区一律声明 `navRight`（`CregisNavAction`，与 Stack 右区 / overlay 槽同源工厂，如 `messagesNavClearAction`），横向出现侧边工具栏时，两栏顶栏的左右图标操作（含返回）一律由 DS 移入工具栏（辅视图在前），顶栏只留标题与文字操作；工具栏位置、与状态区间距、中线对齐，以及顶栏 scroll edge（iOS 26+ 系统栏承载 · 静止隐藏 · 滚动 soft；其余平台 RN）均由 `EgSplitPage` 控制，业务侧不得自绘或改写。栏内滚动区须整体展开 `pane.scroll`（含 `contentInsetAdjustmentBehavior`）。内页常驻 Tab 在屏底时，`fixedBottomChrome` 由 `SceneScaffold` 自动抬到 Tab 之上。**iOS 系统 Tab 横屏冷启动不出现**（UIKit 侧置未布局，旋转后才出）→ `RootTabNavigatorNativeTabs` 横屏挂载首帧先隐藏再显示以触发重排，勿删。单列保留原 Stack push，并排时点左栏原地刷新右栏；右栏内 `SceneScaffold` 自动不接管 Stack 标题 / TabBar / 返回，「完成后返回」用 `useSceneBack`。详情页须拆 `XxxPage(params)` + `XxxScene({ route })`。已接：个人中心 · 团队中心 · 消息 · 通知（交易记录）· 协作；**实名认证**（`beforeRemove` 拦截）恒全屏 push |
 | Semantic **`radius-md` / `radius-lg`** | **`EgDataListRow` 点按底** / **`EgItem` 点按底** → **`radius-md`**；**`EgItemGroup` 分组卡** → **`radius-lg`**（与 Showcase 一致） |
 
 **业务仓必保依赖**：`expo-glass-effect ~58` · Metro iOS **`expo-glass-effect` shim** · `@expo/ui ~58`（iOS 26+ `EgMenu` 走系统菜单，与 Showcase 一致；缺失则回退 RN 浮层）。要对齐 eds-mobile **最新** dist → 仅用户 **「同步」** §3.1.2。
@@ -451,6 +453,18 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 3. **【禁止】** 对 **value** 调 `t()`：姓名、地址、hash、编号、金额、时间、Mock 业务字段。
 4. **【必须】** 标签与值分离（见下例）。
 5. **【禁止】** Scene 里硬编码中英 UI 串（Mock **数据**如 `mock-home-summary` 除外）。
+
+### 4.1.1 英文（`en-US`）大小写
+
+**【必须】** `src/i18n/locales/en-US.ts` 遵守：
+
+| 类型 | 英文写法 | 示例 |
+|------|----------|------|
+| **标题、标签、按钮、Tab、筛选项、分区名、导航/Sheet 标题、设置主行、快捷入口名** 等**短语型 UI** | **Title Case** — 每个实词首字母大写（保留 `API` · `AML` · `QR` · `SWAP` · `Web3` · `MFA` · `IP` 等缩写/专有名词写法） | `Total Assets` · `Quick Entry` · `Callback Error` |
+| **段落、副标题、说明、Hint、空态正文、Toast 长句、placeholder 句子、权限说明** 等**叙述型 UI** | **Sentence case** — 仅句首首字母大写（句中专有名词仍大写） | `Submit and view verification status.` · `No data` |
+
+- 中文 **zh-CN / zh-TW** 不受本条约束。
+- 新增或改 `en-US` key 时按上表自检；勿在 Scene 硬编码英文绕过 catalog。
 
 ```tsx
 // ✅

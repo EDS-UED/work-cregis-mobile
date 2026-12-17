@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { EgAvatar } from '@/eds/button-glass';
 import { EgSymbol } from '@/eds/home-ui';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { EgDataListRow } from '@/eds/data-list';
+import { EgDataListPrimaryText, EgDataListRow } from '@/eds/data-list';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
 import type { CollaborationItem, CollaborationSignKind } from '@/store/useCollaborationStore';

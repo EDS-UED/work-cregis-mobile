@@ -3,14 +3,13 @@ import { View } from 'react-native';
 
 import { EgSymbol } from '@/eds/home-ui';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { EgDataListRow } from '@/eds/data-list';
+import { EgDataListPrimaryText, EgDataListRow, EgDataListSubText } from '@/eds/data-list';
 import { TeamCenterMenuLeadIcon } from '@/scenes/team/TeamCenterMenuLeadIcon';
 import { LIST_ROW_CHEVRON_STROKE_TOKEN } from '@/scenes/shared/listDisclosureChevron';
 import {
   getTeamCenterDataListRowLayout,
   teamCenterDataListMediaGap,
 } from '@/scenes/team/teamCenterDataListLayout';
-import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
 
 type TeamCenterMenuRowProps = {
@@ -64,9 +63,17 @@ export function TeamCenterMenuRow({
               gap: subtitle != null ? edsPx(spacing['spacing-05']) : 0,
             }}
           >
-            <SceneText variant="bodySemibold">{label}</SceneText>
+            <EgDataListPrimaryText mode={mode} numberOfLines={2}>
+              {label}
+            </EgDataListPrimaryText>
             {subtitle != null ? (
-              <SceneText variant="bodySmallSecondary">{subtitle}</SceneText>
+              <EgDataListSubText
+                mode={mode}
+                segmentA={subtitle}
+                segmentB=""
+                numberOfLines={2}
+                ellipsizeMode="tail"
+              />
             ) : null}
           </View>
           <EgSymbol

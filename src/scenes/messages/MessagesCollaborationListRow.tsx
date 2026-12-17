@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { useEdsTypography } from '@/hooks/useEdsTypography';
 import type { MessageCollaborationMock } from '@/scenes/messages/messagesCollaborationMock';
-import { EgDataListReddot, EgDataListRow } from '@/eds/data-list';
+import { EgDataListPrimaryText, EgDataListReddot, EgDataListRow } from '@/eds/data-list';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';

@@ -122,7 +122,7 @@ export function WalletSwitcherCard({
 
   const resolveShellColors = (pressed: boolean) => ({
     backgroundColor: String(pressed ? colors['event-tap'] : colors['material-hide']),
-    borderColor: String(pressed ? colors['stroke-hide'] : colors['stroke-divider-shallow']),
+    borderColor: String(pressed ? colors['stroke-hide'] : colors['stroke-divider-subtle']),
   });
 
   return (

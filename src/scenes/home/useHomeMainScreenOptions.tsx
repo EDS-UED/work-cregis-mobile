@@ -13,6 +13,7 @@ import { useHomeIosNativeHeaderItems } from '@/scenes/home/useHomeIosNativeHeade
 
 /**
  * HomeMain — iOS 26+ 系统 Nav + scroll edge；其余 `headerShown: false` + `HomeTopBar` overlay。
+ * 首页 Tab 根：`background: 'visible'` → 顶栏材质常显 `soft`（滚动时常驻，勿 hidden↔soft 闪动）。
  */
 export function useHomeMainScreenOptions(): StackNavigationOptions {
   const { colors, mode } = useEdsTheme();
@@ -22,18 +23,16 @@ export function useHomeMainScreenOptions(): StackNavigationOptions {
 
   return useMemo(() => {
     if (shouldUseEgEdsAnimaNativePage()) {
-      const hiddenTitle = egNavBarNativeStackOptions({
-        title: t('tabs.home'),
-        showTitle: false,
-        showLeft: false,
-        showRight: false,
-        mode,
-      });
-      /** 只改标题/栏项；scroll edge 交给栈底 `EgEdsAnimaPage` defer + `useEgNavBarScroll`。 */
       return {
         ...cregisTabContentWaveScreenOptions,
-        title: hiddenTitle.title,
-        headerTitleStyle: hiddenTitle.headerTitleStyle,
+        ...egNavBarNativeStackOptions({
+          title: t('tabs.home'),
+          showTitle: false,
+          showLeft: false,
+          showRight: false,
+          mode,
+          background: 'visible',
+        }),
         ...iosItems,
         contentStyle: { backgroundColor: pageBackground },
       } as StackNavigationOptions;
