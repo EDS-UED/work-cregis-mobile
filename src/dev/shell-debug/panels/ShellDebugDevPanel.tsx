@@ -6,6 +6,7 @@ import { useShellDebugToolStore } from '@/dev/shell-debug/useShellDebugToolStore
 import { EgSheets } from '@/eds/sheets';
 import { EgDecorButton } from '@/eds/scene-buttons';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
 
@@ -21,9 +22,13 @@ export function ShellDebugDevPanel() {
     setInspectArmed(!inspectArmed);
   }, [inspectArmed, setInspectArmed]);
 
+  if (!visible) {
+    return null;
+  }
+
   return (
     <EgSheets
-      visible={visible}
+      visible
       onDismiss={closePanel}
       mode={mode}
       detents={['medium', 'large']}
@@ -33,6 +38,7 @@ export function ShellDebugDevPanel() {
       showRight
       dismissible
       showActions={false}
+      {...cregisEgSheetsScrollEdgeProps}
     >
       <View style={[styles.stack, { gap: edsPx(spacing['spacing-3']) }]}>
         <SceneText variant="bodyMedium" style={{ color: String(colors['text-base-secondary']) }}>

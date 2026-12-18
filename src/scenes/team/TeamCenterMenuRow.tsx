@@ -63,7 +63,7 @@ export function TeamCenterMenuRow({
               gap: subtitle != null ? edsPx(spacing['spacing-05']) : 0,
             }}
           >
-            <EgDataListPrimaryText mode={mode} numberOfLines={2}>
+            <EgDataListPrimaryText mode={mode} weight="medium" numberOfLines={2}>
               {label}
             </EgDataListPrimaryText>
             {subtitle != null ? (

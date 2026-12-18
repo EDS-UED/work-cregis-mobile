@@ -18,6 +18,13 @@ import { useMpcNetworkSettingsScreenOptions } from '@/scenes/profile/useMpcNetwo
 import { usePersonalCenterScreenOptions } from '@/scenes/profile/usePersonalCenterScreenOptions';
 import { useProfileEditScreenOptions } from '@/scenes/profile/useProfileEditScreenOptions';
 import { useSetTransactionPasswordScreenOptions } from '@/scenes/profile/useSetTransactionPasswordScreenOptions';
+import { useAddressBookScreenOptions } from '@/scenes/address-book/useAddressBookScreenOptions';
+import { useAddressTokenSelectScreenOptions } from '@/scenes/address-book/useAddressTokenSelectScreenOptions';
+import {
+  useAddressBatchScreenOptions,
+  useAddressEntryScreenOptions,
+} from '@/scenes/address-book/useAddressDraftScreenOptions';
+import { useBlacklistScreenOptions } from '@/scenes/aml/useBlacklistScreenOptions';
 import { useScanScreenOptions } from '@/scenes/scan/useScanScreenOptions';
 import { useTeamCenterDetailScreenOptions } from '@/scenes/team/useTeamCenterDetailScreenOptions';
 import { useTeamCenterScreenOptions } from '@/scenes/team/useTeamCenterScreenOptions';
@@ -42,6 +49,11 @@ let teamCenterDetailScreen: ComponentType<object> | null = null;
 let messagesHubScreen: ComponentType<object> | null = null;
 let announcementDetailScreen: ComponentType<object> | null = null;
 let scanScreen: ComponentType<object> | null = null;
+let addressBookScreen: ComponentType<object> | null = null;
+let addressTokenSelectScreen: ComponentType<object> | null = null;
+let addressEntryScreen: ComponentType<object> | null = null;
+let addressBatchScreen: ComponentType<object> | null = null;
+let blacklistScreen: ComponentType<object> | null = null;
 
 function PersonalCenterRoute(props: object) {
   if (!personalCenterScreen) {
@@ -176,6 +188,50 @@ function ScanRoute(props: object) {
   return <Screen {...props} />;
 }
 
+function AddressBookRoute(props: object) {
+  if (!addressBookScreen) {
+    addressBookScreen = require('@/scenes/address-book/AddressBookScene')
+      .AddressBookScene as ComponentType<object>;
+  }
+  const Screen = addressBookScreen;
+  return <Screen {...props} />;
+}
+
+function AddressTokenSelectRoute(props: object) {
+  if (!addressTokenSelectScreen) {
+    addressTokenSelectScreen = require('@/scenes/address-book/AddressTokenSelectScene')
+      .AddressTokenSelectScene as ComponentType<object>;
+  }
+  const Screen = addressTokenSelectScreen;
+  return <Screen {...props} />;
+}
+
+function AddressEntryRoute(props: object) {
+  if (!addressEntryScreen) {
+    addressEntryScreen = require('@/scenes/address-book/AddressEntryScene')
+      .AddressEntryScene as ComponentType<object>;
+  }
+  const Screen = addressEntryScreen;
+  return <Screen {...props} />;
+}
+
+function AddressBatchRoute(props: object) {
+  if (!addressBatchScreen) {
+    addressBatchScreen = require('@/scenes/address-book/AddressBatchScene')
+      .AddressBatchScene as ComponentType<object>;
+  }
+  const Screen = addressBatchScreen;
+  return <Screen {...props} />;
+}
+
+function BlacklistRoute(props: object) {
+  if (!blacklistScreen) {
+    blacklistScreen = require('@/scenes/aml/BlacklistScene').BlacklistScene as ComponentType<object>;
+  }
+  const Screen = blacklistScreen;
+  return <Screen {...props} />;
+}
+
 export function HomeStackNavigator() {
   const personalCenterOptions = usePersonalCenterScreenOptions();
   const profileEditOptions = useProfileEditScreenOptions();
@@ -193,6 +249,11 @@ export function HomeStackNavigator() {
   const messagesCategoryOptions = useMessagesCategoryScreenOptions();
   const announcementDetailOptions = useAnnouncementDetailScreenOptions();
   const scanOptions = useScanScreenOptions();
+  const addressBookOptions = useAddressBookScreenOptions();
+  const addressTokenSelectOptions = useAddressTokenSelectScreenOptions();
+  const addressEntryOptions = useAddressEntryScreenOptions();
+  const addressBatchOptions = useAddressBatchScreenOptions();
+  const blacklistOptions = useBlacklistScreenOptions();
   const screenOptions = useCregisStackScreenOptions();
 
   return (
@@ -329,6 +390,39 @@ export function HomeStackNavigator() {
           ...scanOptions(props),
         })}
       />
+      <Stack.Screen
+        name="Whitelist"
+        component={AddressBookRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...addressBookOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AddressTokenSelect"
+        component={AddressTokenSelectRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...addressTokenSelectOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AddressEntry"
+        component={AddressEntryRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...addressEntryOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AddressBatch"
+        component={AddressBatchRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...addressBatchOptions,
+        })}
+      />
+      <Stack.Screen name="Blacklist" component={BlacklistRoute} options={blacklistOptions} />
     </Stack.Navigator>
   );
 }

@@ -10,9 +10,11 @@ import {
 } from '@/dev/shell-debug/shellDebugScenarioRegistry';
 import { useShellDebugToolStore } from '@/dev/shell-debug/useShellDebugToolStore';
 import { ShellDebugQaScenarioRow } from '@/dev/shell-debug/panels/ShellDebugQaScenarioRow';
-import { EgDataList, EgDataListMessage } from '@/eds/data-list';
+import { EgDataList } from '@/eds/data-list';
+import { EgSymbol } from '@/eds/home-ui';
 import { EgSegmentedControl, type EgSegmentedControlSegment } from '@/eds/segmented-control';
 import { EgSheets } from '@/eds/sheets';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { edsPx } from '@/utils/edsTheme';
 
@@ -63,14 +65,13 @@ export function ShellDebugQaPanel() {
     [afterScenario],
   );
 
-  const emptyMessage =
-    scopeId === 'business'
-      ? '当前页暂无场景。'
-      : "暂无场景 · 在 `shell-debug/scenarios` 注册 `pageKey: '*'`。";
+  if (!visible) {
+    return null;
+  }
 
   return (
     <EgSheets
-      visible={visible}
+      visible
       onDismiss={closePanel}
       mode={mode}
       detents={['medium', 'large']}
@@ -80,6 +81,7 @@ export function ShellDebugQaPanel() {
       showRight
       dismissible
       showActions={false}
+      {...cregisEgSheetsScrollEdgeProps}
       contentStyle={contentStyle}
     >
       <View style={[styles.stack, { gap: edsPx(spacing['spacing-3']) }]}>
@@ -96,19 +98,34 @@ export function ShellDebugQaPanel() {
           />
         </View>
 
-        <EgDataList sceneContentInset={listInset} rowGap={rowGap}>
-          {scenarios.length === 0 ? (
-            <EgDataListMessage mode={mode}>{emptyMessage}</EgDataListMessage>
-          ) : (
-            scenarios.map((scenario) => (
+        {scenarios.length === 0 ? (
+          <View
+            style={[
+              styles.emptyCenter,
+              { paddingHorizontal: edsPx(spacing['spacing-5']) },
+            ]}
+            accessibilityRole="image"
+            accessibilityLabel="暂无场景"
+          >
+            <EgSymbol
+              name="eds-coffee"
+              mode={mode}
+              displayPx={edsPx(spacing['avatar-xl'])}
+              strokeColorToken="stroke-divider-deep"
+              accessibilityLabel=""
+            />
+          </View>
+        ) : (
+          <EgDataList sceneContentInset={listInset} rowGap={rowGap}>
+            {scenarios.map((scenario) => (
               <ShellDebugQaScenarioRow
                 key={scenario.id}
                 scenario={scenario}
                 onPress={() => onRunScenario(scenario)}
               />
-            ))
-          )}
-        </EgDataList>
+            ))}
+          </EgDataList>
+        )}
       </View>
     </EgSheets>
   );
@@ -118,5 +135,11 @@ const styles = StyleSheet.create({
   stack: {
     width: '100%',
     alignSelf: 'stretch',
+  },
+  emptyCenter: {
+    flexGrow: 1,
+    minHeight: 240,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

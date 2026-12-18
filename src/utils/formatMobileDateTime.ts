@@ -45,3 +45,30 @@ export function formatMobileDateTime(value: string): string {
   const date = formatMobileDateYmd(Number(match[1]), Number(match[2]), Number(match[3]));
   return `${date} ${match[4]}`;
 }
+
+const MD_HM_SLASH = /^(\d{1,2})\/(\d{1,2})\s+(\d{1,2}:\d{2})(?::\d{2})?$/;
+const MD_HM_DASH = /^(\d{1,2})-(\d{1,2})\s+(\d{1,2}:\d{2})(?::\d{2})?$/;
+const YMD_HM =
+  /^(\d{4})[./-](\d{1,2})[./-](\d{1,2})\s+(\d{1,2}:\d{2})(?::\d{2})?$/;
+
+/** 列表行短时刻 · `MM/dd HH:mm`（月日斜杠 · 无年 · 无秒）。 */
+export function formatMobileListMdHm(value: string): string {
+  const trimmed = value.trim();
+  const slashOnly = MD_HM_SLASH.exec(trimmed);
+  if (slashOnly) {
+    return `${pad2(Number(slashOnly[1]))}/${pad2(Number(slashOnly[2]))} ${slashOnly[3]}`;
+  }
+  const dashOnly = MD_HM_DASH.exec(trimmed);
+  if (dashOnly) {
+    return `${pad2(Number(dashOnly[1]))}/${pad2(Number(dashOnly[2]))} ${dashOnly[3]}`;
+  }
+  const full = YMD_HM.exec(trimmed);
+  if (full) {
+    return `${pad2(Number(full[2]))}/${pad2(Number(full[3]))} ${full[4]}`;
+  }
+  const match = YMD_TIME.exec(trimmed);
+  if (match) {
+    return `${pad2(Number(match[2]))}/${pad2(Number(match[3]))} ${match[4].slice(0, 5)}`;
+  }
+  return trimmed;
+}

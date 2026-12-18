@@ -15,6 +15,7 @@ import {
 } from '@/scenes/team/teamSwitcherDataListLayout';
 import { TeamSwitcherDraggableList } from '@/scenes/team/TeamSwitcherDraggableList';
 import { useHomeStore } from '@/store';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { edsPx, edsSceneContentInset } from '@/utils/edsTheme';
 
 type TeamSwitcherSheetProps = {
@@ -137,9 +138,13 @@ export function TeamSwitcherSheet({ visible, onDismiss }: TeamSwitcherSheetProps
     [setTeamSwitcherOrder],
   );
 
+  if (!visible) {
+    return null;
+  }
+
   return (
     <EgSheets
-      visible={visible}
+      visible
       onDismiss={onDismiss}
       mode={mode}
       detents={['adaptive', 'large']}
@@ -148,6 +153,7 @@ export function TeamSwitcherSheet({ visible, onDismiss }: TeamSwitcherSheetProps
       showTitle
       showRight
       dismissible
+      {...cregisEgSheetsScrollEdgeProps}
       showActions
       actions={sheetActions}
       actionsBlankCompensation={'spacing-14' as EgSheetsActionsBlankCompensation}

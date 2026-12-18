@@ -26,17 +26,19 @@ import { edsMotionSpring } from "@/utils/edsMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEdsPageSideInsets } from "@/hooks/useEdsPageSideInsets";
 import { useTranslation } from "react-i18next";
+import { useNavigation, type NavigationProp } from "@react-navigation/native";
 
 import { useCregisNavBarScroll } from "@/hooks/useCregisNavBarScroll";
+import type { HomeStackParamList } from "@/navigation/types";
 import { useEdsMainScrollLayout } from "@/hooks/useEdsMainScrollLayout";
 import { useHomeQuickEntryColumnsPerRow } from "@/hooks/useQuickEntryColumnsPerRow";
 import { useEdsTheme } from "@/hooks/useEdsTheme";
-import { useEdsTypography } from "@/hooks/useEdsTypography";
 import { HomeTodoEmptyState } from "@/scenes/home/HomeTodoEmptyState";
 import { HomeQuickServicesSheet } from "@/scenes/home/HomeQuickServicesSheet";
 import {
   resolveQuickServices,
   type QuickServiceDef,
+  type QuickServiceId,
 } from "@/scenes/home/homeQuickServicesCatalog";
 import { QuickServiceHomeIcon } from "@/scenes/home/homeQuickServiceIcons";
 import { HomeTodoDetailSheet } from "@/scenes/home/HomeTodoDetailSheet";
@@ -49,7 +51,13 @@ import { SceneText } from "@/scenes/shared/SceneText";
 import { BalanceHeroBlock } from "@/scenes/shared/BalanceHeroBlock";
 import { useHomeStore, type HomeTodoFilter, type HomeTodoItem } from "@/store";
 import { nativeNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
-import { EgDataList, EgDataListPrimaryText, EgDataListRow } from "@/eds/data-list";
+import {
+  EgDataList,
+  EgDataListPrimaryText,
+  EgDataListRow,
+} from "@/eds/data-list";
+import { useEdsTypography } from "@/hooks/useEdsTypography";
+import { formatMobileListMdHm } from "@/utils/formatMobileDateTime";
 import { getDataListRowLayout } from "@/scenes/shared/dataListLayout";
 import {
   edsNavContentGap,
@@ -221,6 +229,7 @@ function HomeTodoRow({
   const secondaryColor = String(colors["text-base-secondary"]);
   const cryptoSymbol = edsCryptoSymbolForCurrency(item.currency);
   const amountA11y = `${item.amount} ${item.currency}`;
+  const timeLabel = formatMobileListMdHm(item.detail.occurredAt || item.timestamp);
 
   const mediaGap = edsPx(spacing["spacing-3"]);
   const avatarSize = edsPx(spacing["avatar-xl"]);
@@ -285,7 +294,7 @@ function HomeTodoRow({
           </Text>
         </Text>
         <SceneText variant="bodySmallSecondary" style={{ textAlign: "left" }}>
-          {item.timestamp}
+          {timeLabel}
         </SceneText>
       </View>
     </EgDataListRow>
@@ -294,6 +303,7 @@ function HomeTodoRow({
 
 export function HomeScene() {
   const { t } = useTranslation();
+  const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const { colors, mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
   const sideInsets = useEdsPageSideInsets();
@@ -330,6 +340,15 @@ export function HomeScene() {
   const quickEntryServices = useMemo(
     () => resolveQuickServices(quickEntryIds),
     [quickEntryIds],
+  );
+  const openQuickService = useCallback(
+    (id: QuickServiceId) => {
+      setQuickServicesVisible(false);
+      if (id === "whitelist" || id === "blacklist") {
+        navigation.navigate("Whitelist", { list: id, entry: Date.now() });
+      }
+    },
+    [navigation],
   );
   const quickEntryPerRow = useHomeQuickEntryColumnsPerRow();
   const quickActionTileSize = edsPx(spacing["capsule-xl"]);
@@ -488,6 +507,11 @@ export function HomeScene() {
                   key={cell.service.id}
                   label={t(cell.service.labelKey)}
                   accessibilityLabel={t(cell.service.labelKey)}
+                  onPress={
+                    (cell.service.id === "whitelist" || cell.service.id === "blacklist")
+                      ? () => openQuickService(cell.service.id)
+                      : undefined
+                  }
                   iconSlot={
                     <QuickServiceHomeIcon
                       id={cell.service.id}
@@ -521,6 +545,7 @@ export function HomeScene() {
       <HomeQuickServicesSheet
         visible={quickServicesVisible}
         onDismiss={() => setQuickServicesVisible(false)}
+        onOpenService={openQuickService}
       />
 
       <HomeTodoDetailSheet

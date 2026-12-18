@@ -6,6 +6,7 @@ import type { TabRouteName } from '@/types/app';
 
 export type HomeStackParamList = {
   HomeMain: undefined;
+  AssetDistribution: undefined;
   PersonalCenter: undefined;
   ProfileEdit: undefined;
   IdentityVerification: undefined;
@@ -22,6 +23,13 @@ export type HomeStackParamList = {
   MessagesCategory: { category: MessageCategory };
   MessagesAnnouncement: { id: string };
   Scan: undefined;
+  AmlAutoRules: undefined;
+  AmlQueryRecords: undefined;
+  Whitelist: { list?: 'whitelist' | 'blacklist'; entry?: number } | undefined;
+  AddressTokenSelect: undefined;
+  AddressEntry: undefined;
+  AddressBatch: undefined;
+  Blacklist: { address: string };
 };
 
 export type CollaborationStackParamList = {
@@ -29,15 +37,32 @@ export type CollaborationStackParamList = {
   CollaborationDetail: { id: string; title: string };
 };
 
+/** 通知 Hub / 分类 / 公告 · Home 栈与 Wallet 栈共用路由名与 Scene。 */
+export type MessagesStackParamList = Pick<
+  HomeStackParamList,
+  'Messages' | 'MessagesCategory' | 'MessagesAnnouncement'
+>;
+
 export type AssetsStackParamList = {
   AssetsMain: undefined;
-};
+} & MessagesStackParamList;
 
 export type TransactionRecordsStackParamList = {
   TransactionRecordsMain: undefined;
   NotificationDiffHub: undefined;
   NotificationDiffCategory: { category: MessageCategory };
   NotificationDiffAnnouncement: { id: string };
+};
+
+export type AuthStackParamList = {
+  Welcome: undefined;
+  AccountLogin: undefined;
+  SignInEmail: undefined;
+  LoginEmail: undefined;
+  SignInCode: { email: string };
+  SignInAuthenticator: { email: string };
+  SignInAuthenticatorKey: { email: string };
+  SignInIdentity: { email: string };
 };
 
 export type RootTabParamList = {

@@ -7,12 +7,12 @@ export const WALLET_CURRENCY_FULL_NAMES: Record<string, string> = {
   HYPE: 'Hyperliquid',
   TON: 'TON',
   ZEC: 'Zcash',
-  USDT: 'Tether USD',
+  USDT: 'Tether',
   AAVE: 'Aave',
   MNT: 'Mantle',
-  GBG: 'Bitget Token',
-  '1INCH': '1inch Network',
-  DEEP: 'DeepBook Protocol',
+  GBG: 'Bitget',
+  '1INCH': '1inch',
+  DEEP: 'DeepBook',
   AVAX: 'Avalanche',
 };
 

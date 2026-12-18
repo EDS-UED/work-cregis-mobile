@@ -2,6 +2,7 @@ import { useMemo, type ComponentType } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { CregisTabBar } from '@/navigation/CregisTabBar';
 import { homeTabScreenOptions } from '@/navigation/homeTabScreenOptions';
+import { walletTabScreenOptions } from '@/navigation/walletTabScreenOptions';
 import { useTabBarPersistent } from '@/hooks/useTabBarPersistent';
 import { shouldUseNativeRootTabBar } from '@/navigation/nativeEdsRuntime';
 import { HomeStackNavigator } from '@/navigation/stacks/HomeStackNavigator';
@@ -31,6 +32,7 @@ function RootTabNavigatorRn() {
   const colors = useThemeColors();
   const tabBarPersistent = useTabBarPersistent();
   const homeOptions = useMemo(() => homeTabScreenOptions(tabBarPersistent), [tabBarPersistent]);
+  const walletOptions = useMemo(() => walletTabScreenOptions(tabBarPersistent), [tabBarPersistent]);
 
   return (
     <Tab.Navigator
@@ -51,7 +53,11 @@ function RootTabNavigatorRn() {
         component={HomeStackNavigator}
         options={homeOptions}
       />
-      <Tab.Screen name="Wallet" component={WalletStack} options={{ lazy: true }} />
+      <Tab.Screen
+        name="Wallet"
+        component={WalletStack}
+        options={(props) => ({ lazy: true, ...walletOptions(props) })}
+      />
       <Tab.Screen name="Collaboration" component={CollaborationStack} options={{ lazy: true }} />
       <Tab.Screen
         name="TransactionRecords"
