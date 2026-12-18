@@ -131,7 +131,7 @@ export function createEdsTypographyStyles(
     display: edsTypographyClassPreset(colors, presetDisplay),
     /** `.typography-headline` · 26/32 · weight-semibold */
     headline: edsTypographyClassPreset(colors, presetHeadline),
-    /** `.typography-title` · 21/28 · weight-semibold */
+    /** `.typography-title` · 21/28 · weight-semibold（`eds-title-weight`） */
     title: edsTypographyClassPreset(colors, presetTitle),
     body: edsTextStyle(
       typography,

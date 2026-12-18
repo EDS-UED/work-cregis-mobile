@@ -289,7 +289,7 @@ export const useHomeStore = create<HomeState>((set, get) => ({
   teamPlanTier: defaultTeam.planTier,
   teamSubscriptionExpires: '2028/12/30',
   teamId: defaultTeam.id,
-  teamAccountBalance: '$ 1,280.53',
+  teamAccountBalance: '$1,280.53',
   teamGasBalance: '0.045 ETH',
   teamGasBalanceFiat: '($145.20)',
   userDisplayName: 'Alex Mah.',
@@ -317,7 +317,7 @@ export const useHomeStore = create<HomeState>((set, get) => ({
   setUserAvatarUri: (userAvatarUri) => set({ userAvatarUri }),
   /** DS 头像色板 index 1 · `web3-avatar-2`（`#256034`）。 */
   userAvatarColorIndex: 1,
-  totalBalanceDisplay: '$ 730,650.83',
+  totalBalanceDisplay: '$730,650.83',
   balanceVisible: true,
   todoFilter: 'approval',
   filterCounts: todoFilterCounts(initialTodoItems),

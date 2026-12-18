@@ -1,7 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { useCallback, useState, type ComponentType } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useCallback, useLayoutEffect, useState, type ComponentType } from 'react';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
+
+import { shouldUseEgNavBarNativeStack } from '@/eds/nav-bar';
+import { egNavBarNativeStackClearHeaderItems } from '@/navigation/screenOptions/egNavBarNativeStackClearHeaderItems';
+import {
+  renderTeamCenterNativeHeaderTitle,
+  teamCenterOpenSwitcherRef,
+} from '@/scenes/team/teamCenterNativeHeader';
 
 import type { HomeStackParamList } from '@/navigation/types';
 import { useHomeStore } from '@/store';
@@ -36,6 +43,33 @@ export function TeamCenterScene() {
 
   const openSwitcher = useCallback(() => setSwitcherOpen(true), []);
   const closeSwitcher = useCallback(() => setSwitcherOpen(false), []);
+
+  useLayoutEffect(() => {
+    teamCenterOpenSwitcherRef.current = openSwitcher;
+    return () => {
+      teamCenterOpenSwitcherRef.current = null;
+    };
+  }, [openSwitcher]);
+
+  const applyNativeTeamCenterHeader = useCallback(() => {
+    if (!shouldUseEgNavBarNativeStack()) {
+      return;
+    }
+    navigation.setOptions({
+      headerTitle: renderTeamCenterNativeHeaderTitle,
+      ...egNavBarNativeStackClearHeaderItems(),
+    });
+  }, [navigation]);
+
+  useLayoutEffect(() => {
+    applyNativeTeamCenterHeader();
+  }, [applyNativeTeamCenterHeader]);
+
+  useFocusEffect(
+    useCallback(() => {
+      applyNativeTeamCenterHeader();
+    }, [applyNativeTeamCenterHeader]),
+  );
   const openDetail = useCallback(
     (id: TeamCenterDetailId) => open(id, () => navigation.navigate('TeamCenterDetail', { id })),
     [navigation, open],

@@ -14,7 +14,7 @@ export function cregisNativeTabBarScreenOptions({
 }: { mode?: ThemeMode; language?: string } = {}) {
   const activeTint = String(getCregisThemeColors(mode)['material-decor']);
   const tabBarLocale: CregisTabBarLabelLocale = appLocaleToCregisTabBarLabelLocale(
-    language ?? 'en-US',
+    language ?? 'zh-CN',
   );
   return ({ route }: { route: { name: string } }) => {
     const tab = CREGIS_TAB_BAR_NATIVE_TABS.find((t) => t.routeName === route.name);

@@ -1,12 +1,15 @@
 export {
   EgDataListRowPressable,
   EgDataList,
+  EgDataListAmount,
+  EgDataListAmountSlot,
   EgDataListMessage,
   EgDataListPrimaryRow,
   EgDataListPrimaryText,
   EgDataListReddot,
   EgDataListRow,
   EgDataListSubText,
+  EG_DATA_LIST_AMOUNT_TEXT_GAP,
   EG_DATA_LIST_GRAPHIC_TEXT_GAP,
   EG_DATA_LIST_PRESS_INTENSITY,
   EG_DATA_LIST_ROW_GAP,
@@ -27,6 +30,8 @@ export {
 } from '@/shims/eds-mobile-data-list';
 
 export type {
+  EgDataListAmountProps,
+  EgDataListAmountSlotProps,
   EgDataListMessageProps,
   EgDataListPrimaryRowProps,
   EgDataListPrimaryTextProps,

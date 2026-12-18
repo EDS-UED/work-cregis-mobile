@@ -3,7 +3,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import Animated, {
@@ -52,11 +51,12 @@ import { BalanceHeroBlock } from "@/scenes/shared/BalanceHeroBlock";
 import { useHomeStore, type HomeTodoFilter, type HomeTodoItem } from "@/store";
 import { nativeNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
 import {
+  EG_DATA_LIST_SUB_TEXT_MAX_LINES,
   EgDataList,
   EgDataListPrimaryText,
   EgDataListRow,
+  EgDataListSubText,
 } from "@/eds/data-list";
-import { useEdsTypography } from "@/hooks/useEdsTypography";
 import { formatMobileListMdHm } from "@/utils/formatMobileDateTime";
 import { getDataListRowLayout } from "@/scenes/shared/dataListLayout";
 import {
@@ -224,9 +224,6 @@ function HomeTodoRow({
   spacing,
   onPress,
 }: HomeTodoRowProps) {
-  const text = useEdsTypography();
-  const { colors } = useEdsTheme();
-  const secondaryColor = String(colors["text-base-secondary"]);
   const cryptoSymbol = edsCryptoSymbolForCurrency(item.currency);
   const amountA11y = `${item.amount} ${item.currency}`;
   const timeLabel = formatMobileListMdHm(item.detail.occurredAt || item.timestamp);
@@ -285,14 +282,14 @@ function HomeTodoRow({
           <EgDataListPrimaryText mode={mode}>{item.amount}</EgDataListPrimaryText>
           <EgDataListPrimaryText mode={mode}>{item.currency}</EgDataListPrimaryText>
         </View>
-        <Text style={[text.body, { textAlign: "left", color: secondaryColor }]}>
-          <Text style={[text.bodyMediumStrong, { color: secondaryColor }]}>
-            {item.descriptionHighlight}
-          </Text>
-          <Text style={[text.body, { color: secondaryColor }]}>
-            {item.descriptionRest}
-          </Text>
-        </Text>
+        <EgDataListSubText
+          mode={mode}
+          segmentA={item.descriptionHighlight}
+          segmentB={item.descriptionRest}
+          boldSegmentA
+          numberOfLines={EG_DATA_LIST_SUB_TEXT_MAX_LINES}
+          ellipsizeMode="tail"
+        />
         <SceneText variant="bodySmallSecondary" style={{ textAlign: "left" }}>
           {timeLabel}
         </SceneText>
@@ -383,7 +380,7 @@ export function HomeScene() {
   const balanceLabelToAmountGap = edsPx(spacing["spacing-2"]);
   const balanceToQuickActionsGap = edsPx(spacing["spacing-5"]);
   const pageDividerMarginTop = edsPx(spacing["spacing-8"]);
-  const pageDividerMarginBottom = edsPx(spacing["spacing-6"]);
+  const pageDividerMarginBottom = edsPx(spacing["spacing-7"]);
   const tabBarReserve = nativeTabBar
     ? 0
     : egTabBarScrollContentReserveWithSafeArea(insets.bottom);

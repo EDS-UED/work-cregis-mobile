@@ -7,10 +7,11 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ensureShellDebugBootstrap } from '@/dev/shell-debug/shellDebugBootstrap';import { createShellDebugLauncherDragGesture } from '@/dev/shell-debug/shellDebugLauncherGestures';
+import { ensureShellDebugBootstrap } from '@/dev/shell-debug/shellDebugBootstrap';
+import { createShellDebugLauncherDragGesture } from '@/dev/shell-debug/shellDebugLauncherGestures';
 import { applyShellDebugMenuTool } from '@/dev/shell-debug/shellDebugMenuActions';
 import { SHELL_DEBUG_MENU_SELECTION_ID } from '@/dev/shell-debug/shellDebugMenuConfig';
-import { SHELL_DEBUG_MENU_ITEMS } from '@/dev/shell-debug/shellDebugMenuModel';
+import { resolveShellDebugMenuItems } from '@/dev/shell-debug/shellDebugMenuModel';
 import {
   clampShellDebugLauncherPosition,
   defaultShellDebugLauncherPosition,
@@ -24,7 +25,8 @@ import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { edsPx } from '@/utils/edsTheme';
 
 /**
- * 壳外工具入口 · 按下拖动 / 长按拖动 · 轻点开 `EgMenu`（iOS 26+ 原生栈与 DS 一致）。
+ * 壳外工具 · 全平台 `EgMenu`（RN = `EgMenuAnchored` 玻璃面板 + 动效）。
+ * `GestureDetector` 只包触发器灯泡，勿包 `EgMenu` 整棵（否则 Modal 手势异常）。
  */
 export function ShellDebugLauncher() {
   ensureShellDebugBootstrap();
@@ -35,6 +37,11 @@ export function ShellDebugLauncher() {
   const storedY = useShellDebugLauncherPositionStore((state) => state.y);
   const setStoredPosition = useShellDebugLauncherPositionStore((state) => state.setPosition);
   const nativeMenuHost = shouldUseEgMenuNativeStack();
+
+  const menuItems = useMemo(
+    () => resolveShellDebugMenuItems(nativeMenuHost),
+    [nativeMenuHost],
+  );
 
   const edgePadding = edsPx(spacing['spacing-4']);
   const hitSize = SHELL_DEBUG_LAUNCHER_HIT_PX;
@@ -142,44 +149,54 @@ export function ShellDebugLauncher() {
 
   const onSelect = useCallback((id: string) => {
     const tool = id as ShellDebugMenuToolId;
-    setTimeout(() => applyShellDebugMenuTool(tool), 0);
+    requestAnimationFrame(() => applyShellDebugMenuTool(tool));
   }, []);
 
   const menuTrigger = useCallback(
-    (ctx: { open: () => void; disabled: boolean }) => (
-      <EgGlassCapsule
-        kind="icon"
-        iconCount={1}
-        icon="eds-bulb-fill"
-        size="md"
-        mode={mode}
-        disabled={ctx.disabled}
-        onPress={nativeMenuHost ? undefined : ctx.open}
-        testID="shell-debug-menu-trigger"
-        accessibilityLabel="Shell debug tools"
-      />
-    ),
-    [mode, nativeMenuHost],
+    (ctx: { open: () => void; disabled: boolean }) => {
+      const openMenu = () => {
+        if (!ctx.disabled) {
+          ctx.open();
+        }
+      };
+
+      return (
+        <GestureDetector gesture={dragGesture}>
+          <Animated.View collapsable={false} style={styles.triggerDragHost}>
+            <EgGlassCapsule
+              kind="icon"
+              iconCount={1}
+              icon="eds-bulb-fill"
+              size="md"
+              mode={mode}
+              disabled={ctx.disabled}
+              onPress={nativeMenuHost ? undefined : openMenu}
+              testID="shell-debug-menu-trigger"
+              accessibilityLabel="Shell debug tools"
+            />
+          </Animated.View>
+        </GestureDetector>
+      );
+    },
+    [dragGesture, mode, nativeMenuHost],
   );
 
   return (
-    <GestureDetector gesture={dragGesture}>
-      <Animated.View style={[styles.launcherHost, launcherStyle]} collapsable={false}>
-        <EgMenu
-          testID="shell-debug-menu"
-          accessibilityLabel="Shell debug tools"
-          mode={mode}
-          size="md"
-          items={SHELL_DEBUG_MENU_ITEMS}
-          selectedId={SHELL_DEBUG_MENU_SELECTION_ID}
-          defaultSelectedId={SHELL_DEBUG_MENU_SELECTION_ID}
-          placement="top"
-          align="end"
-          onSelect={onSelect}
-          trigger={menuTrigger}
-        />
-      </Animated.View>
-    </GestureDetector>
+    <Animated.View style={[styles.launcherHost, launcherStyle]} collapsable={false}>
+      <EgMenu
+        testID="shell-debug-menu"
+        accessibilityLabel="Shell debug tools"
+        mode={mode}
+        size="md"
+        items={menuItems}
+        selectedId={SHELL_DEBUG_MENU_SELECTION_ID}
+        defaultSelectedId={SHELL_DEBUG_MENU_SELECTION_ID}
+        placement="top"
+        align="end"
+        onSelect={onSelect}
+        trigger={menuTrigger}
+      />
+    </Animated.View>
   );
 }
 
@@ -187,5 +204,8 @@ const styles = StyleSheet.create({
   launcherHost: {
     alignSelf: 'flex-start',
     overflow: 'visible',
+  },
+  triggerDragHost: {
+    alignSelf: 'flex-start',
   },
 });
