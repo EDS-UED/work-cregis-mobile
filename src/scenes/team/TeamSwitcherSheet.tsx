@@ -7,14 +7,13 @@ import { EgSheets, type EgSheetsActionsBlankCompensation } from '@/eds/sheets';
 import { EgIconAdd } from '@/eds/team-icons';
 import { useThemeColors } from '@/hooks/useEffectiveTheme';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { EgDataList, EgDataListRow } from '@/eds/data-list';
+import { EgDataList, EgDataListPrimaryText, EgDataListRow } from '@/eds/data-list';
 import {
   getTeamSwitcherDataListRowLayout,
   teamSwitcherCreateRowContentStyle,
   teamSwitcherDataListMediaGap,
 } from '@/scenes/team/teamSwitcherDataListLayout';
 import { TeamSwitcherDraggableList } from '@/scenes/team/TeamSwitcherDraggableList';
-import { SceneText } from '@/scenes/shared/SceneText';
 import { useHomeStore } from '@/store';
 import { edsPx, edsSceneContentInset } from '@/utils/edsTheme';
 
@@ -72,9 +71,9 @@ function TeamSwitcherCreateRow({ onPress }: { onPress: () => void }) {
         </View>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <SceneText variant="bodySemibold" numberOfLines={1}>
+        <EgDataListPrimaryText mode={mode} numberOfLines={1}>
           {t('team.switcherCreateTeam')}
-        </SceneText>
+        </EgDataListPrimaryText>
       </View>
     </EgDataListRow>
   );

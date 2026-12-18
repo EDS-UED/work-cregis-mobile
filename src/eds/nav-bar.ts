@@ -9,6 +9,7 @@ export {
   egNavBarScrollContentReserve,
   egTabBarScrollContentReserveWithSafeArea,
   shouldUseEgNavBarNativeStack,
+  markEgNavBarScrollEdgeFixed,
   useEgNavBarScroll,
 } from '@/shims/eds-mobile-nav-bar';
 

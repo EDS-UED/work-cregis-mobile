@@ -7,6 +7,7 @@ import { EgSheets } from '@/eds/sheets';
 import { EgDecorButton } from '@/eds/scene-buttons';
 import type { EgSheetsDetent, EgSheetsProps } from '@/eds/sheets';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { useQuickEntryColumnsPerRow } from '@/hooks/useQuickEntryColumnsPerRow';
 import { QuickEntryEditSlotGrid } from '@/scenes/home/QuickEntryEditSlotGrid';
 import { QuickEntryPinnedIconRow } from '@/scenes/home/QuickEntryPinnedIconRow';
 import {
@@ -22,16 +23,13 @@ import { useHomeStore } from '@/store';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
 
-const GRID_COLUMNS = 4;
-const GRID_COLUMN_PERCENT = `${100 / GRID_COLUMNS}%` as const;
-
 type HomeQuickServicesSheetProps = {
   visible: boolean;
   onDismiss: () => void;
 };
 
 function QuickServiceSectionTitle({ children }: { children: string }) {
-  return <SceneText variant="bodyMediumStrong">{children}</SceneText>;
+  return <SceneText variant="bodySemibold">{children}</SceneText>;
 }
 
 type ServiceTileProps = {
@@ -137,6 +135,8 @@ export function HomeQuickServicesSheet({
 }: HomeQuickServicesSheetProps) {
   const { t } = useTranslation();
   const { mode, colors, spacing } = useEdsTheme();
+  const gridColumns = useQuickEntryColumnsPerRow();
+  const gridColumnPercent = `${100 / gridColumns}%` as const;
   const quickEntryIds = useHomeStore((state) => state.quickEntryIds);
   const setQuickEntryIds = useHomeStore((state) => state.setQuickEntryIds);
 
@@ -266,7 +266,7 @@ export function HomeQuickServicesSheet({
           <View
             key={item.id}
             style={{
-              width: GRID_COLUMN_PERCENT,
+              width: gridColumnPercent,
               paddingHorizontal: gridGutterHalf,
               alignItems: 'center',
             }}

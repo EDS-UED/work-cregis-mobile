@@ -11,7 +11,7 @@ import { EgSheets, type EgSheetsDetent } from '@/eds/sheets';
 import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgLink } from '@/eds/link-button';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { EgDataList, EgDataListRow } from '@/eds/data-list';
+import { EgDataList, EgDataListPrimaryText, EgDataListRow } from '@/eds/data-list';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
 import type { HomeTodoItem } from '@/store';

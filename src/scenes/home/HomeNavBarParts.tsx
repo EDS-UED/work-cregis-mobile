@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { EgAvatar, EgButtonGlass } from '@/eds/button-glass';
+import { EgMessage } from '@/eds/feedback';
 import { useTranslation } from 'react-i18next';
 
 import { useEdsTheme } from '@/hooks/useEdsTheme';
@@ -9,9 +10,9 @@ import {
   MESSAGE_MOCK_ITEMS,
   messageTotalUnreadCount,
 } from '@/scenes/messages/messagesMock';
-import { HomeScanPageShotTrigger } from '@/scenes/home/HomeScanPageShotTrigger';
+import { useEgSideToolbarWindow } from '@/hooks/useEgSideToolbarWindow';
 import { useHomeStackNavigation } from '@/scenes/home/useHomeStackNavigation';
-import { NavNoticeGlassButton } from '@/scenes/shared/NavNoticeGlassButton';
+import { navNoticeCapsuleBadgeOffsetStyle } from '@/scenes/shared/NavNoticeGlassButton';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { useHomeStore } from '@/store';
 import { edsPx } from '@/utils/edsTheme';
@@ -76,6 +77,12 @@ const glassIconDefaults = {
   size: 'md' as const,
 };
 
+const glassDualIconDefaults = {
+  kind: 'icon' as const,
+  iconCount: 2 as const,
+  size: 'md' as const,
+};
+
 function useHomeNoticeBadgeLabel(): string | undefined {
   const notificationsMarkedRead = useHomeStore((state) => state.notificationsMarkedRead);
   const total = useMemo(
@@ -85,17 +92,41 @@ function useHomeNoticeBadgeLabel(): string | undefined {
   return formatNotificationCountBadge(total);
 }
 
-function HomeNavNoticeGlassButton() {
+/** 扫码 + 通知 — 单胶囊双 icon（左扫码 · 右通知）；`onPressAlt` 分侧响应。 */
+export function HomeNavScanNoticeGlassButton() {
+  const { t } = useTranslation();
+  const { mode, spacing } = useEdsTheme();
+  const navigation = useHomeStackNavigation();
   const openMessages = useOpenMessages();
   const badgeLabel = useHomeNoticeBadgeLabel();
 
   return (
-    <NavNoticeGlassButton
-      badgeLabel={badgeLabel}
-      onPress={openMessages}
-      glassTestID="home-nav-notice-glass"
-      messageTestID="home-nav-notice-message"
-    />
+    <View style={styles.noticeCapsuleHost}>
+      <EgButtonGlass
+        {...glassDualIconDefaults}
+        icon="eds-scan-code"
+        iconAlt="eds-notice"
+        mode={mode}
+        onPress={() => navigation.navigate('Scan')}
+        onPressAlt={openMessages}
+        accessibilityLabel={`${t('home.scan')} · ${t('home.notifications')}`}
+        testID="home-nav-scan-notice-glass"
+      />
+      {badgeLabel ? (
+        <View
+          pointerEvents="none"
+          style={[styles.noticeCapsuleBadge, navNoticeCapsuleBadgeOffsetStyle(spacing)]}
+        >
+          <EgMessage
+            mode={mode}
+            tone="danger"
+            label={badgeLabel}
+            accessibilityLabel={t('messages.unreadBadge')}
+            testID="home-nav-notice-message"
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -121,29 +152,6 @@ export function HomeNavCompanyNameNav() {
   return <HomeCompanyName />;
 }
 
-/** iOS 26+ 系统栏 — `eds-scan-code`。 */
-export function HomeNavScanGlassNav() {
-  const { t } = useTranslation();
-  const { mode } = useEdsTheme();
-
-  return (
-    <HomeScanPageShotTrigger>
-      <EgButtonGlass
-        {...glassIconDefaults}
-        icon="eds-scan-code"
-        mode={mode}
-        accessibilityLabel={t('home.scan')}
-        testID="home-nav-scan-glass"
-      />
-    </HomeScanPageShotTrigger>
-  );
-}
-
-/** iOS 26+ 系统栏 — `eds-notice`。 */
-export function HomeNavNoticeGlassNav() {
-  return <HomeNavNoticeGlassButton />;
-}
-
 /** iOS 26+ 系统栏 — 个人设置 `eds-gear`。 */
 export function HomeNavUserGlassNav() {
   const { t } = useTranslation();
@@ -162,33 +170,15 @@ export function HomeNavUserGlassNav() {
   );
 }
 
-/** Overlay 顶栏右栏 — 三颗 `EgButtonGlass`（扫码、通知、设置），间距 `spacing-2-5`（10px）。 */
+/** 顶栏右栏（非侧边工具栏）— 扫码+通知合并胶囊 + 设置；间距 `spacing-2-5`。 */
 function HomeNavTrailingGlass() {
-  const { t } = useTranslation();
-  const openPersonalCenter = useOpenPersonalCenter();
-  const { mode, spacing } = useEdsTheme();
+  const { spacing } = useEdsTheme();
   const gap = edsPx(spacing['spacing-2-5']);
 
   return (
     <View style={[styles.trailingCapsules, { gap }]}>
-      <HomeScanPageShotTrigger>
-        <EgButtonGlass
-          {...glassIconDefaults}
-          icon="eds-scan-code"
-          mode={mode}
-          accessibilityLabel={t('home.scan')}
-          testID="home-nav-scan-glass"
-        />
-      </HomeScanPageShotTrigger>
-      <HomeNavNoticeGlassButton />
-      <EgButtonGlass
-        {...glassIconDefaults}
-        icon="eds-gear"
-        mode={mode}
-        onPress={openPersonalCenter}
-        accessibilityLabel={t('profile.title')}
-        testID="home-nav-user-glass"
-      />
+      <HomeNavScanNoticeGlassButton />
+      <HomeNavUserGlassNav />
     </View>
   );
 }
@@ -215,6 +205,10 @@ export function HomeNavLeading() {
 }
 
 export function HomeNavTrailing() {
+  const sideToolbar = useEgSideToolbarWindow();
+  if (sideToolbar) {
+    return null;
+  }
   return (
     <View style={styles.trailing}>
       <HomeNavTrailingGlass />
@@ -252,8 +246,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  headerCompanyName: {
-    maxWidth: HOME_COMPANY_NAME_MAX_WIDTH,
-    flexShrink: 1,
+  noticeCapsuleHost: {
+    position: 'relative',
+    overflow: 'visible',
+  },
+  noticeCapsuleBadge: {
+    position: 'absolute',
+    zIndex: 1,
   },
 });

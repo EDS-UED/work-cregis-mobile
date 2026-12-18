@@ -85,7 +85,7 @@ export function TeamSwitcherTeamRow({
           gap: edsPx(spacing['spacing-05']),
         }}
       >
-        <SceneText variant="bodySemibold" numberOfLines={2}>
+        <SceneText variant="bodyMediumStrong" numberOfLines={2}>
           {team.name}
         </SceneText>
         <SceneText

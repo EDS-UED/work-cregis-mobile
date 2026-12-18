@@ -1,5 +1,7 @@
 import { useLayoutEffect } from 'react';
 
+import { markEgNavBarScrollEdgeFixed } from '@/eds/nav-bar';
+import { shouldUseEgEdsAnimaNativePage } from '@/eds/page-motion';
 import { HomePageShotHost } from '@/scenes/home/HomePageShotHost';
 import { HomeScene } from '@/scenes/home/HomeScene';
 import { useHomeMainScreenOptions } from '@/scenes/home/useHomeMainScreenOptions';

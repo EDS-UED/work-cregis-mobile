@@ -70,7 +70,7 @@ function AddressBookRow({
       <AddressBookCryptoLead currency={currency} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ gap: layout.titleSubGap }}>
-          <EgDataListPrimaryRow mode={mode} weight="heavy">
+          <EgDataListPrimaryRow mode={mode}>
             {name}
           </EgDataListPrimaryRow>
           <EgDataListSubText

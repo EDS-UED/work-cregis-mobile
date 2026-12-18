@@ -11,4 +11,5 @@ export {
   shouldUseEgNavBarNativeStack,
   useEgNavBarScroll,
 } from '@eds/internal/dist/components/organisms/tab-bar/nav-bar/index.js';
+export { markEgNavBarScrollEdgeFixed } from '@eds/internal/dist/components/organisms/tab-bar/nav-bar/useEgNavBarScroll.js';
 export { egTabBarScrollContentReserveWithSafeArea } from '@eds/internal/dist/components/organisms/tab-bar/_shared/tabBarMetrics.js';

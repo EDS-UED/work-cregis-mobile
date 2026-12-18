@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { EgDataListRowPressable } from '@/eds/data-list';
+import { EgDataListPrimaryText, EgDataListRowPressable } from '@/eds/data-list';
 import { EgSymbol } from '@/eds/home-ui';
 import { EgOptionButton } from '@/eds/scene-buttons';
 import { useThemeColors } from '@/hooks/useEffectiveTheme';
@@ -100,9 +100,13 @@ export function TeamSubscriptionSupportBanner({ onPressContact }: TeamSubscripti
               fillTone="primary"
               accessibilityLabel=""
             />
-            <SceneText variant="bodySemibold" style={{ flex: 1, minWidth: 0 }}>
+            <EgDataListPrimaryText
+              mode={mode}
+              numberOfLines={2}
+              style={{ flex: 1, minWidth: 0 }}
+            >
               {t('team.subscriptionSupportTitle')}
-            </SceneText>
+            </EgDataListPrimaryText>
           </View>
           <SceneText variant="bodySmallSecondary">{t('team.subscriptionSupportSubtitle')}</SceneText>
         </View>

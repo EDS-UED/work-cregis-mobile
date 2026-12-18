@@ -83,7 +83,6 @@ export function MessagesListRow({
               ) : null}
               <EgDataListPrimaryText
                 mode={mode}
-                weight="heavy"
                 numberOfLines={1}
                 ellipsizeMode="tail"
                 style={{ flex: 1, minWidth: 0 }}

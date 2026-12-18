@@ -13,6 +13,24 @@ const consumerRoot = resolve(__dirname, '..');
 const edsRoot = resolve(consumerRoot, '../eds-mobile');
 const watchScript = resolve(edsRoot, 'scripts/watch-linked-consumers.mjs');
 const metroPort = process.env.RCT_METRO_PORT || process.env.EXPO_DEV_SERVER_PORT || '8081';
+const resolveIpScript = resolve(__dirname, 'resolve-wifi-lan-ip.mjs');
+
+function wifiLanPackagerHost() {
+  if (process.env.REACT_NATIVE_PACKAGER_HOSTNAME?.trim()) {
+    return process.env.REACT_NATIVE_PACKAGER_HOSTNAME.trim();
+  }
+  const out = spawnSync(process.execPath, [resolveIpScript], { encoding: 'utf8' });
+  if (out.status === 0 && out.stdout.trim()) {
+    return out.stdout.trim();
+  }
+  console.warn('[start] 未解析到 Wi‑Fi IP — Expo 可能广播 169.254，真机请手填 exp://<en0>/8081');
+  return undefined;
+}
+
+const lanPackagerHost = wifiLanPackagerHost();
+if (lanPackagerHost) {
+  console.log(`[start] LAN packager · exp://${lanPackagerHost}:${metroPort}`);
+}
 
 if (process.env.CREGIS_ENSURE_EDS === '1') {
   const ensure = resolve(__dirname, 'ensure-eds-mobile.mjs');
@@ -64,10 +82,15 @@ if (enableWatch) {
 
 const expo = spawn(
   'npx',
-  ['expo', 'start', '--port', String(metroPort), ...process.argv.slice(2)],
+  ['expo', 'start', '--port', String(metroPort), '--host', 'lan', ...process.argv.slice(2)],
   {
     cwd: consumerRoot,
-    env: process.env,
+    env: {
+      ...process.env,
+      ...(lanPackagerHost
+        ? { REACT_NATIVE_PACKAGER_HOSTNAME: lanPackagerHost }
+        : null),
+    },
     stdio: 'inherit',
   },
 );
