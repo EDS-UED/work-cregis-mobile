@@ -8,6 +8,7 @@ import { edsPageBackground } from '@/utils/edsTheme';
 
 import { egNavBarNativeStackClearHeaderItems } from '@/navigation/screenOptions/egNavBarNativeStackClearHeaderItems';
 import { edsPagePushedScreenOptions } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
+import { renderTeamCenterNativeHeaderTitle } from '@/scenes/team/teamCenterNativeHeader';
 import { useHomeStore } from '@/store';
 
 type ScreenOptionsProps = Parameters<ReturnType<typeof EgEdsAnimaPage>>[0];
@@ -28,6 +29,7 @@ export function useTeamCenterScreenOptions() {
         return {
           ...base,
           title: teamDisplayName,
+          headerTitle: renderTeamCenterNativeHeaderTitle,
           ...egNavBarNativeStackClearHeaderItems(),
           contentStyle: { backgroundColor: pageBackground },
         } as StackNavigationOptions;

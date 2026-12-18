@@ -12,5 +12,7 @@ jobs:
     env:
       EAS_FETCH_EDS: '1'
       EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK: '1'
+      # 对齐 Desktop Pages：`VITE_SHELL_DEBUG=true` — preview OTA 保留 Shell QA 胶囊
+      EXPO_PUBLIC_SHELL_DEBUG: 'true'
     params:
       channel: preview

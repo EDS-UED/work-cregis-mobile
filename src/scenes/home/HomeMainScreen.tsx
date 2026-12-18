@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 
 import { HomePageShotHost } from '@/scenes/home/HomePageShotHost';
 import { HomeScene } from '@/scenes/home/HomeScene';
@@ -9,10 +10,24 @@ import { useHomeStackNavigation } from '@/scenes/home/useHomeStackNavigation';
 export function HomeMainScreen() {
   const navigation = useHomeStackNavigation();
   const screenOptions = useHomeMainScreenOptions();
+  const isFocused = useIsFocused();
 
   useLayoutEffect(() => {
-    navigation.setOptions(screenOptions);
-  }, [navigation, screenOptions]);
+    if (!shouldUseEgEdsAnimaNativePage()) {
+      if (isFocused) {
+        navigation.setOptions(screenOptions);
+      }
+      return;
+    }
+    if (isFocused) {
+      navigation.setOptions(screenOptions);
+      return;
+    }
+    /** 离焦后立即卸系统栏项，避免推入团队中心等子页时首帧仍命中首页扫码。 */
+    if (shouldUseEgNavBarNativeStack()) {
+      navigation.setOptions(egNavBarNativeStackClearHeaderItems({ clearLeft: true }));
+    }
+  }, [isFocused, navigation, screenOptions]);
 
   return (
     <HomePageShotHost>

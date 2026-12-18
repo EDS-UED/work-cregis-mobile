@@ -322,7 +322,7 @@ Effect 栈 **`EgGlass` + `glass-*-box`**（expo-blur · 非系统 Liquid Glass�
 
 ### 3.1.1 EDS 联调 · 业务反馈清单（Cregis → eds-mobile）
 
-**业务集成对齐（与当前 `@eds-evergreen/mobile` dist 一致 · 同步 2026-11-20 · eds-mobile `91a5a18` + **工作区未提交改动** 全量 `pnpm build:mobile`；`EgGlassCapsule` 等重命名经 shim 别名兼容）**
+**业务集成对齐（与当前 `@eds-evergreen/mobile` dist 一致 · 同步 2026-12-18 · eds-mobile `6d3e34c` + **工作区未提交改动** 全量 `pnpm build:mobile`；glass-box tiers · TabBar 去 `EgTabBarGlassBg` · typography title **semibold 600** 等）**
 
 | EDS 约定 | 业务用法 |
 |----------|----------|
@@ -493,6 +493,18 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 
 团队底栏 **`EgSearch` placeholder** 统一 i18n `team.searchPlaceholder`（zh-CN：**搜索**）。
 
+### 4.3.2 Mock 数据 · 钱包资产列表（`walletCurrencyMock`）
+
+切换器 **钱包 1** = `w_primary`（Pixel Studio Pr.）· **钱包 2** = `w_sui`（Northwind Treasury）。Ticker 均取自 §4.3 **同序**子集，零持仓展示 **`0`**（§4.5）。
+
+| 钱包 | `walletId` | 列表档数 | 持仓常量 | 数量（与 §4.3 序对齐） |
+|------|------------|----------|----------|-------------------------|
+| 钱包 1 | `w_primary` | **5**（`HYPE` · `TON` · `ZEC` · `USDT` · `AAVE`，**无 MNT**） | `WALLET_W_PRIMARY_MOCK_SYMBOLS` · `WALLET_W_PRIMARY_MOCK_BALANCES` | `42.1` → `0` → `0` → `92104.35` → `0.03` |
+| 钱包 2 | `w_sui` | **10**（全表） | `WALLET_W_SUI_MOCK_BALANCES` | 10 × `0.01`（Mock 小持仓） |
+
+- **【必须】** 各钱包列表 **展示该钱包全部配置档**，不因零持仓删行
+- 顶部折合总额、切换器卡片金额 **由当前钱包持仓 × Mock USD 单价汇总**（`walletBalanceDisplay`），勿手写与列表脱节的 hero 数字
+
 ### 4.4 日期时间展示（Mobile）
 
 **【必须】** 用户可见的**完整日历日**（含 Mock、详情字段、列表副文本等）统一 **`yyyy/MM/dd`**（斜杠 · 月日**两位**零填充）。**禁止**界面展示 `yyyy-MM-dd`、未补零的 `yyyy.M.d` 等形态。
@@ -511,6 +523,32 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 接口 / Store 若仍为 ISO（`-`）或历史点号，**展示前**须格式化；新 Mock **直接**写 `yyyy/MM/dd`。
 
 **【禁止】** Scene 内手写 `replaceAll('-', '/')` 代替上述 helper（解析须零填充月日）。
+
+### 4.5 数量与法币展示 · 去尾随零（Mobile）
+
+整数部 **千分位**（`en-US` grouping）。**加密货币持仓数量**与 **法币折合**分轨：
+
+**加密货币数量**（列表副文本、持仓等）：**不**强制两位小数；**去掉小数尾随 0**（有效位保留）。
+
+| 存值 | 展示 |
+|------|------|
+| `333.001` | `333.001` |
+| `333.100` | `333.1` |
+| `0` | `0` |
+| `92104.35` | `92,104.35` |
+
+**法币折合**（`$` 挂件、总余额、切换器卡片、首页总资产等）：**最多保留 2 位小数**，再 **去掉尾随 0**；**`$` 与数字之间无空格**（与 DS `EgDataListAmount` / Showcase `$0` 一致）。
+
+| 计算结果 | 展示 |
+|----------|------|
+| `100` | `$100`（非 `$100.00`） |
+| `100.10` | `$100.1` |
+| `92104.35` | `$92,104.35` |
+| `0` | `$0` |
+
+- 实现：`formatTrimmedAmount`（crypto）· `formatTrimmedFiatAmount`（法币，内部 `maxFractionDigits: 2`）；钱包 / 法币拼接统一 `walletBalanceDisplay.ts` · `formatWalletBalanceDisplay`
+- **【禁止】** 法币 `$ xxx` 中间加空格；**禁止** 法币用 `minimumFractionDigits: 2` 强行补零；**禁止** crypto 与法币共用同一小数位数规则
+- **value** 字段（Mock 业务串、hash 等）不适用本条；仅 **余额 / 折合 / 金额类 UI**
 
 ---
 

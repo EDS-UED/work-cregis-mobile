@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 
 import { buildWalletMockAssetsForWallet } from '@/scenes/assets/walletCurrencyMock';
+import {
+  formatWalletBalanceDisplay,
+  sumWalletAssetsUsdValue,
+} from '@/scenes/assets/walletBalanceDisplay';
 import type { WalletAssetNetworkTag } from '@/scenes/assets/walletAssetNetwork';
 
 export type WalletSigKind = 'multisig' | 'singlesig';
@@ -33,32 +37,39 @@ type AssetsState = {
   refreshMockAssets: () => void;
 };
 
+function walletSwitcherSeedRow(
+  row: Omit<WalletSwitcherItem, 'balanceDisplay'>,
+): WalletSwitcherItem {
+  const assets = buildWalletMockAssetsForWallet(row.id);
+  return {
+    ...row,
+    balanceDisplay: formatWalletBalanceDisplay(sumWalletAssetsUsdValue(assets)),
+  };
+}
+
 const WALLET_SWITCHER_SEED: WalletSwitcherItem[] = [
-  {
+  walletSwitcherSeedRow({
     id: 'w_primary',
     name: 'Pixel Studio Pr.',
     sigKind: 'multisig',
     shardSynced: true,
-    balanceDisplay: '$ 88,071.60',
-    previewCurrencies: ['ETH', 'USDT', 'BTC', 'AAVE'],
-  },
-  {
+    previewCurrencies: ['HYPE', 'TON', 'ZEC', 'USDT'],
+  }),
+  walletSwitcherSeedRow({
     id: 'w_sui',
     name: 'Northwind Treasury',
     sigKind: 'multisig',
     shardSynced: true,
-    balanceDisplay: '$ 0.73',
-    previewCurrencies: ['HYPE', 'TON', 'ZEC', 'USDT', 'AAVE', 'MNT'],
-    overflowCount: 99,
-  },
-  {
+    previewCurrencies: ['HYPE', 'TON', 'ZEC', 'USDT'],
+    overflowCount: 6,
+  }),
+  walletSwitcherSeedRow({
     id: 'w_test',
     name: 'Test',
     sigKind: 'singlesig',
     shardSynced: false,
-    balanceDisplay: '$ 3,220.77',
     previewCurrencies: ['DEEP', 'AVAX', 'GBG'],
-  },
+  }),
 ];
 
 const DEFAULT_WALLET_ID = WALLET_SWITCHER_SEED[0]!.id;

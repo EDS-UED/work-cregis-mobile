@@ -2,12 +2,15 @@ export { EgDataListRowPressable } from '@eds/internal/dist/components/organisms/
 
 export {
   EgDataList,
+  EgDataListAmount,
+  EgDataListAmountSlot,
   EgDataListMessage,
   EgDataListPrimaryRow,
   EgDataListPrimaryText,
   EgDataListReddot,
   EgDataListRow,
   EgDataListSubText,
+  EG_DATA_LIST_AMOUNT_TEXT_GAP,
   EG_DATA_LIST_GRAPHIC_TEXT_GAP,
   EG_DATA_LIST_PRESS_INTENSITY,
   EG_DATA_LIST_ROW_GAP,
@@ -27,6 +30,8 @@ export {
   getEgDataListRowLayout,
 } from '@eds/internal/dist/components/organisms/data-list/index.js';
 
+export type { EgDataListAmountProps } from '@eds/internal/dist/components/organisms/data-list/EgDataListAmount.js';
+export type { EgDataListAmountSlotProps } from '@eds/internal/dist/components/organisms/data-list/EgDataListAmountSlot.js';
 export type { EgDataListMessageProps } from '@eds/internal/dist/components/organisms/data-list/EgDataListMessage.js';
 export type { EgDataListPrimaryRowProps } from '@eds/internal/dist/components/organisms/data-list/EgDataListPrimaryRow.js';
 export type { EgDataListProps } from '@eds/internal/dist/components/organisms/data-list/EgDataList.types.js';

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -22,7 +22,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
 import { useEdsTheme } from "@/hooks/useEdsTheme";
-import { useEdsTypography } from "@/hooks/useEdsTypography";
 import { HomeTodoEmptyState } from "@/scenes/home/HomeTodoEmptyState";
 import { HomeQuickServicesSheet } from "@/scenes/home/HomeQuickServicesSheet";
 import {
@@ -282,9 +281,6 @@ function HomeTodoRow({
   spacing,
   onPress,
 }: HomeTodoRowProps) {
-  const text = useEdsTypography();
-  const { colors } = useEdsTheme();
-  const secondaryColor = String(colors["text-base-secondary"]);
   const cryptoSymbol = edsCryptoSymbolForCurrency(item.currency);
   const amountA11y = `${item.amount} ${item.currency}`;
 
@@ -342,14 +338,14 @@ function HomeTodoRow({
           <SceneText variant="bodySemibold">{item.amount}</SceneText>
           <SceneText variant="bodySemibold">{item.currency}</SceneText>
         </View>
-        <Text style={[text.body, { textAlign: "left", color: secondaryColor }]}>
-          <Text style={[text.bodyMediumStrong, { color: secondaryColor }]}>
-            {item.descriptionHighlight}
-          </Text>
-          <Text style={[text.body, { color: secondaryColor }]}>
-            {item.descriptionRest}
-          </Text>
-        </Text>
+        <EgDataListSubText
+          mode={mode}
+          segmentA={item.descriptionHighlight}
+          segmentB={item.descriptionRest}
+          boldSegmentA
+          numberOfLines={EG_DATA_LIST_SUB_TEXT_MAX_LINES}
+          ellipsizeMode="tail"
+        />
         <SceneText variant="bodySmallSecondary" style={{ textAlign: "left" }}>
           {item.timestamp}
         </SceneText>
@@ -421,7 +417,7 @@ export function CompareHomeTodoDividerScene() {
   const balanceLabelToAmountGap = edsPx(spacing["spacing-2"]);
   const balanceToQuickActionsGap = edsPx(spacing["spacing-5"]);
   const pageDividerMarginTop = edsPx(spacing["spacing-8"]);
-  const pageDividerMarginBottom = edsPx(spacing["spacing-6"]);
+  const pageDividerMarginBottom = edsPx(spacing["spacing-7"]);
   const nativeNavBar = shouldUseEgNavBarNativeStack();
   const nativeTabBar = shouldUseEgTabBarNativeStack();
   const tabBarReserve = nativeTabBar

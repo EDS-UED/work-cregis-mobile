@@ -71,6 +71,13 @@ npm run preview:update
 
 无需与你同网；无需安装 Cregis 安装包。
 
+## Shell Debug / QA 胶囊
+
+- **原因**：EAS Update 打出来的是 **production JS**（`__DEV__ === false`）。壳层闸门见 `src/dev/shell-debug/shellDebugEnabled.ts`。
+- **preview 渠道**：Workflow 已设 `EXPO_PUBLIC_SHELL_DEBUG=true`（对齐 Desktop Pages 的 `VITE_SHELL_DEBUG=true`），合并 **main** 并发新 OTA 后，Expo Go 里应出现 **Shell Debug** 浮钮与 **QA** 等菜单。
+- **手动** `npm run preview:update`：请先 `export EXPO_PUBLIC_SHELL_DEBUG=true`（或同一行前缀），否则线上 OTA 仍无 QA 壳层。
+- **production** 渠道勿设该变量（商店包不挂调试壳）。
+
 ## 限制
 
 - 若项目出现 Expo Go **不支持的原生能力**，Preview 会失败；在「不装自定义包」前提下只能减依赖或改 Expo Go 兼容方案。
