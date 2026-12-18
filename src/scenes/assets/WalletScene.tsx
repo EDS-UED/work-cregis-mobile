@@ -29,6 +29,7 @@ import {
 import { useCregisNavBarScroll } from '@/hooks/useCregisNavBarScroll';
 import { useEdsMainScrollLayout } from '@/hooks/useEdsMainScrollLayout';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { formatWalletBalanceDisplay } from '@/scenes/assets/walletBalanceDisplay';
 import { useAssetsStore } from '@/store';
 import {
   edsNavContentGap,
@@ -62,7 +63,8 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
   const navContentGap = edsNavContentGap(spacing);
   const sceneContentInset = edsSceneContentInset(spacing);
   const balanceLabelToAmountGap = edsPx(spacing['spacing-2']);
-  const balanceToDividerMarginTop = edsPx(spacing['spacing-8']);
+  /** 总余额 → 分割线 · `spacing-7`（28px · 主页快捷入口 → 分割线用 `spacing-8`，勿混用）。 */
+  const balanceToDividerMarginTop = edsPx(spacing['spacing-7']);
   const dividerToCurrenciesMarginBottom = edsPx(spacing['spacing-6']);
   const listRowGap = teamCenterDataListRowGap(spacing);
   const listEditorScreenInset = walletListEditorScreenInset(spacing);
@@ -77,7 +79,7 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
   const activeWalletBalance =
     wallets.find((w) => w.id === activeWalletId)?.balanceDisplay ??
     wallets[0]?.balanceDisplay ??
-    '$ 0.00';
+    formatWalletBalanceDisplay(0);
   const balanceText = balanceVisible ? activeWalletBalance : '**********';
   const topReserve = homeScrollTopReserve(insets.top, navContentGap);
   const scrollPaddingTop = nativeNavBar ? navContentGap : topReserve;

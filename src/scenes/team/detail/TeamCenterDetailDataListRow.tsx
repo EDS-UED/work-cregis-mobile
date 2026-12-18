@@ -32,6 +32,8 @@ type TeamCenterDetailDataListRowProps = {
   trailing?: 'chevron' | 'switch' | null;
   switchValue?: boolean;
   onSwitchChange?: (value: boolean) => void;
+  /** 主文列右侧 · {@link EgDataListAmountSlot}（与行尾 chevron / switch 互斥列）。 */
+  amountSlot?: ReactNode;
 };
 
 /** 团队中心子页 · Showcase 同源 DL 行（`EgDataListPrimaryRow` + 副文本 + 行尾）。 */
@@ -49,6 +51,7 @@ export function TeamCenterDetailDataListRow({
   trailing = 'chevron',
   switchValue = false,
   onSwitchChange,
+  amountSlot,
 }: TeamCenterDetailDataListRowProps) {
   const { mode, spacing } = useEdsTheme();
   const layout = getTeamCenterDataListRowLayout(spacing);
@@ -101,6 +104,7 @@ export function TeamCenterDetailDataListRow({
             />
           ) : null}
         </View>
+        {amountSlot}
         {trailing === 'chevron' ? (
           <View
             style={{

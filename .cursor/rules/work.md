@@ -33,14 +33,14 @@ EDS preview → playground（模拟器/真机）；禁止 Web preview
 |--------------|--------------|
 | **「提交」** | §3.3.1：**`yang`** · **全量** commit（工作区须净）· **不** `push` |
 | **「拉取」/「pull」** | §3.3.1：本机 **`yang` = `origin/yang`**（`fetch`/`pull`）· **≠**「同步」dist |
-| **「推送」/「推」** | §3.3.1：同 **提交** → **`git push origin yang` 仅此** · **不**动 `main` · **不**发 EAS preview · 收尾 **交付块**（写明「仅 yang · 未 preview」） |
-| **「合并」/「合并到 main」** | §3.3.1：同 **提交** → **`yang` 干净** → **`yang`→`main` 仅 +1 条 merge**（**禁** `reset --hard yang` 覆盖 `main`）→ 首选 `push yang` + PR merge → **EAS preview** · **交付块** |
-| **「同步」** | §3.1.2：**仅**拉 `@eds-evergreen/mobile` dist（**≠** Git 拉取 · **≠**「推」） |
+| **「推送」/「推」** | §3.3.1：同 **提交** → **`git push origin yang` 仅此** · **不**动 `main` · **不** EAS preview · **交付块** |
+| **「合并」/「合并到 main」** | §3.3.1：同 **提交** → **`main` squash +1**（**禁** `yang` merge `main`）→ EAS preview · **交付块** |
 | Expo Go 与项目 SDK 不一致 | 先确认 `package.json` / `work.md` §1 锁定版本；真机 Go 过旧/过新 → 模拟器或 Dev Client（§1） |
 | 只提业务 Scene / 功能 | 只改 `src/**`（及 i18n / navigation / store）；**新页必读 §2.5**；**改 Home 顶栏必先读 §2.3.1**，禁止未读就改 overlay / reserve / `forceRnImplementation` |
 | **设计 / 生成新页面** | **参考** [`docs/design.md`](../docs/design.md) §5.0（非强制改造既有页） |
 | 只提 token / Eg 组件行为 | **禁止改** `../eds-mobile/**`；**每次动手前**须用户当次明确授权（§3.1）。未授权 → §3.1.1 反馈或业务 workaround，勿手搓 Eg* |
 | **明确要求改 EDS / eds-mobile** | 仅以**当条消息写明的范围**为授权；**禁止**擅自扩大（Showcase / build / 连带组件）除非用户同意 |
+| **「同步」** | **唯一**授权 §3.1.2：拉最新 `@eds-evergreen/mobile` dist（**非** §3.3「推」）。**禁止** DS 有改动就 build / 改业务 import / 清 Metro — 未说「同步」则业务按**当前 dist** 继续，不受影响 |
 
 **收尾**：两三句——做了什么、还需什么、验证过没过。**禁止**复述全过程。
 
@@ -325,7 +325,7 @@ Effect 栈 **`EgGlass` + `glass-*-box`**（expo-blur · 非系统 Liquid Glass�
 
 ### 3.1.1 EDS 联调 · 业务反馈清单（Cregis → eds-mobile）
 
-**业务集成对齐（与当前 `@eds-evergreen/mobile` dist 一致 · 同步 2026-11-20 · eds-mobile `91a5a18` + **工作区未提交改动** 全量 `pnpm build:mobile`；`EgGlassCapsule` 等重命名经 shim 别名兼容）**
+**业务集成对齐（与当前 `@eds-evergreen/mobile` dist 一致 · 同步 2026-12-18 · eds-mobile `6d3e34c` + **工作区未提交改动** 全量 `pnpm build:mobile`；glass-box tiers · TabBar 去 `EgTabBarGlassBg` · typography title **semibold 600** 等）**
 
 | EDS 约定 | 业务用法 |
 |----------|----------|
@@ -342,7 +342,7 @@ Effect 栈 **`EgGlass` + `glass-*-box`**（expo-blur · 非系统 Liquid Glass�
 | **`EgOdometer`** | 场景数字滚动 · `@/eds/animations`；业务传 **`textStyle`**（如 `useEdsTypography().display` + 色 token），动画层不自建 typography / color |
 | **`EgItem` / `EgItemGroup`** | 设置列表行 · `@/eds/item`（如个人中心） |
 | **`EgTab` / `EgTabBlock`** | 下划线分段 · `@/eds/tab`；胶囊 + 正文 layout-content · `@/eds/tab-block`（首页/通知 `HomeTodoFilterBar` 薄封装）· `useEgHorizontalSegmentSwipe` |
-| **`EgSplitPage`** | 列表 + 详情分栏 · 业务统一走 `CregisSplitPage` + `useCregisSplitPage`（`scenes/shared/CregisSplitPage.tsx`）· `requireLandscape={false}`（App 锁竖屏：13" iPad / Duo 内屏并排，iPhone 恒单列）。**单列不挂载 `EgSplitPage`**（仅布局探测 + 原列表页），避免 DS 在 w>h 容器上的侧 control rail / 全屏背景与根 Tab 抢位；**≥840 并排**时才包 `EgSplitPage`。**背景按 DS 默认**（主背景 `box-page` 贯穿 · 辅视图 `box-page-card` · 主视图透明 · 无分割线）：栏内 `SceneScaffold` 自动透明，自绘列表页须在并排时去掉页底色。**单页不贯穿侧边菜单**（对齐 `EgPage`）：`SceneScaffold` 滚动区左右 `margin` = 安全区，栏内由壳层让位。**Tab 常驻**：`useTabBarPersistent()`（窗口短边 ≥ 600 · 折叠屏内屏 / 平板）时内页不隐藏 Tab（扫码除外）；手机仍仅 Tab 根页显示。单页让位统一用 `useEdsPageSideInsets()`（Duo 内屏横向实测安全区 `right: 84` = 系统状态 + 侧置 Tab 栏）。**并排顶栏**：栏内 `SceneScaffold` 不画顶栏、隐藏 Stack 系统栏（整屏横跨两栏），把「标题 / 返回 / `navRight`」上报 `CregisSplitPage` → `EgSplitPage` 的 `auxiliaryNavBar` / `primaryNavBar` 固定在栏顶；正文为本栏独立 `ScrollView`（挂 `pane.scroll` · 顶距 `pane.contentInsets.top`）。**顶栏常驻（`pinned`）**：折叠屏 / 平板并排、各栏单页滚动时，主 / 辅两栏顶栏均须常驻（不随内容上滑移出栏外，scroll edge 仍由 `EgSplitPage` 绑本栏滚动）；eds-mobile `EgSplitPage` 已改为主 / 辅默认均 `pinned: true`（2026-12-15，待「同步」进 dist）；同步前由 `CregisSplitPage.withSplitPaneNavPinnedDefault` 兜底（未显式传 `pinned` 时两栏统一 `true`），同步后可删。业务禁止传 `pinned: false`，除非设计明确要求顶栏随内容移出。顶栏右区一律声明 `navRight`（`CregisNavAction`，与 Stack 右区 / overlay 槽同源工厂，如 `messagesNavClearAction`），横向出现侧边工具栏时，两栏顶栏的左右图标操作（含返回）一律由 DS 移入工具栏（辅视图在前），顶栏只留标题与文字操作；工具栏位置、与状态区间距、中线对齐，以及顶栏 scroll edge（iOS 26+ 系统栏承载 · 静止隐藏 · 滚动 soft；其余平台 RN）均由 `EgSplitPage` 控制，业务侧不得自绘或改写。栏内滚动区须整体展开 `pane.scroll`（含 `contentInsetAdjustmentBehavior`）。内页常驻 Tab 在屏底时，`fixedBottomChrome` 由 `SceneScaffold` 自动抬到 Tab 之上。**iOS 系统 Tab 横屏冷启动不出现**（UIKit 侧置未布局，旋转后才出）→ `RootTabNavigatorNativeTabs` 横屏挂载首帧先隐藏再显示以触发重排，勿删。单列保留原 Stack push，并排时点左栏原地刷新右栏；右栏内 `SceneScaffold` 自动不接管 Stack 标题 / TabBar / 返回，「完成后返回」用 `useSceneBack`。详情页须拆 `XxxPage(params)` + `XxxScene({ route })`。已接：个人中心 · 团队中心 · 消息 · 通知（交易记录）· 协作；**实名认证**（`beforeRemove` 拦截）恒全屏 push |
+| **`EgSplitPage`** | 列表 + 详情分栏 · 业务统一走 `CregisSplitPage` + `useCregisSplitPage`（`scenes/shared/CregisSplitPage.tsx`）· `requireLandscape={false}`（App 锁竖屏：13" iPad / Duo 内屏并排，iPhone 恒单列）。**单列不挂载 `EgSplitPage`**（仅布局探测 + 原列表页），避免 DS 在 w>h 容器上的侧 control rail / 全屏背景与根 Tab 抢位；**≥840 并排**时才包 `EgSplitPage`。**背景按 DS 默认**（主背景 `box-page` 贯穿 · 辅视图 `box-page-card` · 主视图透明 · 无分割线）：栏内 `SceneScaffold` 自动透明，自绘列表页须在并排时去掉页底色。**单页不贯穿侧边菜单**（对齐 `EgPage`）：`SceneScaffold` 滚动区左右 `margin` = 安全区，栏内由壳层让位。**Tab 常驻**：`useTabBarPersistent()`（窗口短边 ≥ 600 · 折叠屏内屏 / 平板）时内页不隐藏 Tab（扫码除外）；手机仍仅 Tab 根页显示。单页让位统一用 `useEdsPageSideInsets()`（Duo 内屏横向实测安全区 `right: 84` = 系统状态 + 侧置 Tab 栏）。**并排顶栏**：栏内 `SceneScaffold` 不画顶栏、隐藏 Stack 系统栏（整屏横跨两栏），把「标题 / 返回 / `navRight`」上报 `CregisSplitPage` → `EgSplitPage` 的 `auxiliaryNavBar` / `primaryNavBar` 固定在栏顶；正文为本栏独立 `ScrollView`（挂 `pane.scroll` · 顶距 `pane.contentInsets.top`）。**顶栏常驻（`pinned`）**：折叠屏 / 平板并排、各栏单页滚动时，主 / 辅两栏顶栏均须常驻（不随内容上滑移出栏外，scroll edge 仍由 `EgSplitPage` 绑本栏滚动）；eds-mobile `EgSplitPage` 主 / 辅默认均 `pinned: true`（已在 dist）；`CregisSplitPage.withSplitPaneNavPinnedDefault` 仍可保留作显式默认，与 DS 一致。业务禁止传 `pinned: false`，除非设计明确要求顶栏随内容移出。顶栏右区一律声明 `navRight`（`CregisNavAction`，与 Stack 右区 / overlay 槽同源工厂，如 `messagesNavClearAction`），横向出现侧边工具栏时，两栏顶栏的左右图标操作（含返回）一律由 DS 移入工具栏（辅视图在前），顶栏只留标题与文字操作；工具栏位置、与状态区间距、中线对齐，以及顶栏 scroll edge（iOS 26+ 系统栏承载 · 静止隐藏 · 滚动 soft；其余平台 RN）均由 `EgSplitPage` 控制，业务侧不得自绘或改写。栏内滚动区须整体展开 `pane.scroll`（含 `contentInsetAdjustmentBehavior`）。内页常驻 Tab 在屏底时，`fixedBottomChrome` 由 `SceneScaffold` 自动抬到 Tab 之上。**iOS 系统 Tab 横屏冷启动不出现**（UIKit 侧置未布局，旋转后才出）→ `RootTabNavigatorNativeTabs` 横屏挂载首帧先隐藏再显示以触发重排，勿删。单列保留原 Stack push，并排时点左栏原地刷新右栏；右栏内 `SceneScaffold` 自动不接管 Stack 标题 / TabBar / 返回，「完成后返回」用 `useSceneBack`。详情页须拆 `XxxPage(params)` + `XxxScene({ route })`。已接：个人中心 · 团队中心 · 消息 · 通知（交易记录）· 协作；**实名认证**（`beforeRemove` 拦截）恒全屏 push |
 | Semantic **`radius-md` / `radius-lg`** | **`EgDataListRow` 点按底** / **`EgItem` 点按底** → **`radius-md`**；**`EgItemGroup` 分组卡** → **`radius-lg`**（与 Showcase 一致） |
 
 **业务仓必保依赖**：`expo-glass-effect ~58` · Metro iOS **`expo-glass-effect` shim** · `@expo/ui ~58`（iOS 26+ `EgMenu` 走系统菜单，与 Showcase 一致；缺失则回退 RN 浮层）。要对齐 eds-mobile **最新** dist → 仅用户 **「同步」** §3.1.2。
@@ -416,21 +416,29 @@ jojo ──PR──► yang ──PR──► main    EAS / 同事 preview 对�
 
 **EAS**：Team **`theyangsongs-team`** · 项目 **`cregis`**（`@theyangsongs-team/cregis` · 勿混 `@theyangsong/cregis-ued`）· **Cregis UED** · channel **`preview`** · Dashboard OTA 二维码；同事 **Expo Go SDK 58**（§1）。
 
-**Agent 默认**：无明确 **提交 / 拉取 / 推 / 合并 / 同步** → **不得** `commit`/`push`；改码默认 **`yang`**，**禁**在 `main` commit。本地 `file:` dist 不替代 push；同事 **EAS preview** 对齐 **`main`**（仅 **合并到 main** 触发）。
+**Agent 默认**：无明确 **提交 / 拉取 / 推 / 合并 / 同步** → **不得** `commit`/`push`；改码默认 **`yang`**，**禁**在 `main` commit。同事 **EAS preview** 对齐 **`main`**（仅 **合并到 main**）。
 
-**`main` 与 `yang`**：`yang` 开发线 · `main` 集成线 — **两条独立分支**。**【禁止】** 用 `git reset --hard yang` / amend 顶掉 `main` 历史。**`yang`→`main`**：`main` 的 **first-parent** 上 **只多 1 条** merge commit（用户给定说明如 `Design-2：…`）；`yang` 上原有 commit **保留在 `yang`**，不得整段铺到 `main` 直线。无共同祖先时先 **`main` 指回集成点** 再 `merge yang`（必要时 `--allow-unrelated-histories`），冲突取 **`yang` 树**；**禁** force 覆盖 `yang`。
+**`main` 与 `yang`**（对齐 Desktop 双轨 · Graph **下橙 = `main`**、**上蓝 = `yang`**）：
+
+| | **`main`** | **`yang`** |
+|---|-----------|------------|
+| 角色 | EAS · **Design 快照**（`Design-1` → `Design-2` → …） | 日常细提交 |
+| 合入 | 在 **`origin/main` tip** **+1 单父 squash**（树 = 当时 `yang`） | **禁** `merge origin/main` · **禁** 线上出现 `Design-*` / merge 对齐提交 |
+| **禁** | `reset --hard yang` 铺平；双父 merge | 为「对齐 main」在 `yang` 留 merge commit |
+
+合入 **main** 后继续在 **`yang` 原 tip** 开发（勿 merge `main` 进 `yang`）。
 
 #### 3.3.1 关键词（Git）
 
 | 词 | 【必须】Agent 执行 |
 |----|-------------------|
 | **提交** | `checkout yang`（**禁**在 `main`/`jojo` 代提交）→ `typecheck` → **全量暂存**：默认 `git add -A`（**禁** `.env*` / 密钥 / 明显误建文件；用户点名路径除外也须一次性纳入）→ `commit` → **`git status` 须干净**（仅允许已写入 `.gitignore` 的忽略项；**禁止**「只交订阅/只交会话」而留脏工作区，除非用户**当条**写明排除清单）→ **不** `push` |
-| **拉取** / **pull** | 本机 **`yang` = `origin/yang`**（典型 **jojo→yang** PR 合并后）。`fetch` → `checkout yang` → `pull`；本地脏 → `stash`→`pull`→`pop`，冲突即停。**禁** `ensure-eds-mobile`（≠「同步」）。收尾 `log -3 --oneline` |
-| **推送** / **推** | 同 **提交** → **`git status` 干净** → **`git push origin yang` 仅此** · **不**改 `main` · **不** EAS preview（`publish-preview-update` 仅 **`main`** 合入后）。**【必须】交付块**（写明 **仅 yang · 未 preview**） |
-| **合并** / **合并到 main** | 同 **提交** → **`yang` 干净** → `typecheck` → **`main` 基于当前 `origin/main`（含 Design-1 等集成点）** · `git merge yang`（**禁** `reset --hard yang` 顶替 `main`）→ **首选** `push yang` + **`gh pr create` / merge**（merge commit 标题/说明用用户给定名，如 `Design-2：无数更新`）；维护者本地 merge 后 **`push origin main`** · **`yang` 上 `merge origin/main`** 以接上共同祖先 → **先** `eds-mobile` **`main`** **后** 业务 **`main`** → 等 EAS workflow / preview · **【必须】交付块** |
-| **同步** | §3.1.2：**仅** `ensure-eds-mobile` + `npm install`（拉 `@eds-evergreen/mobile` dist）。**≠** Git **拉取** · **≠** **推** / **合并**。未说「同步」则按当前 dist 开发 |
+| **拉取** / **pull** | **`yang` = `origin/yang`**。`fetch` → `checkout yang` → `pull`；脏树 `stash`→`pull`→`pop`。**禁** `ensure-eds-mobile`（≠「同步」）。收尾 `log -3 --oneline` |
+| **推送** / **推** | 同 **提交** → **`git push origin yang` 仅此** · **不**改 `main` · **不** preview → **交付块**（**仅 yang · 未 preview**） |
+| **合并** / **合并到 main** | 同 **提交** → `typecheck` → **首选** PR **Squash merge**（标题如 `Design-2：…`）。本地：`MAIN_TIP=origin/main` → **`yang` 树** 单父 commit → `push origin main` · **不**改 `yang` 历史 → **先** `eds-mobile` **`main`** **后** 业务 **`main`** → EAS preview → **交付块** |
+| **同步** | §3.1.2：`ensure-eds-mobile` + `npm install` · **≠** Git **拉取** · **≠** **推**/**合并** |
 
-**交付块**（**推** · **合并到 main** 后 **【必须】** 回复；**提交** 可简写）：
+**交付块**（**推** · **合并到 main** 后 **【必须】** 回复）：
 
 ```text
 分支 · 提交：<branch> @ <short-sha> <subject>
@@ -441,7 +449,7 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 本地：git status 须 working tree clean
 ```
 
-**推** 与 **仅备份 `origin/yang`** 同义：全量 commit · 干净 · `push origin yang` · **不**动 `main` · **不** preview。
+**推** = 仅备份 **`origin/yang`**（全量 commit · 干净 · **不** preview）。
 
 ---
 
@@ -510,6 +518,18 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 
 团队底栏 **`EgSearch` placeholder** 统一 i18n `team.searchPlaceholder`（zh-CN：**搜索**）。
 
+### 4.3.2 Mock 数据 · 钱包资产列表（`walletCurrencyMock`）
+
+切换器 **钱包 1** = `w_primary`（Pixel Studio Pr.）· **钱包 2** = `w_sui`（Northwind Treasury）。Ticker 均取自 §4.3 **同序**子集，零持仓展示 **`0`**（§4.5）。
+
+| 钱包 | `walletId` | 列表档数 | 持仓常量 | 数量（与 §4.3 序对齐） |
+|------|------------|----------|----------|-------------------------|
+| 钱包 1 | `w_primary` | **5**（`HYPE` · `TON` · `ZEC` · `USDT` · `AAVE`，**无 MNT**） | `WALLET_W_PRIMARY_MOCK_SYMBOLS` · `WALLET_W_PRIMARY_MOCK_BALANCES` | `42.1` → `0` → `0` → `92104.35` → `0.03` |
+| 钱包 2 | `w_sui` | **10**（全表） | `WALLET_W_SUI_MOCK_BALANCES` | 10 × `0.01`（Mock 小持仓） |
+
+- **【必须】** 各钱包列表 **展示该钱包全部配置档**，不因零持仓删行
+- 顶部折合总额、切换器卡片金额 **由当前钱包持仓 × Mock USD 单价汇总**（`walletBalanceDisplay`），勿手写与列表脱节的 hero 数字
+
 ### 4.4 日期时间展示（Mobile）
 
 **【必须】** 用户可见的**完整日历日**（含 Mock、详情字段、列表副文本等）统一 **`yyyy/MM/dd`**（斜杠 · 月日**两位**零填充）。**禁止**界面展示 `yyyy-MM-dd`、未补零的 `yyyy.M.d` 等形态。
@@ -528,6 +548,32 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 接口 / Store 若仍为 ISO（`-`）或历史点号，**展示前**须格式化；新 Mock **直接**写 `yyyy/MM/dd`。
 
 **【禁止】** Scene 内手写 `replaceAll('-', '/')` 代替上述 helper（解析须零填充月日）。
+
+### 4.5 数量与法币展示 · 去尾随零（Mobile）
+
+整数部 **千分位**（`en-US` grouping）。**加密货币持仓数量**与 **法币折合**分轨：
+
+**加密货币数量**（列表副文本、持仓等）：**不**强制两位小数；**去掉小数尾随 0**（有效位保留）。
+
+| 存值 | 展示 |
+|------|------|
+| `333.001` | `333.001` |
+| `333.100` | `333.1` |
+| `0` | `0` |
+| `92104.35` | `92,104.35` |
+
+**法币折合**（`$` 挂件、总余额、切换器卡片、首页总资产等）：**最多保留 2 位小数**，再 **去掉尾随 0**；**`$` 与数字之间无空格**（与 DS `EgDataListAmount` / Showcase `$0` 一致）。
+
+| 计算结果 | 展示 |
+|----------|------|
+| `100` | `$100`（非 `$100.00`） |
+| `100.10` | `$100.1` |
+| `92104.35` | `$92,104.35` |
+| `0` | `$0` |
+
+- 实现：`formatTrimmedAmount`（crypto）· `formatTrimmedFiatAmount`（法币，内部 `maxFractionDigits: 2`）；钱包 / 法币拼接统一 `walletBalanceDisplay.ts` · `formatWalletBalanceDisplay`
+- **【禁止】** 法币 `$ xxx` 中间加空格；**禁止** 法币用 `minimumFractionDigits: 2` 强行补零；**禁止** crypto 与法币共用同一小数位数规则
+- **value** 字段（Mock 业务串、hash 等）不适用本条；仅 **余额 / 折合 / 金额类 UI**
 
 ---
 

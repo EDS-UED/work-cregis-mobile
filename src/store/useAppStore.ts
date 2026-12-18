@@ -18,7 +18,7 @@ function readLocale(value: string | null): LocaleCode {
   if (value === 'en-US' || value === 'zh-CN' || value === 'zh-TW') {
     return value;
   }
-  return 'en-US';
+  return 'zh-CN';
 }
 
 type AppState = {
@@ -54,7 +54,7 @@ async function writePreference(key: string, value: string): Promise<void> {
 }
 
 export const useAppStore = create<AppState>((set) => ({
-  locale: 'en-US',
+  locale: 'zh-CN',
   themePreference: 'system',
   currencyUnit: 'CNY',
   globalLoading: false,

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { EgAvatar } from '@/eds/button-glass';
-import { EgDataListRow } from '@/eds/data-list';
+import { EgDataListPrimaryText, EgDataListRow } from '@/eds/data-list';
 import { EgSymbol } from '@/eds/home-ui';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import {
@@ -85,9 +85,9 @@ export function TeamSwitcherTeamRow({
           gap: edsPx(spacing['spacing-05']),
         }}
       >
-        <SceneText variant="bodySemibold" numberOfLines={2}>
+        <EgDataListPrimaryText mode={mode} numberOfLines={2}>
           {team.name}
-        </SceneText>
+        </EgDataListPrimaryText>
         <SceneText
           variant="bodySmallSecondary"
           numberOfLines={1}

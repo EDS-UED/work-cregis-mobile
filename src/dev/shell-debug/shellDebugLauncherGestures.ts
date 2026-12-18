@@ -1,10 +1,10 @@
 import { Gesture } from 'react-native-gesture-handler';
 import { runOnJS, type SharedValue } from 'react-native-reanimated';
 
-/** 超过此位移即进入 drag，短于则留给点击开菜单。 */
-export const SHELL_DEBUG_LAUNCHER_DRAG_MIN_DISTANCE_PX = 8;
+/** 超过此位移才激活拖动，短按留给 `EgGlassCapsule` / `EgMenu`。 */
+export const SHELL_DEBUG_LAUNCHER_DRAG_ACTIVE_OFFSET_PX = 14;
 
-export const SHELL_DEBUG_LAUNCHER_LONG_PRESS_MS = 280;
+export const SHELL_DEBUG_LAUNCHER_LONG_PRESS_MS = 320;
 
 type CreateShellDebugLauncherDragGestureInput = {
   dragOriginX: SharedValue<number>;
@@ -19,8 +19,7 @@ type CreateShellDebugLauncherDragGestureInput = {
 };
 
 /**
- * 拖动：按下不松手移动（Pan）或长按后移动（Long Press + Pan）均可。
- * 轻点抬起仍由触发器处理菜单。
+ * 拖动：位移超过 `activeOffset` 或长按后滑动；轻点不抢 `EgMenu` / 玻璃钮。
  */
 export function createShellDebugLauncherDragGesture({
   dragOriginX,
@@ -51,12 +50,15 @@ export function createShellDebugLauncherDragGesture({
     );
   };
 
-  const longPress = Gesture.LongPress()
+  const offset = SHELL_DEBUG_LAUNCHER_DRAG_ACTIVE_OFFSET_PX;
+
+  const longPressArm = Gesture.LongPress()
     .minDuration(SHELL_DEBUG_LAUNCHER_LONG_PRESS_MS)
     .onStart(armDragOrigin);
 
   const pan = Gesture.Pan()
-    .minDistance(SHELL_DEBUG_LAUNCHER_DRAG_MIN_DISTANCE_PX)
+    .activeOffsetX([-offset, offset])
+    .activeOffsetY([-offset, offset])
     .onStart(armDragOrigin)
     .onUpdate((event) => {
       applyDrag(event.translationX, event.translationY);
@@ -65,5 +67,5 @@ export function createShellDebugLauncherDragGesture({
       runOnJS(persistPosition)(offsetX.value, offsetY.value);
     });
 
-  return Gesture.Simultaneous(longPress, pan);
+  return Gesture.Simultaneous(longPressArm, pan);
 }
