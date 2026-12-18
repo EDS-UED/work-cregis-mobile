@@ -1,0 +1,28 @@
+import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { enableFreeze } from 'react-native-screens';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+enableFreeze(true);
+
+import { AppProviders } from './src/providers/AppProviders';
+import { RootNavigator } from './src/navigation/RootNavigator';
+
+export default function App() {
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <AppProviders>
+          <View style={styles.appRoot}>
+            <RootNavigator />
+          </View>
+        </AppProviders>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  appRoot: { flex: 1 },
+});

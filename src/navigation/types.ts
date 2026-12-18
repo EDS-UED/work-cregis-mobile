@@ -1,0 +1,60 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
+import type { MessageCategory } from '@/scenes/messages/messagesMock';
+import type { TeamCenterDetailId } from '@/scenes/team/teamCenterDetail';
+import type { TabRouteName } from '@/types/app';
+
+export type HomeStackParamList = {
+  HomeMain: undefined;
+  PersonalCenter: undefined;
+  ProfileEdit: undefined;
+  IdentityVerification: undefined;
+  AccountEmail: undefined;
+  ResetAccountEmail: undefined;
+  GoogleAuthenticator: undefined;
+  SetTransactionPassword: undefined;
+  LoginDevices: undefined;
+  MpcNetworkSettings: undefined;
+  About: undefined;
+  TeamCenter: undefined;
+  TeamCenterDetail: { id: TeamCenterDetailId };
+  Messages: undefined;
+  MessagesCategory: { category: MessageCategory };
+  MessagesAnnouncement: { id: string };
+  Scan: undefined;
+};
+
+export type CollaborationStackParamList = {
+  CollaborationList: undefined;
+  CollaborationDetail: { id: string; title: string };
+};
+
+export type AssetsStackParamList = {
+  AssetsMain: undefined;
+};
+
+export type TransactionRecordsStackParamList = {
+  TransactionRecordsMain: undefined;
+  NotificationDiffHub: undefined;
+  NotificationDiffCategory: { category: MessageCategory };
+  NotificationDiffAnnouncement: { id: string };
+};
+
+export type RootTabParamList = {
+  Home: NavigatorScreenParams<HomeStackParamList> | undefined;
+  Wallet: NavigatorScreenParams<AssetsStackParamList> | undefined;
+  Collaboration: NavigatorScreenParams<CollaborationStackParamList> | undefined;
+  TransactionRecords: NavigatorScreenParams<TransactionRecordsStackParamList> | undefined;
+};
+
+export const tabRouteNames: TabRouteName[] = ['Home', 'Wallet', 'Collaboration', 'TransactionRecords'];
+
+export const tabI18nKeys: Record<
+  TabRouteName,
+  `tabs.${'home' | 'wallet' | 'collaboration' | 'transactionRecords'}`
+> = {
+  Home: 'tabs.home',
+  Wallet: 'tabs.wallet',
+  Collaboration: 'tabs.collaboration',
+  TransactionRecords: 'tabs.transactionRecords',
+};
