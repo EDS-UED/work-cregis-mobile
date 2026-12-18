@@ -44,7 +44,7 @@ function newestMtimeViaGit() {
   for (const rel of listed.stdout.split('\n')) {
     const trimmed = rel.trim();
     if (!trimmed) continue;
-    if (!/\.(ts|tsx|js|mjs|json)$/.test(trimmed)) continue;
+    if (!/\.(ts|tsx|js|mjs|json|png)$/.test(trimmed)) continue;
     const full = join(root, trimmed);
     if (!existsSync(full)) continue;
     const mtime = statSync(full).mtimeMs;
@@ -72,7 +72,7 @@ function newestMtime(root) {
         stack.push(full);
         continue;
       }
-      if (!/\.(ts|tsx|js|mjs|json)$/.test(entry.name)) continue;
+      if (!/\.(ts|tsx|js|mjs|json|png)$/.test(entry.name)) continue;
       const mtime = statSync(full).mtimeMs;
       if (mtime > newest) newest = mtime;
     }
@@ -87,8 +87,19 @@ function maxEdsSrcMtime() {
   return Math.max(0, ...srcRoots.map((root) => newestMtime(root)));
 }
 
+/** Metro 从 `packages/mobile/dist` 解析 `import x from './foo.png'` — assemble 漏拷则红屏。 */
+function assembledStaticAssetsIncomplete() {
+  const tabIconsDir = join(
+    edsRoot,
+    'packages/mobile/dist/components/organisms/tab-bar/_shared/native-tab-icons',
+  );
+  const required = ['eds-bill.png', 'eds-index.png', 'eds-wallet.png', 'eds-circulation.png'];
+  return required.some((name) => !existsSync(join(tabIconsDir, name)));
+}
+
 function needsBuild() {
   if (!existsSync(assembledMarker)) return true;
+  if (assembledStaticAssetsIncomplete()) return true;
   const distMtime = statSync(assembledMarker).mtimeMs;
   return maxEdsSrcMtime() > distMtime;
 }

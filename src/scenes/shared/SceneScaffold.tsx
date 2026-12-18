@@ -11,7 +11,6 @@ import {
   egTabBarScrollContentReserveWithSafeArea,
   egNavBarNativeStackOptions,
   shouldUseEgNavBarNativeStack,
-  useEgNavBarScroll,
 } from '@/eds/nav-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { useEgSplitPagePane, type EgSplitPageNavBar } from '@/eds/split-page';
 import { useEdsMainScrollLayout } from '@/hooks/useEdsMainScrollLayout';
 import { useEdsPageSideInsets } from '@/hooks/useEdsPageSideInsets';
+import { useCregisNavBarScroll } from '@/hooks/useCregisNavBarScroll';
 import { useHideTabBarForInnerPage } from '@/hooks/useHideTabBarForInnerPage';
 import { useTabBarPersistent } from '@/hooks/useTabBarPersistent';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
@@ -27,6 +27,7 @@ import {
   useIsCregisSplitPrimaryPane,
   type CregisNavAction,
 } from '@/scenes/shared/CregisSplitPage';
+import { egNavBarNativeStackClearHeaderItems } from '@/navigation/screenOptions/egNavBarNativeStackClearHeaderItems';
 import { EdsGlassScreenShell } from '@/scenes/shared/EdsGlassScreenShell';
 import { SceneText } from '@/scenes/shared/SceneText';
 import {
@@ -44,6 +45,7 @@ import {
   nativeNavScrollSurfaceStyle,
   overlayNavScrollSurfaceStyle,
 } from '@/utils/nativeNavScrollSurface';
+import { EG_SCROLL_INDICATOR_HIDDEN } from '@/eds/scroll-indicator';
 
 type SceneScaffoldProps = PropsWithChildren<{
   title: string;
@@ -68,10 +70,8 @@ type SceneScaffoldProps = PropsWithChildren<{
    * 有右区的页须与 {@link overlayNavTrailing} / Stack 右区同源声明。
    */
   navRight?: CregisNavAction;
-  /** 短页滚动闸（与首页 `useEdsMainScrollLayout`）：未溢出隐藏滚动条、不撑 `flexGrow`。 */
+  /** 短页滚动闸（与首页 `useEdsMainScrollLayout`）：未溢出不撑 `flexGrow`。滚动条恒隐（`EG_SCROLL_INDICATOR_HIDDEN`）。 */
   shortPageScrollLayout?: boolean;
-  /** 覆盖正文 `ScrollView` 纵轴滚动条；未设时短页闸溢出后才显示。 */
-  bodyShowsVerticalScrollIndicator?: boolean;
   /** 屏底固定区（如搜索条）· 不随正文滚动；仍走外壳 `ScrollView` 以保留 NavBar 滚动联动。 */
   fixedBottomChrome?: ReactNode;
   /** 为 {@link fixedBottomChrome} 预留的列表底内边距（px）。 */
@@ -99,7 +99,6 @@ export function SceneScaffold({
   overlayNavTrailing,
   navRight,
   shortPageScrollLayout = false,
-  bodyShowsVerticalScrollIndicator,
   fixedBottomChrome,
   fixedBottomChromeReserve = 0,
   scrollContentPaddingRight,
@@ -113,7 +112,7 @@ export function SceneScaffold({
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
-  const { scrollOffset, onScroll, scrollEventThrottle } = useEgNavBarScroll({
+  const { scrollOffset, onScroll, scrollEventThrottle } = useCregisNavBarScroll({
     nativeScrollEdge: true,
   });
   /** 并排主视图 — 不接管 Stack 标题 / TabBar / 返回。 */
@@ -190,7 +189,12 @@ export function SceneScaffold({
     }
     if (nativeNavBar) {
       if (customHeaderTitle) {
-        navigation.setOptions({ headerShown: true, headerTitle: customHeaderTitle });
+        /** 须同时清空栏右，避免首页扫码/通知 `unstable_headerRightItems` 在首帧 `setOptions` 后残留。 */
+        navigation.setOptions({
+          headerShown: true,
+          headerTitle: customHeaderTitle,
+          ...egNavBarNativeStackClearHeaderItems(),
+        });
         return;
       }
       if (!showNavTitle) {
@@ -343,17 +347,6 @@ export function SceneScaffold({
         ? nativeScrollPaddingBottom
         : 0) + chromeScrollPaddingBottom;
 
-  const nativeBodyShowsScrollIndicator =
-    bodyShowsVerticalScrollIndicator ??
-    (nativeScrollLayoutGate
-      ? nativeScrollLayout.showsVerticalScrollIndicator
-      : true);
-  const overlayBodyShowsScrollIndicator =
-    bodyShowsVerticalScrollIndicator ??
-    (overlayScrollLayoutGate
-      ? overlayScrollLayout.showsVerticalScrollIndicator
-      : true);
-
   if (pane) {
     const paneBottomReserve = overlayNav
       ? egTabBarScrollContentReserveWithSafeArea(insets.bottom)
@@ -363,9 +356,6 @@ export function SceneScaffold({
         ref={(node) => onBodyScrollRef?.(node)}
         style={styles.root}
         {...pane.scroll}
-        automaticallyAdjustsScrollIndicatorInsets={false}
-        scrollIndicatorInsets={{ top: pane.contentInsets.top, bottom: paneBottomReserve }}
-        showsVerticalScrollIndicator={bodyShowsVerticalScrollIndicator ?? true}
         contentContainerStyle={[
           styles.content,
           fixedBottomChrome ? { gap: 0 } : null,
@@ -379,6 +369,7 @@ export function SceneScaffold({
           },
           scrollContentPaddingRight != null ? { paddingRight: scrollContentPaddingRight } : null,
         ]}
+        {...EG_SCROLL_INDICATOR_HIDDEN}
       >
         {body}
       </ScrollView>
@@ -407,12 +398,10 @@ export function SceneScaffold({
             sideInsets,
           ]}
           contentInsetAdjustmentBehavior="automatic"
-          scrollIndicatorInsets={{ right: 0, left: 0 }}
           onScroll={onScroll}
           scrollEventThrottle={scrollEventThrottle}
           onLayout={nativeScrollLayoutGate ? nativeScrollLayout.onViewportLayout : undefined}
           scrollEnabled={nativeScrollLayout.scrollEnabled}
-          showsVerticalScrollIndicator={nativeBodyShowsScrollIndicator}
           bounces={nativeScrollLayout.bounces}
           alwaysBounceVertical={nativeScrollLayout.alwaysBounceVertical}
           overScrollMode={nativeScrollLayout.overScrollMode}
@@ -430,6 +419,7 @@ export function SceneScaffold({
               ? { paddingRight: scrollContentPaddingRight }
               : null,
           ]}
+          {...EG_SCROLL_INDICATOR_HIDDEN}
         >
           {nativeScrollLayoutGate ? (
             <View onLayout={nativeScrollLayout.onContentLayout} collapsable={false}>
@@ -463,7 +453,6 @@ export function SceneScaffold({
             : undefined
         }
         scrollEnabled={nativeScrollLayout.scrollEnabled}
-        showsVerticalScrollIndicator={nativeBodyShowsScrollIndicator}
         bounces={nativeScrollLayout.bounces}
         alwaysBounceVertical={nativeScrollLayout.alwaysBounceVertical}
         overScrollMode={nativeScrollLayout.overScrollMode}
@@ -483,6 +472,7 @@ export function SceneScaffold({
               ? { paddingBottom: nativeScrollPaddingBottom }
               : null,
         ]}
+        {...EG_SCROLL_INDICATOR_HIDDEN}
       >
         {nativeScrollLayoutGate ? (
           <View onLayout={nativeScrollLayout.onContentLayout} collapsable={false}>
@@ -565,10 +555,8 @@ export function SceneScaffold({
             ref={(node) => onBodyScrollRef?.(node)}
             style={[overlayNavScrollSurfaceStyle(), { flex: 1, backgroundColor: pageBg }, sideInsets]}
             nestedScrollEnabled
-            scrollIndicatorInsets={{ right: 0, left: 0 }}
             onScroll={onScroll}
             scrollEventThrottle={scrollEventThrottle}
-            showsVerticalScrollIndicator={overlayBodyShowsScrollIndicator}
             bounces
             alwaysBounceVertical
             overScrollMode="always"
@@ -586,6 +574,7 @@ export function SceneScaffold({
                 ? { paddingRight: scrollContentPaddingRight }
                 : null,
             ]}
+            {...EG_SCROLL_INDICATOR_HIDDEN}
           >
             {body}
           </ScrollView>
@@ -612,7 +601,6 @@ export function SceneScaffold({
               onScroll={onScroll}
               scrollEventThrottle={scrollEventThrottle}
               scrollEnabled={overlayScrollLayout.scrollEnabled}
-              showsVerticalScrollIndicator={overlayBodyShowsScrollIndicator}
               bounces={overlayScrollLayout.bounces}
               alwaysBounceVertical={overlayScrollLayout.alwaysBounceVertical}
               overScrollMode={overlayScrollLayout.overScrollMode}
@@ -626,6 +614,7 @@ export function SceneScaffold({
                   ? { paddingBottom: overlayScrollLayout.contentContainerExtras.paddingBottom }
                   : null,
               ]}
+              {...EG_SCROLL_INDICATOR_HIDDEN}
             >
               <View
                 onLayout={overlayScrollLayout.onContentLayout}
@@ -643,7 +632,6 @@ export function SceneScaffold({
             nestedScrollEnabled
             onScroll={onScroll}
             scrollEventThrottle={scrollEventThrottle}
-            showsVerticalScrollIndicator={overlayBodyShowsScrollIndicator}
             bounces
             alwaysBounceVertical
             overScrollMode="always"
@@ -655,6 +643,7 @@ export function SceneScaffold({
                 ? { paddingBottom: overlayScrollPaddingBottom }
                 : null,
             ]}
+            {...EG_SCROLL_INDICATOR_HIDDEN}
           >
             {body}
           </ScrollView>

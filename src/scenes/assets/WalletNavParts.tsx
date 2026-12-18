@@ -1,9 +1,19 @@
+import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { StackNavigationProp } from '@react-navigation/stack';
 import { EgButtonGlass } from '@/eds/button-glass';
 import { useTranslation } from 'react-i18next';
 
 import { NavNoticeGlassButton } from '@/scenes/shared/NavNoticeGlassButton';
+import { formatNotificationCountBadge } from '@/scenes/messages/messagesFormat';
+import {
+  MESSAGE_MOCK_ITEMS,
+  messageTotalUnreadCount,
+} from '@/scenes/messages/messagesMock';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import type { AssetsStackParamList } from '@/navigation/types';
+import { useHomeStore } from '@/store';
 
 const glassIconDefaults = {
   kind: 'icon' as const,
@@ -11,8 +21,18 @@ const glassIconDefaults = {
   size: 'md' as const,
 };
 
-/** 钱包顶栏通知 · Mock 未读（与首页胶囊位置共用 `NavNoticeGlassButton`）。 */
-const WALLET_NAV_NOTICE_BADGE = '18';
+function useWalletOpenMessages() {
+  const navigation = useNavigation<StackNavigationProp<AssetsStackParamList>>();
+  return useCallback(() => navigation.navigate('Messages'), [navigation]);
+}
+
+function useWalletNoticeBadgeLabel(): string | undefined {
+  const notificationsMarkedRead = useHomeStore((state) => state.notificationsMarkedRead);
+  return useMemo(() => {
+    const count = notificationsMarkedRead ? 0 : messageTotalUnreadCount(MESSAGE_MOCK_ITEMS);
+    return formatNotificationCountBadge(count);
+  }, [notificationsMarkedRead]);
+}
 
 export function WalletNavServicesGlass() {
   const { mode } = useEdsTheme();
@@ -30,9 +50,13 @@ export function WalletNavServicesGlass() {
 }
 
 export function WalletNavNoticeGlass() {
+  const openMessages = useWalletOpenMessages();
+  const badgeLabel = useWalletNoticeBadgeLabel();
+
   return (
     <NavNoticeGlassButton
-      badgeLabel={WALLET_NAV_NOTICE_BADGE}
+      badgeLabel={badgeLabel}
+      onPress={openMessages}
       glassTestID="wallet-nav-notice"
       messageTestID="wallet-nav-notice-message"
     />

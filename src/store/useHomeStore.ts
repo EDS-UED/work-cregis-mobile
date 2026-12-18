@@ -99,6 +99,12 @@ type HomeState = {
   /** 登录邮箱 · 重置电子邮箱后更新。 */
   accountEmail: string;
   setAccountEmail: (email: string) => void;
+  /** 登录页切换已保存账户：姓名、邮箱与头像色。 */
+  switchLoginAccount: (account: {
+    name: string;
+    email: string;
+    avatarColorIndex: number;
+  }) => void;
   /** 交易密码是否已设置。默认未设置。 */
   transactionPasswordSet: boolean;
   setTransactionPasswordSet: (set: boolean) => void;
@@ -182,19 +188,19 @@ const todoTemplates: Omit<HomeTodoItem, 'id' | 'category' | 'currency' | 'detail
     amount: '1.0035',
     descriptionHighlight: 'Campos',
     descriptionRest: ' 发起付款申请',
-    timestamp: '11-28 13:23',
+    timestamp: '11/28 13:23',
   },
   {
     amount: '2.000000078',
     descriptionHighlight: 'Alex Mah.',
     descriptionRest: ' 发起付款申请',
-    timestamp: '06-08 16:07',
+    timestamp: '06/08 16:07',
   },
   {
     amount: '5,087.005',
     descriptionHighlight: 'Name',
     descriptionRest: ' 发起提现',
-    timestamp: '06-08 16:07',
+    timestamp: '06/08 16:07',
   },
 ];
 
@@ -290,6 +296,13 @@ export const useHomeStore = create<HomeState>((set, get) => ({
   setUserDisplayName: (userDisplayName) => set({ userDisplayName }),
   accountEmail: 'testo@gmail.com',
   setAccountEmail: (accountEmail) => set({ accountEmail }),
+  switchLoginAccount: ({ name, email, avatarColorIndex }) =>
+    set({
+      userDisplayName: name,
+      accountEmail: email,
+      userAvatarUri: null,
+      userAvatarColorIndex: avatarColorIndex,
+    }),
   transactionPasswordSet: false,
   setTransactionPasswordSet: (transactionPasswordSet) => set({ transactionPasswordSet }),
   transactionPasswordStrength: 'strong',

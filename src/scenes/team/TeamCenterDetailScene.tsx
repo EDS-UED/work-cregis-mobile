@@ -70,7 +70,6 @@ export function TeamCenterDetailPage({ id }: { id: TeamCenterDetailId }) {
       showNavBack
       showNavTitle={!amlPage && !teamInfoPage}
       shortPageScrollLayout={shortPageLayout}
-      bodyShowsVerticalScrollIndicator={amlPage || teamInfoPage ? false : undefined}
       contentPaddingHorizontal={amlPage || teamInfoPage ? 0 : undefined}
       contentPaddingBottom={amlPage || teamInfoPage ? 0 : undefined}
       navToContentGap={amlPage ? 0 : undefined}

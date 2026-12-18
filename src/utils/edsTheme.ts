@@ -1,7 +1,21 @@
+import {
+  presetBar,
+  presetBodyLargeHeavy,
+  presetBodyLargeStrong,
+  presetBodyMediumHeavy,
+  presetBodyMediumStrong,
+  presetBodySmallHeavy,
+  presetBodySmallStrong,
+  presetDisplay,
+  presetFootnoteStrong,
+  presetHeadline,
+  presetHero,
+  presetTitle,
+} from '@eds/internal/dist/components/shared/typographyStyles.js';
 import { getThemeColors } from '@/eds/theme';
 import mobileTheme from '@/eds/tokens';
 import type { Theme } from '@react-navigation/native';
-import { Platform, type ColorValue } from 'react-native';
+import { Platform, type ColorValue, type TextStyle } from 'react-native';
 
 import {
   applyCregisBrandColors,
@@ -94,35 +108,31 @@ function edsTextStyle(
   };
 }
 
+/** DS `typographyStyles` preset + 语义色（与 `.typography-*` / `preset*` 同源）。 */
+function edsTypographyClassPreset(
+  colors: ThemeColors,
+  preset: () => Pick<TextStyle, 'fontSize' | 'lineHeight' | 'fontWeight' | 'fontFamily'>,
+  color: keyof ThemeColors = 'text-base-primary',
+) {
+  return {
+    ...preset(),
+    color: String(colors[color]),
+  };
+}
+
 export function createEdsTypographyStyles(
   colors: ThemeColors,
   typography: Typography = mobileTheme.typography.base,
 ) {
   return {
-    display: edsTextStyle(
-      typography,
-      colors,
-      'size-display',
-      'line-height-display',
-      'weight-bold',
-      'text-base-primary',
-    ),
-    headline: edsTextStyle(
-      typography,
-      colors,
-      'size-headline',
-      'line-height-headline',
-      'weight-bold',
-      'text-base-primary',
-    ),
-    title: edsTextStyle(
-      typography,
-      colors,
-      'size-title',
-      'line-height-title',
-      'weight-semibold',
-      'text-base-primary',
-    ),
+    /** `.typography-hero` · 40/52 · weight-semibold */
+    hero: edsTypographyClassPreset(colors, presetHero),
+    /** `.typography-display` · 34/44 · weight-semibold */
+    display: edsTypographyClassPreset(colors, presetDisplay),
+    /** `.typography-headline` · 26/32 · weight-semibold */
+    headline: edsTypographyClassPreset(colors, presetHeadline),
+    /** `.typography-title` · 21/28 · weight-semibold */
+    title: edsTypographyClassPreset(colors, presetTitle),
     body: edsTextStyle(
       typography,
       colors,
@@ -131,6 +141,7 @@ export function createEdsTypographyStyles(
       'weight-regular',
       'text-base-primary',
     ),
+    /** `.typography-body-large` */
     bodyLarge: edsTextStyle(
       typography,
       colors,
@@ -139,24 +150,10 @@ export function createEdsTypographyStyles(
       'weight-regular',
       'text-base-primary',
     ),
-    /** `typography-body-large-heavy` · weight-semibold (600，DS 已从 bold 收口) */
-    bodyLargeSemibold: edsTextStyle(
-      typography,
-      colors,
-      'size-body-large',
-      'line-height-body-large',
-      'weight-semibold',
-      'text-base-primary',
-    ),
-    /** `typography-body-large-strong` · weight-medium (500) */
-    bodyLargeStrong: edsTextStyle(
-      typography,
-      colors,
-      'size-body-large',
-      'line-height-body-large',
-      'weight-medium',
-      'text-base-primary',
-    ),
+    /** `.typography-body-large-heavy` */
+    bodyLargeSemibold: edsTypographyClassPreset(colors, presetBodyLargeHeavy),
+    /** `.typography-body-large-strong` */
+    bodyLargeStrong: edsTypographyClassPreset(colors, presetBodyLargeStrong),
     /** `typography-body-medium` · weight-regular (400) */
     bodyMedium: edsTextStyle(
       typography,
@@ -166,24 +163,10 @@ export function createEdsTypographyStyles(
       'weight-regular',
       'text-base-primary',
     ),
-    /** `typography-body-medium-strong` · weight-medium (500) */
-    bodyMediumStrong: edsTextStyle(
-      typography,
-      colors,
-      'size-body-medium',
-      'line-height-body-medium',
-      'weight-medium',
-      'text-base-primary',
-    ),
-    /** `typography-body-medium-heavy` · weight-semibold (600) */
-    bodySemibold: edsTextStyle(
-      typography,
-      colors,
-      'size-body-medium',
-      'line-height-body-medium',
-      'weight-semibold',
-      'text-base-primary',
-    ),
+    /** `.typography-body-medium-strong` */
+    bodyMediumStrong: edsTypographyClassPreset(colors, presetBodyMediumStrong),
+    /** `.typography-body-medium-heavy` */
+    bodySemibold: edsTypographyClassPreset(colors, presetBodyMediumHeavy),
     detail: edsTextStyle(
       typography,
       colors,
@@ -209,13 +192,10 @@ export function createEdsTypographyStyles(
       'weight-regular',
       'text-base-primary',
     ),
-    /** `typography-footnote-strong` · `text-base-secondary`（60%） */
-    footnoteStrong: edsTextStyle(
-      typography,
+    /** `.typography-footnote-strong` · secondary */
+    footnoteStrong: edsTypographyClassPreset(
       colors,
-      'size-footnote',
-      'line-height-footnote',
-      'weight-medium',
+      presetFootnoteStrong,
       'text-base-secondary',
     ),
     bodySmall: edsTextStyle(
@@ -242,41 +222,24 @@ export function createEdsTypographyStyles(
       'weight-regular',
       'text-base-secondary',
     ),
-    bodySmallMedium: edsTextStyle(
-      typography,
+    /** `.typography-body-small-strong` · primary */
+    bodySmallMedium: edsTypographyClassPreset(colors, presetBodySmallStrong),
+    /** `.typography-body-small-strong` · secondary */
+    bodySmallStrong: edsTypographyClassPreset(
       colors,
-      'size-body-small',
-      'line-height-body-small',
-      'weight-medium',
-      'text-base-primary',
-    ),
-    /** `typography-body-small-strong` · `text-base-secondary`（60%） */
-    bodySmallStrong: edsTextStyle(
-      typography,
-      colors,
-      'size-body-small',
-      'line-height-body-small',
-      'weight-medium',
+      presetBodySmallStrong,
       'text-base-secondary',
     ),
-    bodySmallSemibold: edsTextStyle(
-      typography,
+    /** `.typography-body-small-heavy` */
+    bodySmallSemibold: edsTypographyClassPreset(colors, presetBodySmallHeavy),
+    /** `.typography-body-small-heavy` · tertiary（分组标题等） */
+    bodySmallHeavy: edsTypographyClassPreset(
       colors,
-      'size-body-small',
-      'line-height-body-small',
-      'weight-semibold',
-      'text-base-primary',
-    ),
-    /** `typography-body-small-heavy` · tertiary 40% */
-    bodySmallHeavy: edsTextStyle(
-      typography,
-      colors,
-      'size-body-small',
-      'line-height-body-small',
-      'weight-semibold',
+      presetBodySmallHeavy,
       'text-base-tertiary',
     ),
-    bar: edsTextStyle(typography, colors, 'size-bar', 'line-height-bar', 'weight-medium', 'text-base-secondary'),
+    /** `.typography-bar` · RN 直出字号（无 Web 2× scale） */
+    bar: edsTypographyClassPreset(colors, presetBar, 'text-base-secondary'),
     brand: {
       ...edsTextStyle(
         typography,

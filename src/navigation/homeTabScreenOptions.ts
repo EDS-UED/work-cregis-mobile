@@ -35,7 +35,7 @@ export const CREGIS_RN_TAB_BAR_STYLE = {
   elevation: 0,
 };
 
-type HomeTabBarStyle = typeof CREGIS_RN_TAB_BAR_STYLE | { display: 'none' };
+export type HomeTabBarStyle = typeof CREGIS_RN_TAB_BAR_STYLE | { display: 'none' };
 
 export function getHomeStackFocusedRouteName(
   tabState: NavigationState | undefined,

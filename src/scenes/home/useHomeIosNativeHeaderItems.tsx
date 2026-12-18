@@ -12,11 +12,11 @@ import {
 import {
   HomeNavCompanyGlassNav,
   HomeNavCompanyNameNav,
-  HomeNavNoticeGlassNav,
-  HomeNavScanGlassNav,
+  HomeNavScanNoticeGlassButton,
   HomeNavUserGlassNav,
 } from '@/scenes/home/HomeNavBarParts';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { useEgSideToolbarWindow } from '@/hooks/useEgSideToolbarWindow';
 import { edsPx } from '@/utils/edsTheme';
 
 /**
@@ -30,6 +30,7 @@ export function useHomeIosNativeHeaderItems(): Pick<
 > {
   const { spacing } = useEdsTheme();
   const itemGap = edsPx(spacing['spacing-2-5']);
+  const sideToolbar = useEgSideToolbarWindow();
 
   return useMemo(() => {
     if (!shouldUseEgNavBarNativeStack()) {
@@ -47,15 +48,18 @@ export function useHomeIosNativeHeaderItems(): Pick<
           </View>,
         ),
       ],
-      unstable_headerRightItems: (): NativeStackHeaderItem[] => [
-        egNavBarNativeStackHeaderGlassItem(
-          <View style={row}>
-            <HomeNavScanGlassNav />
-            <HomeNavNoticeGlassNav />
-            <HomeNavUserGlassNav />
-          </View>,
-        ),
-      ],
+      /** 侧边工具栏窗口 — 扫码 / 通知 / 设置移入 `HomeSideToolbar`，栏右留空。 */
+      unstable_headerRightItems: (): NativeStackHeaderItem[] =>
+        sideToolbar
+          ? []
+          : [
+              egNavBarNativeStackHeaderGlassItem(
+                <View style={row}>
+                  <HomeNavScanNoticeGlassButton />
+                  <HomeNavUserGlassNav />
+                </View>,
+              ),
+            ],
     };
-  }, [itemGap]);
+  }, [itemGap, sideToolbar]);
 }

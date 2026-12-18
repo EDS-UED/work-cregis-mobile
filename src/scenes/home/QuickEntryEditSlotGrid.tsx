@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 
 import { EgSymbol } from '@/eds/home-ui';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { useQuickEntryColumnsPerRow } from '@/hooks/useQuickEntryColumnsPerRow';
 import { useTeamCenterPlanCardShellStyle } from '@/scenes/team/TeamCenterPlanCardContent';
 import {
   DEFAULT_QUICK_ENTRY_IDS,
@@ -41,9 +42,9 @@ function pressScaleSlack(layoutPx: number, activeScale: number) {
   );
 }
 
-const GRID_COLUMNS = 4;
-const GRID_ROWS = 2;
-const RESET_SLOT_INDEX = GRID_COLUMNS * GRID_ROWS - 1;
+/** 7 工具 + 重置 — 重置恒在工具之后一格（竖屏 4 列即末格）。 */
+const GRID_SLOT_COUNT = HOME_QUICK_ENTRY_MAX + 1;
+const RESET_SLOT_INDEX = HOME_QUICK_ENTRY_MAX;
 const LONG_PRESS_MS = 260;
 const LIFT_SCALE = 1.03;
 /** 拖出网格的最大越界 · 占列宽 / 行距比例 */
@@ -54,6 +55,8 @@ const LIFT_TIMING = { duration: 160, easing: Easing.out(Easing.quad) };
 type Positions = Record<string, number>;
 
 type GridGeometry = {
+  columns: number;
+  rows: number;
   columnWidth: number;
   rowHeight: number;
   rowGap: number;
@@ -67,8 +70,8 @@ function clamp(value: number, min: number, max: number) {
 function slotOrigin(index: number, geometry: GridGeometry) {
   'worklet';
   return {
-    x: (index % GRID_COLUMNS) * geometry.columnWidth,
-    y: Math.floor(index / GRID_COLUMNS) * (geometry.rowHeight + geometry.rowGap),
+    x: (index % geometry.columns) * geometry.columnWidth,
+    y: Math.floor(index / geometry.columns) * (geometry.rowHeight + geometry.rowGap),
   };
 }
 
@@ -78,10 +81,10 @@ function hoveredSlot(x: number, y: number, geometry: GridGeometry, count: number
   const col = clamp(
     Math.floor((x + geometry.columnWidth / 2) / geometry.columnWidth),
     0,
-    GRID_COLUMNS - 1,
+    geometry.columns - 1,
   );
-  const row = clamp(Math.floor((y + rowStride / 2) / rowStride), 0, GRID_ROWS - 1);
-  return Math.min(count - 1, row * GRID_COLUMNS + col);
+  const row = clamp(Math.floor((y + rowStride / 2) / rowStride), 0, geometry.rows - 1);
+  return Math.min(count - 1, row * geometry.columns + col);
 }
 
 function movePosition(positions: Positions, id: string, to: number): Positions {
@@ -243,9 +246,9 @@ function DraggableTool({
   const pan = useMemo(() => {
     const rowStride = geometry.rowHeight + geometry.rowGap;
     const minX = -geometry.columnWidth * DRAG_OVERSHOOT_RATIO;
-    const maxX = geometry.columnWidth * (GRID_COLUMNS - 1 + DRAG_OVERSHOOT_RATIO);
+    const maxX = geometry.columnWidth * (geometry.columns - 1 + DRAG_OVERSHOOT_RATIO);
     const minY = -rowStride * DRAG_OVERSHOOT_RATIO;
-    const maxY = rowStride * (GRID_ROWS - 1 + DRAG_OVERSHOOT_RATIO);
+    const maxY = rowStride * (geometry.rows - 1 + DRAG_OVERSHOOT_RATIO);
 
     return Gesture.Pan()
       .activateAfterLongPress(LONG_PRESS_MS)
@@ -345,7 +348,7 @@ type QuickEntryEditSlotGridProps = {
   onRemove: (id: QuickServiceId) => void;
 };
 
-/** 编辑态 · 8 格（7 工具 + 重置）· 长按拖拽实时排序，位移与换位全部在 UI 线程计算。 */
+/** 编辑态 · 8 格（7 工具 + 重置；竖屏 4 列 · 折叠屏 5 列）· 长按拖拽实时排序，位移与换位全部在 UI 线程计算。 */
 export function QuickEntryEditSlotGrid({
   entryIds,
   onChange,
@@ -363,32 +366,37 @@ export function QuickEntryEditSlotGrid({
   const sectionGap = edsPx(spacing['spacing-6']);
   const labelLineHeight = edsPx(typography['line-height-footnote']);
   const rowHeight = tileSize + labelGap + labelLineHeight;
+  const gridColumns = useQuickEntryColumnsPerRow();
+  const gridRows = Math.ceil(GRID_SLOT_COUNT / gridColumns);
 
   const geometry = useMemo<GridGeometry>(
     () => ({
-      columnWidth: gridWidth / GRID_COLUMNS,
+      columns: gridColumns,
+      rows: gridRows,
+      columnWidth: gridWidth / gridColumns,
       rowHeight,
       rowGap: sectionGap,
     }),
-    [gridWidth, rowHeight, sectionGap],
+    [gridColumns, gridRows, gridWidth, rowHeight, sectionGap],
   );
 
   const gridContentHeight = useMemo(() => {
     let total = 0;
-    for (let row = 0; row < GRID_ROWS; row += 1) {
+    for (let row = 0; row < gridRows; row += 1) {
       let rowMax = 0;
-      for (let col = 0; col < GRID_COLUMNS; col += 1) {
-        const index = row * GRID_COLUMNS + col;
+      for (let col = 0; col < gridColumns; col += 1) {
+        const index = row * gridColumns + col;
+        if (index >= GRID_SLOT_COUNT) break;
         const cellHeight = index < entryIds.length ? rowHeight : tileSize;
         rowMax = Math.max(rowMax, cellHeight);
       }
       total += rowMax;
-      if (row < GRID_ROWS - 1) {
+      if (row < gridRows - 1) {
         total += sectionGap;
       }
     }
     return total;
-  }, [entryIds.length, rowHeight, sectionGap, tileSize]);
+  }, [entryIds.length, gridColumns, gridRows, rowHeight, sectionGap, tileSize]);
 
   const positions = useSharedValue<Positions>(toPositions(entryIds));
 

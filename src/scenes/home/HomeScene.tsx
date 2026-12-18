@@ -19,7 +19,6 @@ import {
 import {
   egTabBarScrollContentReserveWithSafeArea,
   shouldUseEgNavBarNativeStack,
-  useEgNavBarScroll,
 } from "@/eds/nav-bar";
 import { shouldUseEgTabBarNativeStack } from "@/eds/runtime";
 import mobileTheme from "@/eds/tokens";
@@ -27,20 +26,24 @@ import { edsMotionSpring } from "@/utils/edsMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEdsPageSideInsets } from "@/hooks/useEdsPageSideInsets";
 import { useTranslation } from "react-i18next";
+import { useNavigation, type NavigationProp } from "@react-navigation/native";
 
+import { useCregisNavBarScroll } from "@/hooks/useCregisNavBarScroll";
+import type { HomeStackParamList } from "@/navigation/types";
 import { useEdsMainScrollLayout } from "@/hooks/useEdsMainScrollLayout";
+import { useHomeQuickEntryColumnsPerRow } from "@/hooks/useQuickEntryColumnsPerRow";
 import { useEdsTheme } from "@/hooks/useEdsTheme";
-import { useEdsTypography } from "@/hooks/useEdsTypography";
 import { HomeTodoEmptyState } from "@/scenes/home/HomeTodoEmptyState";
 import { HomeQuickServicesSheet } from "@/scenes/home/HomeQuickServicesSheet";
 import {
-  HOME_QUICK_ENTRY_PER_ROW,
   resolveQuickServices,
   type QuickServiceDef,
+  type QuickServiceId,
 } from "@/scenes/home/homeQuickServicesCatalog";
 import { QuickServiceHomeIcon } from "@/scenes/home/homeQuickServiceIcons";
 import { HomeTodoDetailSheet } from "@/scenes/home/HomeTodoDetailSheet";
 import { HomeTodoFilterBar } from "@/scenes/home/HomeTodoFilterBar";
+import { HomeSideToolbar } from "@/scenes/home/HomeSideToolbar";
 import { HomeTopBar, homeScrollTopReserve } from "@/scenes/home/HomeTopBar";
 import { EdsGlassScreenShell } from "@/scenes/shared/EdsGlassScreenShell";
 import { TabContentWaveBlock, TabContentWaveScope } from "@/scenes/shared/TabContentWave";
@@ -48,7 +51,13 @@ import { SceneText } from "@/scenes/shared/SceneText";
 import { BalanceHeroBlock } from "@/scenes/shared/BalanceHeroBlock";
 import { useHomeStore, type HomeTodoFilter, type HomeTodoItem } from "@/store";
 import { nativeNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
-import { EgDataList, EgDataListRow } from "@/eds/data-list";
+import {
+  EgDataList,
+  EgDataListPrimaryText,
+  EgDataListRow,
+} from "@/eds/data-list";
+import { useEdsTypography } from "@/hooks/useEdsTypography";
+import { formatMobileListMdHm } from "@/utils/formatMobileDateTime";
 import { getDataListRowLayout } from "@/scenes/shared/dataListLayout";
 import {
   edsNavContentGap,
@@ -58,6 +67,15 @@ import {
 } from "@/utils/edsTheme";
 import { edsCryptoSymbolForCurrency } from "@/utils/edsCryptoSymbol";
 import { overlayNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
+import { EG_SCROLL_INDICATOR_HIDDEN } from "@/eds/scroll-indicator";
+import { isShellDebugEnabled } from "@/dev/shell-debug/shellDebugEnabled";
+import {
+  HomeQaBalanceSkeleton,
+  HomeQaQuickActionsSkeleton,
+  HomeQaTodoDataSkeletonList,
+  HomeQaTodoSectionSkeleton,
+} from "@/dev/shell-debug/qa/HomeShellDebugQaPreviewViews";
+import { useShellDebugQaHomePreviewStore } from "@/dev/shell-debug/useShellDebugQaHomePreviewStore";
 
 const pressSnappySpring = edsMotionSpring("snappy");
 const pressMotionSpring = edsMotionSpring("press");
@@ -211,6 +229,7 @@ function HomeTodoRow({
   const secondaryColor = String(colors["text-base-secondary"]);
   const cryptoSymbol = edsCryptoSymbolForCurrency(item.currency);
   const amountA11y = `${item.amount} ${item.currency}`;
+  const timeLabel = formatMobileListMdHm(item.detail.occurredAt || item.timestamp);
 
   const mediaGap = edsPx(spacing["spacing-3"]);
   const avatarSize = edsPx(spacing["avatar-xl"]);
@@ -263,8 +282,8 @@ function HomeTodoRow({
             alignSelf: "stretch",
           }}
         >
-          <SceneText variant="bodySemibold">{item.amount}</SceneText>
-          <SceneText variant="bodySemibold">{item.currency}</SceneText>
+          <EgDataListPrimaryText mode={mode}>{item.amount}</EgDataListPrimaryText>
+          <EgDataListPrimaryText mode={mode}>{item.currency}</EgDataListPrimaryText>
         </View>
         <Text style={[text.body, { textAlign: "left", color: secondaryColor }]}>
           <Text style={[text.bodyMediumStrong, { color: secondaryColor }]}>
@@ -275,7 +294,7 @@ function HomeTodoRow({
           </Text>
         </Text>
         <SceneText variant="bodySmallSecondary" style={{ textAlign: "left" }}>
-          {item.timestamp}
+          {timeLabel}
         </SceneText>
       </View>
     </EgDataListRow>
@@ -284,13 +303,15 @@ function HomeTodoRow({
 
 export function HomeScene() {
   const { t } = useTranslation();
+  const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const { colors, mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
   const sideInsets = useEdsPageSideInsets();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
   const nativeTabBar = shouldUseEgTabBarNativeStack();
-  const { scrollOffset, onScroll, scrollEventThrottle } = useEgNavBarScroll({
-    nativeScrollEdge: true,
+  const { scrollOffset, onScroll, scrollEventThrottle } = useCregisNavBarScroll({
+    /** 首页系统栏 `background: 'visible'` 常显 soft — 勿再 `setOptions` 切 hidden。 */
+    nativeScrollEdge: !nativeNavBar,
   });
   const balanceVisible = useHomeStore((state) => state.balanceVisible);
   const totalBalanceDisplay = useHomeStore(
@@ -303,6 +324,11 @@ export function HomeScene() {
     () => todoItems.filter((item) => item.category === todoFilter),
     [todoFilter, todoItems],
   );
+  const qaHomePreviewMode = useShellDebugQaHomePreviewStore((state) => state.mode);
+  const qaHomePreviewActive =
+    isShellDebugEnabled() && qaHomePreviewMode !== "off";
+  const qaForceTodoEmpty =
+    qaHomePreviewActive && qaHomePreviewMode === "empty";
   const toggleBalanceVisible = useHomeStore(
     (state) => state.toggleBalanceVisible,
   );
@@ -315,6 +341,16 @@ export function HomeScene() {
     () => resolveQuickServices(quickEntryIds),
     [quickEntryIds],
   );
+  const openQuickService = useCallback(
+    (id: QuickServiceId) => {
+      setQuickServicesVisible(false);
+      if (id === "whitelist" || id === "blacklist") {
+        navigation.navigate("Whitelist", { list: id, entry: Date.now() });
+      }
+    },
+    [navigation],
+  );
+  const quickEntryPerRow = useHomeQuickEntryColumnsPerRow();
   const quickActionTileSize = edsPx(spacing["capsule-xl"]);
   const [quickActionsTrackWidth, setQuickActionsTrackWidth] = useState(0);
   const quickActionColumnGap = useMemo(() => {
@@ -322,10 +358,9 @@ export function HomeScene() {
       return edsPx(spacing["spacing-4"]);
     }
     const free =
-      quickActionsTrackWidth -
-      HOME_QUICK_ENTRY_PER_ROW * quickActionTileSize;
-    return Math.max(0, free / (HOME_QUICK_ENTRY_PER_ROW - 1));
-  }, [quickActionTileSize, quickActionsTrackWidth, spacing]);
+      quickActionsTrackWidth - quickEntryPerRow * quickActionTileSize;
+    return Math.max(0, free / (quickEntryPerRow - 1));
+  }, [quickActionTileSize, quickActionsTrackWidth, quickEntryPerRow, spacing]);
 
   const quickActionRows = useMemo(() => {
     type QuickActionCell =
@@ -337,11 +372,11 @@ export function HomeScene() {
     }));
     cells.push({ kind: "more" });
     const rows: QuickActionCell[][] = [];
-    for (let index = 0; index < cells.length; index += HOME_QUICK_ENTRY_PER_ROW) {
-      rows.push(cells.slice(index, index + HOME_QUICK_ENTRY_PER_ROW));
+    for (let index = 0; index < cells.length; index += quickEntryPerRow) {
+      rows.push(cells.slice(index, index + quickEntryPerRow));
     }
     return rows;
-  }, [quickEntryServices]);
+  }, [quickEntryPerRow, quickEntryServices]);
 
   const navContentGap = edsNavContentGap(spacing);
   const sceneContentInset = edsSceneContentInset(spacing);
@@ -429,30 +464,39 @@ export function HomeScene() {
     <TabContentWaveScope blockCount={3}>
       <TabContentWaveBlock index={0}>
       <View style={styles.balanceSection}>
-        <BalanceHeroBlock
-          balanceVisible={balanceVisible}
-          balanceText={balanceText}
-          balanceLabel={t("home.estTotalValue")}
-          mode={mode}
-          colors={colors}
-          spacing={spacing}
-          labelToAmountGap={balanceLabelToAmountGap}
-          onToggle={toggleBalanceVisible}
-          hideBalanceLabel={t("home.hideBalance")}
-          showBalanceLabel={t("home.showBalance")}
-          assetChartLabel={t("home.assetDistribution")}
-          amountTestID="home-balance-amount"
-          assetChartTestID="home-balance-asset-chart"
-        />
+        {qaHomePreviewActive && qaHomePreviewMode === "page-skeleton" ? (
+          <HomeQaBalanceSkeleton />
+        ) : (
+          <BalanceHeroBlock
+            balanceVisible={balanceVisible}
+            balanceText={balanceText}
+            balanceLabel={t("home.estTotalValue")}
+            mode={mode}
+            colors={colors}
+            spacing={spacing}
+            labelToAmountGap={balanceLabelToAmountGap}
+            onToggle={toggleBalanceVisible}
+            hideBalanceLabel={t("home.hideBalance")}
+            showBalanceLabel={t("home.showBalance")}
+            assetChartLabel={t("home.assetDistribution")}
+            amountTestID="home-balance-amount"
+            assetChartTestID="home-balance-asset-chart"
+          />
+        )}
       </View>
       </TabContentWaveBlock>
 
       <TabContentWaveBlock index={1}>
       <View
         style={styles.quickActions}
-        onLayout={(event) => setQuickActionsTrackWidth(event.nativeEvent.layout.width)}
+        onLayout={(event) =>
+          setQuickActionsTrackWidth(event.nativeEvent.layout.width)
+        }
       >
-        {quickActionRows.map((row, rowIndex) => (
+        {qaHomePreviewActive && qaHomePreviewMode === "page-skeleton" ? (
+          <HomeQaQuickActionsSkeleton />
+        ) : (
+        quickActionRows.map((row, rowIndex) => (
           <View
             key={`home-quick-row-${rowIndex}`}
             style={[styles.quickActionsRow, { gap: quickActionColumnGap }]}
@@ -463,6 +507,11 @@ export function HomeScene() {
                   key={cell.service.id}
                   label={t(cell.service.labelKey)}
                   accessibilityLabel={t(cell.service.labelKey)}
+                  onPress={
+                    (cell.service.id === "whitelist" || cell.service.id === "blacklist")
+                      ? () => openQuickService(cell.service.id)
+                      : undefined
+                  }
                   iconSlot={
                     <QuickServiceHomeIcon
                       id={cell.service.id}
@@ -488,13 +537,15 @@ export function HomeScene() {
               ),
             )}
           </View>
-        ))}
+        ))
+        )}
       </View>
       </TabContentWaveBlock>
 
       <HomeQuickServicesSheet
         visible={quickServicesVisible}
         onDismiss={() => setQuickServicesVisible(false)}
+        onOpenService={openQuickService}
       />
 
       <HomeTodoDetailSheet
@@ -521,32 +572,40 @@ export function HomeScene() {
               : null,
         ]}
       >
-        <SceneText variant="title">{t("home.todoTitle")}</SceneText>
-        <HomeTodoFilterBar
-          options={todoFilterOptions}
-          selectedId={todoFilter}
-          onSelect={setTodoFilter}
-          contentKey={todoFilter}
-        >
-          <EgDataList sceneContentInset={sceneContentInset}>
-            {visibleTodoItems.length === 0 ? (
-              <HomeTodoEmptyState />
-            ) : (
-              visibleTodoItems.map((item) => (
-                <HomeTodoRow
-                  key={item.id}
-                  item={item}
-                  mode={mode}
-                  spacing={spacing}
-                  onPress={() => {
-                    setTodoSheetItem(item);
-                    setTodoSheetVisible(true);
-                  }}
-                />
-              ))
-            )}
-          </EgDataList>
-        </HomeTodoFilterBar>
+        {qaHomePreviewActive && qaHomePreviewMode === "page-skeleton" ? (
+          <HomeQaTodoSectionSkeleton />
+        ) : (
+          <>
+            <SceneText variant="title">{t("home.todoTitle")}</SceneText>
+            <HomeTodoFilterBar
+              options={todoFilterOptions}
+              selectedId={todoFilter}
+              onSelect={setTodoFilter}
+              contentKey={todoFilter}
+            >
+              <EgDataList sceneContentInset={sceneContentInset}>
+                {qaHomePreviewActive && qaHomePreviewMode === "data-skeleton" ? (
+                  <HomeQaTodoDataSkeletonList />
+                ) : qaForceTodoEmpty || visibleTodoItems.length === 0 ? (
+                  <HomeTodoEmptyState />
+                ) : (
+                  visibleTodoItems.map((item) => (
+                    <HomeTodoRow
+                      key={item.id}
+                      item={item}
+                      mode={mode}
+                      spacing={spacing}
+                      onPress={() => {
+                        setTodoSheetItem(item);
+                        setTodoSheetVisible(true);
+                      }}
+                    />
+                  ))
+                )}
+              </EgDataList>
+            </HomeTodoFilterBar>
+          </>
+        )}
       </View>
       </TabContentWaveBlock>
     </TabContentWaveScope>
@@ -585,19 +644,28 @@ export function HomeScene() {
 
   if (nativeNavBar) {
     return (
-      <ScrollView
-        style={[nativeNavScrollSurfaceStyle(colors), styles.root, sideInsets]}
-        contentInsetAdjustmentBehavior="automatic"
-        onLayout={scrollLayout.onViewportLayout}
-        {...homeScrollProps}
-      >
-        {scrollContent}
-      </ScrollView>
+      <>
+        {/*
+          iOS 26+ 系统 Nav scroll edge（hidden→soft）要求 ScrollView 为屏内首子视图；
+          勿用带底色的外层 View 包在 ScrollView 外（会断 UIKit 链、落 automatic/hard）。
+        */}
+        <ScrollView
+          style={[styles.root, nativeNavScrollSurfaceStyle(colors), sideInsets]}
+          contentInsetAdjustmentBehavior="automatic"
+          onLayout={scrollLayout.onViewportLayout}
+          {...homeScrollProps}
+          {...EG_SCROLL_INDICATOR_HIDDEN}
+        >
+          {scrollContent}
+        </ScrollView>
+        <HomeSideToolbar />
+      </>
     );
   }
 
   return (
     <EdsGlassScreenShell style={styles.root} overlay={homeTopBarOverlay}>
+      <HomeSideToolbar />
       <ScrollView
         style={[overlayNavScrollSurfaceStyle(), sideInsets]}
         nestedScrollEnabled
@@ -612,6 +680,7 @@ export function HomeScene() {
           { flexGrow: 1 },
           { paddingTop: scrollPaddingTop, paddingBottom: scrollPaddingBottom },
         ]}
+        {...EG_SCROLL_INDICATOR_HIDDEN}
       >
         {scrollBody}
       </ScrollView>

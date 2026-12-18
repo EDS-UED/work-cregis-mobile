@@ -28,6 +28,7 @@ import {
   edsPx,
   edsSceneContentInset,
 } from '@/utils/edsTheme';
+import { EG_SCROLL_INDICATOR_HIDDEN } from '@/eds/scroll-indicator';
 
 type Props = StackScreenProps<CollaborationStackParamList, 'CollaborationList'>;
 
@@ -135,6 +136,7 @@ export function CollaborationListScene({ navigation }: Props) {
               paddingTop: edsNavContentGap(spacing),
             },
           ]}
+          {...EG_SCROLL_INDICATOR_HIDDEN}
         >
           <TabContentWaveScope blockCount={3}>
           <TabContentWaveBlock index={0}>

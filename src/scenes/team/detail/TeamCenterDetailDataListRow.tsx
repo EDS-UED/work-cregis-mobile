@@ -86,7 +86,7 @@ export function TeamCenterDetailDataListRow({
         }}
       >
         <View style={{ flex: 1, minWidth: 0, gap: layout.titleSubGap }}>
-          <EgDataListPrimaryRow mode={mode} weight="heavy" tag={tag}>
+          <EgDataListPrimaryRow mode={mode} tag={tag}>
             {primary}
           </EgDataListPrimaryRow>
           {showSub ? (

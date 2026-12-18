@@ -5,7 +5,7 @@ import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { useEdsTypography } from '@/hooks/useEdsTypography';
 import { formatMessageAddressShort } from '@/scenes/messages/messagesFormat';
 import type { MessageTransactionMock } from '@/scenes/messages/messagesMock';
-import { EgDataListReddot, EgDataListRow } from '@/eds/data-list';
+import { EgDataListPrimaryText, EgDataListReddot, EgDataListRow } from '@/eds/data-list';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';

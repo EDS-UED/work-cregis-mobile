@@ -21,12 +21,15 @@ import { edsMotionSpring } from "@/utils/edsMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 
+import {
+  homeQuickEntryRowLayoutStyle,
+  useHomeQuickEntryColumnsPerRow,
+} from "@/hooks/useQuickEntryColumnsPerRow";
 import { useEdsTheme } from "@/hooks/useEdsTheme";
 import { useEdsTypography } from "@/hooks/useEdsTypography";
 import { HomeTodoEmptyState } from "@/scenes/home/HomeTodoEmptyState";
 import { HomeQuickServicesSheet } from "@/scenes/home/HomeQuickServicesSheet";
 import {
-  HOME_QUICK_ENTRY_PER_ROW,
   resolveQuickServices,
   type QuickServiceDef,
 } from "@/scenes/home/homeQuickServicesCatalog";
@@ -39,7 +42,7 @@ import { EdsGlassScreenShell } from "@/scenes/shared/EdsGlassScreenShell";
 import { SceneText } from "@/scenes/shared/SceneText";
 import { useHomeStore, type HomeTodoFilter, type HomeTodoItem } from "@/store";
 import { nativeNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
-import { EgDataList, EgDataListRow } from "@/eds/data-list";
+import { EgDataList, EgDataListPrimaryText, EgDataListRow } from "@/eds/data-list";
 import { getDataListRowLayout } from "@/scenes/shared/dataListLayout";
 import {
   edsNavContentGap,
@@ -49,6 +52,7 @@ import {
 } from "@/utils/edsTheme";
 import { edsCryptoSymbolForCurrency } from "@/utils/edsCryptoSymbol";
 import { overlayNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
+import { EG_SCROLL_INDICATOR_HIDDEN } from "@/eds/scroll-indicator";
 
 const pressSnappySpring = edsMotionSpring("snappy");
 const pressMotionSpring = edsMotionSpring("press");
@@ -339,8 +343,8 @@ function HomeTodoRow({
             alignSelf: "stretch",
           }}
         >
-          <SceneText variant="bodySemibold">{item.amount}</SceneText>
-          <SceneText variant="bodySemibold">{item.currency}</SceneText>
+          <EgDataListPrimaryText mode={mode}>{item.amount}</EgDataListPrimaryText>
+          <EgDataListPrimaryText mode={mode}>{item.currency}</EgDataListPrimaryText>
         </View>
         <Text style={[text.body, { textAlign: "left", color: secondaryColor }]}>
           <Text style={[text.bodyMediumStrong, { color: secondaryColor }]}>
@@ -388,17 +392,8 @@ export function CompareHomeTodoDividerScene() {
     () => resolveQuickServices(quickEntryIds),
     [quickEntryIds],
   );
-  const quickActionTileSize = edsPx(spacing["capsule-xl"]);
-  const [quickActionsTrackWidth, setQuickActionsTrackWidth] = useState(0);
-  const quickActionColumnGap = useMemo(() => {
-    if (quickActionsTrackWidth <= 0) {
-      return edsPx(spacing["spacing-4"]);
-    }
-    const free =
-      quickActionsTrackWidth -
-      HOME_QUICK_ENTRY_PER_ROW * quickActionTileSize;
-    return Math.max(0, free / (HOME_QUICK_ENTRY_PER_ROW - 1));
-  }, [quickActionTileSize, quickActionsTrackWidth, spacing]);
+  const quickEntryPerRow = useHomeQuickEntryColumnsPerRow();
+  const quickEntryPartialRowGap = edsPx(spacing["spacing-4"]);
 
   const quickActionRows = useMemo(() => {
     type QuickActionCell =
@@ -410,11 +405,11 @@ export function CompareHomeTodoDividerScene() {
     }));
     cells.push({ kind: "more" });
     const rows: QuickActionCell[][] = [];
-    for (let index = 0; index < cells.length; index += HOME_QUICK_ENTRY_PER_ROW) {
-      rows.push(cells.slice(index, index + HOME_QUICK_ENTRY_PER_ROW));
+    for (let index = 0; index < cells.length; index += quickEntryPerRow) {
+      rows.push(cells.slice(index, index + quickEntryPerRow));
     }
     return rows;
-  }, [quickEntryServices]);
+  }, [quickEntryPerRow, quickEntryServices]);
 
   const navContentGap = edsNavContentGap(spacing);
   const sceneContentInset = edsSceneContentInset(spacing);
@@ -448,7 +443,6 @@ export function CompareHomeTodoDividerScene() {
           flexDirection: "row",
           flexWrap: "nowrap",
           alignItems: "flex-start",
-          justifyContent: "flex-start",
           alignSelf: "stretch",
           overflow: "visible",
         },
@@ -512,14 +506,19 @@ export function CompareHomeTodoDividerScene() {
         />
       </View>
 
-      <View
-        style={styles.quickActions}
-        onLayout={(event) => setQuickActionsTrackWidth(event.nativeEvent.layout.width)}
-      >
+      <View style={styles.quickActions}>
         {quickActionRows.map((row, rowIndex) => (
           <View
             key={`home-quick-row-${rowIndex}`}
-            style={[styles.quickActionsRow, { gap: quickActionColumnGap }]}
+            style={[
+              styles.quickActionsRow,
+              homeQuickEntryRowLayoutStyle(
+                rowIndex,
+                row.length,
+                quickEntryPerRow,
+                quickEntryPartialRowGap,
+              ),
+            ]}
           >
             {row.map((cell) =>
               cell.kind === "service" ? (
@@ -615,6 +614,7 @@ export function CompareHomeTodoDividerScene() {
           styles.content,
           { paddingTop: navContentGap, paddingBottom: tabBarReserve },
         ]}
+        {...EG_SCROLL_INDICATOR_HIDDEN}
       >
         {scrollBody}
       </ScrollView>
@@ -636,6 +636,7 @@ export function CompareHomeTodoDividerScene() {
           styles.content,
           { paddingTop: topReserve, paddingBottom: tabBarReserve },
         ]}
+        {...EG_SCROLL_INDICATOR_HIDDEN}
       >
         {scrollBody}
       </ScrollView>

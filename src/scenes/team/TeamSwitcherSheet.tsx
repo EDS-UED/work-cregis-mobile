@@ -7,15 +7,15 @@ import { EgSheets, type EgSheetsActionsBlankCompensation } from '@/eds/sheets';
 import { EgIconAdd } from '@/eds/team-icons';
 import { useThemeColors } from '@/hooks/useEffectiveTheme';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { EgDataList, EgDataListRow } from '@/eds/data-list';
+import { EgDataList, EgDataListPrimaryText, EgDataListRow } from '@/eds/data-list';
 import {
   getTeamSwitcherDataListRowLayout,
   teamSwitcherCreateRowContentStyle,
   teamSwitcherDataListMediaGap,
 } from '@/scenes/team/teamSwitcherDataListLayout';
 import { TeamSwitcherDraggableList } from '@/scenes/team/TeamSwitcherDraggableList';
-import { SceneText } from '@/scenes/shared/SceneText';
 import { useHomeStore } from '@/store';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { edsPx, edsSceneContentInset } from '@/utils/edsTheme';
 
 type TeamSwitcherSheetProps = {
@@ -72,9 +72,9 @@ function TeamSwitcherCreateRow({ onPress }: { onPress: () => void }) {
         </View>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <SceneText variant="bodySemibold" numberOfLines={1}>
+        <EgDataListPrimaryText mode={mode} numberOfLines={1}>
           {t('team.switcherCreateTeam')}
-        </SceneText>
+        </EgDataListPrimaryText>
       </View>
     </EgDataListRow>
   );
@@ -138,9 +138,13 @@ export function TeamSwitcherSheet({ visible, onDismiss }: TeamSwitcherSheetProps
     [setTeamSwitcherOrder],
   );
 
+  if (!visible) {
+    return null;
+  }
+
   return (
     <EgSheets
-      visible={visible}
+      visible
       onDismiss={onDismiss}
       mode={mode}
       detents={['adaptive', 'large']}
@@ -149,6 +153,7 @@ export function TeamSwitcherSheet({ visible, onDismiss }: TeamSwitcherSheetProps
       showTitle
       showRight
       dismissible
+      {...cregisEgSheetsScrollEdgeProps}
       showActions
       actions={sheetActions}
       actionsBlankCompensation={'spacing-14' as EgSheetsActionsBlankCompensation}

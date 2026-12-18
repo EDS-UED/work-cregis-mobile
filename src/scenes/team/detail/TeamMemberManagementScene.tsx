@@ -39,7 +39,6 @@ export function TeamMemberManagementScene({
       showNavBack
       pageBackground="default"
       shortPageScrollLayout
-      bodyShowsVerticalScrollIndicator={false}
       fixedBottomChromeReserve={chromeReserve}
       onBodyScrollRef={(node) => {
         scrollRef.current = node;

@@ -12,6 +12,7 @@ import { EgLink } from '@/eds/link-button';
 import { EgSymbol } from '@/eds/profile-icons';
 import { EgCheckbox } from '@/eds/toggle';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { useAccountEmail } from '@/scenes/shared/homeUserIdentity';
@@ -218,8 +219,9 @@ export function IdentityVerificationScene() {
             testID="identity-verification-confirm"
           />
         </View>
+      {sentVisible ? (
       <EgSheets
-        visible={sentVisible}
+        visible
         onDismiss={dismissSent}
         mode={mode}
         detents={['adaptive']}
@@ -228,6 +230,7 @@ export function IdentityVerificationScene() {
         showLeft={false}
         showRight={false}
         dismissible
+        {...cregisEgSheetsScrollEdgeProps}
         testID="identity-verification-sent-sheet"
         actions={
           <EgDecorButton
@@ -252,8 +255,10 @@ export function IdentityVerificationScene() {
           </SceneText>
         </View>
       </EgSheets>
+      ) : null}
+      {exitVisible ? (
       <EgSheets
-        visible={exitVisible}
+        visible
         onDismiss={() => setExitVisible(false)}
         mode={mode}
         detents={['adaptive']}
@@ -262,6 +267,7 @@ export function IdentityVerificationScene() {
         showLeft={false}
         showRight={false}
         dismissible
+        {...cregisEgSheetsScrollEdgeProps}
         testID="identity-verification-exit-sheet"
         actions={
           <View style={{ gap: edsPx(spacing['spacing-4']), alignItems: 'stretch' }}>
@@ -294,6 +300,7 @@ export function IdentityVerificationScene() {
           </SceneText>
         </View>
       </EgSheets>
+      ) : null}
     </View>
   );
 }

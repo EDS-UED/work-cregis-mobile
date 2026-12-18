@@ -11,7 +11,8 @@ import { EgSheets, type EgSheetsDetent } from '@/eds/sheets';
 import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgLink } from '@/eds/link-button';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { EgDataList, EgDataListRow } from '@/eds/data-list';
+import { EgDataList, EgDataListPrimaryText, EgDataListRow } from '@/eds/data-list';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
 import type { HomeTodoItem } from '@/store';
@@ -488,11 +489,16 @@ export function HomeTodoDetailSheet({ visible, item, onDismiss }: HomeTodoDetail
 
   const actions = isRejectOpen ? rejectActions : detailActions;
 
+  if (!visible || item === null) {
+    return null;
+  }
+
   return (
     <EgSheets
-      visible={visible && item !== null}
+      visible
       onDismiss={handleDismiss}
       mode={mode}
+      {...cregisEgSheetsScrollEdgeProps}
       title={isRejectOpen ? t('home.todoSheetRejectReasonTitle') : undefined}
       showTitle={isRejectOpen}
       showLeft={isRejectOpen}
