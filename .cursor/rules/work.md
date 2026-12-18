@@ -34,7 +34,7 @@ EDS preview → playground（模拟器/真机）；禁止 Web preview
 | **「提交」** | §3.3.1：**`yang`** · **全量** commit（工作区须净）· **不** `push` |
 | **「拉取」/「pull」** | §3.3.1：本机 **`yang` = `origin/yang`**（`fetch`/`pull`）· **≠**「同步」dist |
 | **「推送」/「推」** | §3.3.1：同 **提交** → **`git push origin yang` 仅此** · **不**动 `main` · **不** EAS preview · **交付块** |
-| **「合并」/「合并到 main」** | §3.3.1：同 **提交** → **`main` squash +1**（**禁** `yang` merge `main`）→ EAS preview · **交付块** |
+| **「合并」/「合并到 main」** | §3.3：**`main` +1 叠快照**（树 = **`yang` tip** · **禁** `git merge yang`）→ EAS preview · **交付块** |
 | Expo Go 与项目 SDK 不一致 | 先确认 `package.json` / `work.md` §1 锁定版本；真机 Go 过旧/过新 → 模拟器或 Dev Client（§1） |
 | 只提业务 Scene / 功能 | 只改 `src/**`（及 i18n / navigation / store）；**新页必读 §2.5**；**改 Home 顶栏必先读 §2.3.1**，禁止未读就改 overlay / reserve / `forceRnImplementation` |
 | **设计 / 生成新页面** | **参考** [`docs/design.md`](../docs/design.md) §5.0（非强制改造既有页） |
@@ -418,15 +418,17 @@ jojo ──PR──► yang ──PR──► main    EAS / 同事 preview 对�
 
 **Agent 默认**：无明确 **提交 / 拉取 / 推 / 合并 / 同步** → **不得** `commit`/`push`；改码默认 **`yang`**，**禁**在 `main` commit。同事 **EAS preview** 对齐 **`main`**（仅 **合并到 main**）。
 
-**`main` 与 `yang`**（对齐 Desktop 双轨 · Graph **下橙 = `main`**、**上蓝 = `yang`**）：
+**main 存档线（叠历史）** — 同 **`work-cregis-desktop`** [`.cursor/rules/work.mdc`](../../work-cregis-desktop/.cursor/rules/work.mdc) §2.4。图：**橙 `main` 仅 `Design-*` 快照** · **蓝 `yang` 一条日常 commit 链**（与 `main` **可无共同祖先**）。
 
 | | **`main`** | **`yang`** |
 |---|-----------|------------|
-| 角色 | EAS · **Design 快照**（`Design-1` → `Design-2` → …） | 日常细提交 |
-| 合入 | 在 **`origin/main` tip** **+1 单父 squash**（树 = 当时 `yang`） | **禁** `merge origin/main` · **禁** 线上出现 `Design-*` / merge 对齐提交 |
-| **禁** | `reset --hard yang` 铺平；双父 merge | 为「对齐 main」在 `yang` 留 merge commit |
+| 角色 | EAS · **`Design-1` → `Design-2` → …** | 维护者细提交；**tip = 当前完整产品树** |
+| 合入 | **`origin/main` tip +1**，树 = **`origin/yang` 最新一条**（**禁**把 yang 多条并进 main） | **孤儿日常线**（首 commit 无父，如 Desktop「开始新的工作流」）；**禁** `Design-*` / `main` 作 yang 父提交 |
+| **禁** | `git merge yang`；`commit-tree` 把 yang 链重挂到 main；`reset --hard yang` 铺平 main | `merge origin/main`；在 yang 留 `Design-*` / 对齐 merge |
 
-合入 **main** 后继续在 **`yang` 原 tip** 开发（勿 merge `main` 进 `yang`）。
+合入 **main** 后仍在 **`yang` 原 tip** 继续开发（**勿** merge `main` 进 `yang`）。
+
+**合并（维护者）**：`TREE=$(git rev-parse origin/yang^{tree})` · `git commit-tree "$TREE" -p origin/main -m "Design-N：…"` · `push …:main` · **不改 `yang`**。顺序：**先** `eds-mobile` **`main`**，**后** 本仓。
 
 #### 3.3.1 关键词（Git）
 
@@ -435,7 +437,7 @@ jojo ──PR──► yang ──PR──► main    EAS / 同事 preview 对�
 | **提交** | `checkout yang`（**禁**在 `main`/`jojo` 代提交）→ `typecheck` → **全量暂存**：默认 `git add -A`（**禁** `.env*` / 密钥 / 明显误建文件；用户点名路径除外也须一次性纳入）→ `commit` → **`git status` 须干净**（仅允许已写入 `.gitignore` 的忽略项；**禁止**「只交订阅/只交会话」而留脏工作区，除非用户**当条**写明排除清单）→ **不** `push` |
 | **拉取** / **pull** | **`yang` = `origin/yang`**。`fetch` → `checkout yang` → `pull`；脏树 `stash`→`pull`→`pop`。**禁** `ensure-eds-mobile`（≠「同步」）。收尾 `log -3 --oneline` |
 | **推送** / **推** | 同 **提交** → **`git push origin yang` 仅此** · **不**改 `main` · **不** preview → **交付块**（**仅 yang · 未 preview**） |
-| **合并** / **合并到 main** | 同 **提交** → `typecheck` → **首选** PR **Squash merge**（标题如 `Design-2：…`）。本地：`MAIN_TIP=origin/main` → **`yang` 树** 单父 commit → `push origin main` · **不**改 `yang` 历史 → **先** `eds-mobile` **`main`** **后** 业务 **`main`** → EAS preview → **交付块** |
+| **合并** / **合并到 main** | §3.3 **叠快照**（树 = **`origin/yang` 最新一条** · `-p origin/main` · **禁** `git merge yang` · **不**改 `yang`）→ **先** eds **`main`** **后** 本仓 → EAS preview → **交付块** |
 | **同步** | §3.1.2：`ensure-eds-mobile` + `npm install` · **≠** Git **拉取** · **≠** **推**/**合并** |
 
 **交付块**（**推** · **合并到 main** 后 **【必须】** 回复）：
