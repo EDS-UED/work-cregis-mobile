@@ -24,7 +24,7 @@ import {
 } from '@/scenes/shared/homeUserIdentity';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
-import { GoogleAuthCodeDialog } from '@/scenes/welcome/GoogleAuthCodeDialog';
+import { presentCregisLoginGoogleVerify } from '@/scenes/welcome/cregisLoginGoogleVerify';
 import { useAuthStore, useHomeStore } from '@/store';
 import { edsNavContentGap, edsPx, edsSceneContentInset } from '@/utils/edsTheme';
 import { maskEmail } from '@/utils/maskEmail';
@@ -149,15 +149,14 @@ export function AccountLoginScene() {
   const headerHeight = useHeaderHeight();
   const navigation = useNavigation<NavigationProp<AuthStackParamList>>();
   const enterApp = useAuthStore((state) => state.enterApp);
-  const [gaOpen, setGaOpen] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
-  /** 选中账户后先卸下 Sheet，下一帧再打开验证码。同一帧 present 第二个 Modal，iOS 不会显示。 */
-  const openGaAfterSwitch = useRef(false);
+  /** 选中账户后先卸下 Sheet，下一帧再拉起标准验证浮层。 */
+  const openVerifyAfterSwitch = useRef(false);
   useEffect(() => {
-    if (switchOpen || !openGaAfterSwitch.current) return;
-    openGaAfterSwitch.current = false;
-    setGaOpen(true);
-  }, [switchOpen]);
+    if (switchOpen || !openVerifyAfterSwitch.current) return;
+    openVerifyAfterSwitch.current = false;
+    presentCregisLoginGoogleVerify(() => enterApp());
+  }, [enterApp, switchOpen]);
   const displayName = useHomeUserDisplayName();
   const accountEmail = useAccountEmail();
   const avatarColorIndex = useHomeUserAvatarColorIndex();
@@ -251,7 +250,7 @@ export function AccountLoginScene() {
             size="md"
             figmaType="primary"
             accessibilityLabel={logInLabel}
-            onPress={() => setGaOpen(true)}
+            onPress={() => presentCregisLoginGoogleVerify(() => enterApp())}
             style={{ alignSelf: 'center' }}
             testID="account-login"
           />
@@ -301,25 +300,16 @@ export function AccountLoginScene() {
         currentEmail={accountEmail}
         onDismiss={() => setSwitchOpen(false)}
         onSelected={() => {
-          openGaAfterSwitch.current = true;
+          openVerifyAfterSwitch.current = true;
           setSwitchOpen(false);
         }}
         onLoginOther={() => {
-          openGaAfterSwitch.current = false;
+          openVerifyAfterSwitch.current = false;
           setSwitchOpen(false);
           navigation.navigate('LoginEmail');
         }}
       />
     ) : null}
-    <GoogleAuthCodeDialog
-      visible={gaOpen}
-      testID="account-login-ga"
-      onDismiss={() => setGaOpen(false)}
-      onConfirm={() => {
-        setGaOpen(false);
-        enterApp();
-      }}
-    />
     </>
   );
 }

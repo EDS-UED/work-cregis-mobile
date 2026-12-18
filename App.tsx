@@ -8,6 +8,9 @@ enableFreeze(true);
 import { isShellDebugEnabled } from '@/dev/shell-debug/shellDebugEnabled';
 import { ShellDebugPlatform } from '@/dev/shell-debug/ShellDebugPlatform';
 
+import { CregisAppToast } from '@/scenes/shared/CregisAppToast';
+import { CregisVerifyGate } from '@/scenes/shared/CregisVerifyGate';
+
 import { AppProviders } from './src/providers/AppProviders';
 import { RootNavigator } from './src/navigation/RootNavigator';
 
@@ -20,6 +23,8 @@ export default function App() {
         <AppProviders>
           <View style={styles.appRoot}>
             <RootNavigator />
+            <CregisVerifyGate />
+            <CregisAppToast />
             {shellDebug ? <ShellDebugPlatform /> : null}
           </View>
         </AppProviders>

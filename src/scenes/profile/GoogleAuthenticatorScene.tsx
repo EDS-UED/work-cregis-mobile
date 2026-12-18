@@ -1,19 +1,17 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import QRCode from 'react-native-qrcode-svg';
 import { useTranslation } from 'react-i18next';
+import { useNavigation } from '@react-navigation/native';
+import type { StackNavigationProp } from '@react-navigation/stack';
 
-import { EgInput } from '@/eds/input';
 import { EgLink } from '@/eds/link-button';
 import { EgSymbol } from '@/eds/profile-icons';
 import { EgDecorButton } from '@/eds/scene-buttons';
-import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
-import { EgSheets } from '@/eds/sheets';
-import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { useSceneBack } from '@/scenes/shared/CregisSplitPage';
+import type { HomeStackParamList } from '@/navigation/types';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { useAccountEmail } from '@/scenes/shared/homeUserIdentity';
@@ -22,39 +20,18 @@ import { edsPageCardBackground, edsPx, edsSceneContentInset } from '@/utils/edsT
 /** 演示用绑定密钥，与二维码内容一致。 */
 const GOOGLE_AUTH_SECRET = 'VFDEQQB43QYV7HGU2ZQFPYQGKBDL6TRW';
 
-const MASK = '•';
-
 function authenticatorUri(email: string): string {
   return `otpauth://totp/Cregis:${encodeURIComponent(email)}?secret=${GOOGLE_AUTH_SECRET}&issuer=Cregis`;
-}
-
-/** EgInput 会把 trailing 传给字段壳。公开类型尚未声明该项。 */
-function fieldTrailing(trailing: ReactNode) {
-  return { trailing } as object;
-}
-
-function applyMaskedEdit(password: string, next: string): string {
-  const masked = MASK.repeat(password.length);
-  if (next.startsWith(masked)) {
-    return password + next.slice(masked.length);
-  }
-  if (next === masked.slice(0, next.length)) {
-    return password.slice(0, next.length);
-  }
-  return password;
 }
 
 /** 绑定 Google 验证器 · 二维码、密钥与复制。 */
 export function GoogleAuthenticatorScene() {
   const { t } = useTranslation();
-  const goBack = useSceneBack();
+  const navigation = useNavigation<StackNavigationProp<HomeStackParamList, 'GoogleAuthenticator'>>();
   const insets = useSafeAreaInsets();
   const { mode, spacing, colors } = useEdsTheme();
   const email = useAccountEmail();
   const [footerHeight, setFooterHeight] = useState(0);
-  const [passwordVisible, setPasswordVisible] = useState(false);
-  const [password, setPassword] = useState('');
-  const [passwordRevealed, setPasswordRevealed] = useState(false);
   const qrSize = edsPx(spacing['spacing-20']) * 2 + edsPx(spacing['spacing-8']);
   const corner = edsPx(spacing['spacing-6']);
   const stroke = edsPx(spacing['stroke-xl']);
@@ -172,94 +149,11 @@ export function GoogleAuthenticatorScene() {
           size="lg"
           figmaType="primary"
           label={t('profile.googleAuthVerify')}
-          onPress={() => setPasswordVisible(true)}
+          onPress={() => navigation.navigate('GoogleAuthenticatorPassword')}
           style={{ alignSelf: 'stretch' }}
           testID="google-authenticator-verify"
         />
       </View>
-      {passwordVisible ? (
-      <EgSheets
-        visible
-        onDismiss={() => setPasswordVisible(false)}
-        mode={mode}
-        detents={['medium']}
-        initialDetent="medium"
-        showTitle={false}
-        showLeft={false}
-        showRight
-        dismissible
-        {...cregisEgSheetsScrollEdgeProps}
-        testID="google-auth-password-sheet"
-        actions={
-          <EgDecorButton
-            label={t('profile.googleAuthPasswordConfirm')}
-            mode={mode}
-            size="lg"
-            figmaType="primary"
-            disabled={password.length === 0}
-            onPress={() => {
-              setPasswordVisible(false);
-              goBack();
-            }}
-            style={{ alignSelf: 'stretch' }}
-            testID="google-auth-password-confirm"
-          />
-        }
-      >
-        <View
-          style={{
-            alignItems: 'center',
-            alignSelf: 'stretch',
-            gap: edsPx(spacing['spacing-4']),
-            marginTop:
-              edsPx(spacing['spacing-9']) -
-              egNavBarScrollContentReserve(
-                0,
-                edsPx(spacing['spacing-4']),
-                edsPx(spacing['spacing-2']),
-              ),
-          }}
-        >
-          <SceneText variant="title" style={{ textAlign: 'center' }}>
-            {t('profile.googleAuthPasswordTitle')}
-          </SceneText>
-          <SceneText
-            variant="body"
-            style={{ textAlign: 'center', color: String(colors['text-base-secondary']) }}
-          >
-            {t('profile.googleAuthPasswordHint')}
-          </SceneText>
-          <View style={{ alignSelf: 'stretch' }}>
-          <EgInput
-            mode={mode}
-            size="xl"
-            value={passwordRevealed ? password : MASK.repeat(password.length)}
-            placeholder={t('profile.googleAuthPasswordPlaceholder')}
-            showClear={false}
-            onChangeText={(text) =>
-              setPassword(passwordRevealed ? text : applyMaskedEdit(password, text))
-            }
-            {...fieldTrailing(
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('profile.googleAuthPasswordPlaceholder')}
-                onPress={() => setPasswordRevealed((current) => !current)}
-                hitSlop={edsPx(spacing['spacing-2'])}
-              >
-                <EgSymbol
-                  name={passwordRevealed ? 'eds-eye' : 'eds-close-eye'}
-                  mode={mode}
-                  size="md"
-                  strokeColorToken="text-base-tertiary"
-                  accessibilityLabel=""
-                />
-              </Pressable>,
-            )}
-          />
-          </View>
-        </View>
-      </EgSheets>
-      ) : null}
     </View>
   );
 }

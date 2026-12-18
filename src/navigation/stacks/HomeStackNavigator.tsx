@@ -12,6 +12,7 @@ import {
   useResetAccountEmailScreenOptions,
 } from '@/scenes/profile/useAccountEmailScreenOptions';
 import { useGoogleAuthenticatorScreenOptions } from '@/scenes/profile/useGoogleAuthenticatorScreenOptions';
+import { useGoogleAuthenticatorPasswordScreenOptions } from '@/scenes/profile/useGoogleAuthenticatorPasswordScreenOptions';
 import { useIdentityVerificationScreenOptions } from '@/scenes/profile/useIdentityVerificationScreenOptions';
 import { useLoginDevicesScreenOptions } from '@/scenes/profile/useLoginDevicesScreenOptions';
 import { useMpcNetworkSettingsScreenOptions } from '@/scenes/profile/useMpcNetworkSettingsScreenOptions';
@@ -40,6 +41,7 @@ let identityVerificationScreen: ComponentType<object> | null = null;
 let accountEmailScreen: ComponentType<object> | null = null;
 let resetAccountEmailScreen: ComponentType<object> | null = null;
 let googleAuthenticatorScreen: ComponentType<object> | null = null;
+let googleAuthenticatorPasswordScreen: ComponentType<object> | null = null;
 let setTransactionPasswordScreen: ComponentType<object> | null = null;
 let loginDevicesScreen: ComponentType<object> | null = null;
 let mpcNetworkSettingsScreen: ComponentType<object> | null = null;
@@ -106,6 +108,15 @@ function GoogleAuthenticatorRoute(props: object) {
       .GoogleAuthenticatorScene as ComponentType<object>;
   }
   const Screen = googleAuthenticatorScreen;
+  return <Screen {...props} />;
+}
+
+function GoogleAuthenticatorPasswordRoute(props: object) {
+  if (!googleAuthenticatorPasswordScreen) {
+    googleAuthenticatorPasswordScreen = require('@/scenes/profile/GoogleAuthenticatorPasswordScene')
+      .GoogleAuthenticatorPasswordScene as ComponentType<object>;
+  }
+  const Screen = googleAuthenticatorPasswordScreen;
   return <Screen {...props} />;
 }
 
@@ -239,6 +250,7 @@ export function HomeStackNavigator() {
   const accountEmailOptions = useAccountEmailScreenOptions();
   const resetAccountEmailOptions = useResetAccountEmailScreenOptions();
   const googleAuthenticatorOptions = useGoogleAuthenticatorScreenOptions();
+  const googleAuthenticatorPasswordOptions = useGoogleAuthenticatorPasswordScreenOptions();
   const setTransactionPasswordOptions = useSetTransactionPasswordScreenOptions();
   const loginDevicesOptions = useLoginDevicesScreenOptions();
   const mpcNetworkSettingsOptions = useMpcNetworkSettingsScreenOptions();
@@ -308,6 +320,14 @@ export function HomeStackNavigator() {
         options={(props) => ({
           ...screenOptions(props),
           ...googleAuthenticatorOptions,
+        })}
+      />
+      <Stack.Screen
+        name="GoogleAuthenticatorPassword"
+        component={GoogleAuthenticatorPasswordRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...googleAuthenticatorPasswordOptions(props),
         })}
       />
       <Stack.Screen

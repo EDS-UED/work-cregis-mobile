@@ -13,6 +13,7 @@ export type HomeStackParamList = {
   AccountEmail: undefined;
   ResetAccountEmail: undefined;
   GoogleAuthenticator: undefined;
+  GoogleAuthenticatorPassword: undefined;
   SetTransactionPassword: undefined;
   LoginDevices: undefined;
   MpcNetworkSettings: undefined;

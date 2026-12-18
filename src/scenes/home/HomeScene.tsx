@@ -1,4 +1,6 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useNavigation } from "@react-navigation/native";
+import type { StackNavigationProp } from "@react-navigation/stack";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Pressable,
   ScrollView,
@@ -38,7 +40,15 @@ import {
   type QuickServiceId,
 } from "@/scenes/home/homeQuickServicesCatalog";
 import { QuickServiceHomeIcon } from "@/scenes/home/homeQuickServiceIcons";
-import { HomeTodoDetailSheet } from "@/scenes/home/HomeTodoDetailSheet";
+import {
+  HomeTodoDetailSheet,
+  type HomeTodoApprovalVerifyRequest,
+} from "@/scenes/home/HomeTodoDetailSheet";
+import type { HomeStackParamList } from "@/navigation/types";
+import { filterHomeTodoItemsForUser } from "@/scenes/home/homeTodoVisibility";
+import { resolveHomeTodoApprovalActionResult } from "@/scenes/home/homeTodoApproval";
+import { isCregisMockTradePassword } from "@/scenes/shared/cregisTradePasswordVerify";
+import { presentCregisVerify, showCregisToast } from "@/store";
 import { HomeTodoFilterBar } from "@/scenes/home/HomeTodoFilterBar";
 import { HomeSideToolbar } from "@/scenes/home/HomeSideToolbar";
 import { homeScrollTopReserve } from "@/scenes/home/HomeTopBar";
@@ -228,8 +238,8 @@ function HomeTodoRow({
 
   const mediaGap = edsPx(spacing["spacing-3"]);
   const avatarSize = edsPx(spacing["avatar-xl"]);
-  const amountToCurrencyGap = edsPx(spacing["spacing-2"]);
   const textStackGap = edsPx(spacing["spacing-05"]);
+  const amountPrimary = `${item.amount} ${item.currency}`;
   const layout = getDataListRowLayout(spacing);
 
   return (
@@ -268,18 +278,9 @@ function HomeTodoRow({
           alignSelf: "stretch",
         }}
       >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "baseline",
-            flexWrap: "wrap",
-            gap: amountToCurrencyGap,
-            alignSelf: "stretch",
-          }}
-        >
-          <EgDataListPrimaryText mode={mode}>{item.amount}</EgDataListPrimaryText>
-          <EgDataListPrimaryText mode={mode}>{item.currency}</EgDataListPrimaryText>
-        </View>
+        <EgDataListPrimaryText mode={mode} numberOfLines={1}>
+          {amountPrimary}
+        </EgDataListPrimaryText>
         <EgDataListSubText
           mode={mode}
           segmentA={item.descriptionHighlight}
@@ -298,6 +299,7 @@ function HomeTodoRow({
 
 /** 首页 Tab · 主页排版冻结 @ git 39b93a5（与 `compare/home-layout-current` 互不影响）。 */
 export function HomeScene() {
+  const navigation = useNavigation<StackNavigationProp<HomeStackParamList>>();
   const { t } = useTranslation();
   const { colors, mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
@@ -315,9 +317,15 @@ export function HomeScene() {
   const todoFilter = useHomeStore((state) => state.todoFilter);
   const filterCounts = useHomeStore((state) => state.filterCounts);
   const todoItems = useHomeStore((state) => state.todoItems);
+  const todoApprovalOperable = useHomeStore((state) => state.todoApprovalOperable);
+  const accountEmail = useHomeStore((state) => state.accountEmail);
+  const userVisibleTodoItems = useMemo(
+    () => filterHomeTodoItemsForUser(todoItems, { approvalOperable: todoApprovalOperable, accountEmail }),
+    [accountEmail, todoApprovalOperable, todoItems],
+  );
   const visibleTodoItems = useMemo(
-    () => todoItems.filter((item) => item.category === todoFilter),
-    [todoFilter, todoItems],
+    () => userVisibleTodoItems.filter((item) => item.category === todoFilter),
+    [todoFilter, userVisibleTodoItems],
   );
   const qaHomePreviewMode = useShellDebugQaHomePreviewStore((state) => state.mode);
   const qaHomePreviewActive =
@@ -332,6 +340,30 @@ export function HomeScene() {
   const [quickServicesVisible, setQuickServicesVisible] = useState(false);
   const [todoSheetItem, setTodoSheetItem] = useState<HomeTodoItem | null>(null);
   const [todoSheetVisible, setTodoSheetVisible] = useState(false);
+  const requestTodoApprovalVerify = useCallback(
+    (request: HomeTodoApprovalVerifyRequest) => {
+      const { item, action } = request;
+      presentCregisVerify({
+        type: "trade-password",
+        validate: isCregisMockTradePassword,
+        onSuccess: () => {
+          const todoItems = useHomeStore.getState().todoItems;
+          const fresh = todoItems.find((entry) => entry.id === item.id) ?? null;
+          const result = resolveHomeTodoApprovalActionResult(fresh, todoItems);
+          useHomeStore.getState().removeTodoItem(item.id);
+          setTodoSheetVisible(false);
+          setTodoSheetItem(null);
+          showCregisToast(
+            result === "success"
+              ? t("home.todoActionSuccess")
+              : t("home.todoAlreadyProcessed"),
+          );
+          void action;
+        },
+      });
+    },
+    [t],
+  );
   const quickEntryServices = useMemo(
     () => resolveQuickServices(quickEntryIds),
     [quickEntryIds],
@@ -528,21 +560,6 @@ export function HomeScene() {
       </View>
       </TabContentWaveBlock>
 
-      <HomeQuickServicesSheet
-        visible={quickServicesVisible}
-        onDismiss={() => setQuickServicesVisible(false)}
-        onOpenService={openQuickService}
-      />
-
-      <HomeTodoDetailSheet
-        visible={todoSheetVisible}
-        item={todoSheetItem}
-        onDismiss={() => {
-          setTodoSheetVisible(false);
-          setTodoSheetItem(null);
-        }}
-      />
-
       <TabContentWaveBlock index={2}>
       <View style={styles.quickActionsToTodoDivider}>
         <EgDivider variant="page" mode={mode} />
@@ -628,6 +645,25 @@ export function HomeScene() {
     </View>
   );
 
+  const homeSheets = (
+    <>
+      <HomeQuickServicesSheet
+        visible={quickServicesVisible}
+        onDismiss={() => setQuickServicesVisible(false)}
+        onOpenService={openQuickService}
+      />
+      <HomeTodoDetailSheet
+        visible={todoSheetVisible}
+        item={todoSheetItem}
+        onDismiss={() => {
+          setTodoSheetVisible(false);
+          setTodoSheetItem(null);
+        }}
+        onNavigateToApprovalVerify={requestTodoApprovalVerify}
+      />
+    </>
+  );
+
   if (nativeNavBar) {
     return (
       <>
@@ -645,6 +681,7 @@ export function HomeScene() {
           {scrollContent}
         </ScrollView>
         <HomeSideToolbar />
+        {homeSheets}
       </>
     );
   }
@@ -670,6 +707,7 @@ export function HomeScene() {
       >
         {scrollBody}
       </ScrollView>
+      {homeSheets}
     </EdsGlassScreenShell>
   );
 }
