@@ -742,6 +742,8 @@ export const zhTW: {
     teamCenterCardGrayEntry: '團隊中心 · 卡片（灰色背景）',
     homeTodoCardEntry: '主頁 · 待辦卡片',
     homeTodoDividerEntry: '主頁 · 待辦 · 分割線',
+    homeLayout39Entry: '主頁樣式對比',
+    homeLayout39Title: '對比 · 主頁（39b93a5）',
     teamCenterCardTraditionalTitle: '對比 · 團隊中心-卡片（傳統）',
     teamCenterCardGrayTitle: '對比 · 團隊中心-卡片（灰色背景）',
     homeTodoCardTitle: '對比 · 主頁-待辦卡片',

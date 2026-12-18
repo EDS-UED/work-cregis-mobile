@@ -744,6 +744,8 @@ export const enUS: {
     teamCenterCardGrayEntry: 'Team Center · Card (Gray Background)',
     homeTodoCardEntry: 'Home · Todo Card',
     homeTodoDividerEntry: 'Home · Todo · Divider',
+    homeLayout39Entry: 'Home Layout Compare',
+    homeLayout39Title: 'Compare · Home (39b93a5)',
     teamCenterCardTraditionalTitle: 'Compare · Team Center Card (Traditional)',
     teamCenterCardGrayTitle: 'Compare · Team Center Card (Gray Background)',
     homeTodoCardTitle: 'Compare · Home Todo Card',

@@ -25,12 +25,10 @@ import { edsMotionSpring } from "@/utils/edsMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEdsPageSideInsets } from "@/hooks/useEdsPageSideInsets";
 import { useTranslation } from "react-i18next";
-import { useNavigation, type NavigationProp } from "@react-navigation/native";
-
 import { useCregisNavBarScroll } from "@/hooks/useCregisNavBarScroll";
-import type { HomeStackParamList } from "@/navigation/types";
 import { useEdsMainScrollLayout } from "@/hooks/useEdsMainScrollLayout";
-import { useHomeQuickEntryColumnsPerRow } from "@/hooks/useQuickEntryColumnsPerRow";
+import { useHomeLayout39QuickEntryColumnsPerRow } from "@/scenes/home/homeLayout39Columns";
+import { HomeTopBar } from "@/scenes/home/HomeTopBar";
 import { useEdsTheme } from "@/hooks/useEdsTheme";
 import { HomeTodoEmptyState } from "@/scenes/home/HomeTodoEmptyState";
 import { HomeQuickServicesSheet } from "@/scenes/home/HomeQuickServicesSheet";
@@ -43,11 +41,11 @@ import { QuickServiceHomeIcon } from "@/scenes/home/homeQuickServiceIcons";
 import { HomeTodoDetailSheet } from "@/scenes/home/HomeTodoDetailSheet";
 import { HomeTodoFilterBar } from "@/scenes/home/HomeTodoFilterBar";
 import { HomeSideToolbar } from "@/scenes/home/HomeSideToolbar";
-import { HomeTopBar, homeScrollTopReserve } from "@/scenes/home/HomeTopBar";
+import { homeScrollTopReserve } from "@/scenes/home/HomeTopBar";
 import { EdsGlassScreenShell } from "@/scenes/shared/EdsGlassScreenShell";
 import { TabContentWaveBlock, TabContentWaveScope } from "@/scenes/shared/TabContentWave";
 import { SceneText } from "@/scenes/shared/SceneText";
-import { BalanceHeroBlock } from "@/scenes/shared/BalanceHeroBlock";
+import { HomeLayout39BalanceHeroBlock } from "@/scenes/home/HomeLayout39BalanceHeroBlock";
 import { useHomeStore, type HomeTodoFilter, type HomeTodoItem } from "@/store";
 import { nativeNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
 import {
@@ -298,9 +296,9 @@ function HomeTodoRow({
   );
 }
 
+/** 首页 Tab · 主页排版冻结 @ git 39b93a5（与 `compare/home-layout-current` 互不影响）。 */
 export function HomeScene() {
   const { t } = useTranslation();
-  const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const { colors, mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
   const sideInsets = useEdsPageSideInsets();
@@ -338,16 +336,11 @@ export function HomeScene() {
     () => resolveQuickServices(quickEntryIds),
     [quickEntryIds],
   );
-  const openQuickService = useCallback(
-    (id: QuickServiceId) => {
-      setQuickServicesVisible(false);
-      if (id === "whitelist" || id === "blacklist") {
-        navigation.navigate("Whitelist", { list: id, entry: Date.now() });
-      }
-    },
-    [navigation],
-  );
-  const quickEntryPerRow = useHomeQuickEntryColumnsPerRow();
+  const openQuickService = useCallback((id: QuickServiceId) => {
+    setQuickServicesVisible(false);
+    void id;
+  }, []);
+  const quickEntryPerRow = useHomeLayout39QuickEntryColumnsPerRow();
   const quickActionTileSize = edsPx(spacing["capsule-xl"]);
   const [quickActionsTrackWidth, setQuickActionsTrackWidth] = useState(0);
   const quickActionColumnGap = useMemo(() => {
@@ -464,7 +457,7 @@ export function HomeScene() {
         {qaHomePreviewActive && qaHomePreviewMode === "page-skeleton" ? (
           <HomeQaBalanceSkeleton />
         ) : (
-          <BalanceHeroBlock
+          <HomeLayout39BalanceHeroBlock
             balanceVisible={balanceVisible}
             balanceText={balanceText}
             balanceLabel={t("home.estTotalValue")}
@@ -504,11 +497,7 @@ export function HomeScene() {
                   key={cell.service.id}
                   label={t(cell.service.labelKey)}
                   accessibilityLabel={t(cell.service.labelKey)}
-                  onPress={
-                    (cell.service.id === "whitelist" || cell.service.id === "blacklist")
-                      ? () => openQuickService(cell.service.id)
-                      : undefined
-                  }
+                  onPress={() => openQuickService(cell.service.id)}
                   iconSlot={
                     <QuickServiceHomeIcon
                       id={cell.service.id}

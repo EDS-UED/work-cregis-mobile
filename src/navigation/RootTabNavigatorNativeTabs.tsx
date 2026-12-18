@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import { createNativeBottomTabNavigator } from '@react-navigation/bottom-tabs/unstable';
 
-import { HomeStackNavigator } from '@/navigation/stacks/HomeStackNavigator';
+import { HomeTabHomeStackNavigator } from '@/navigation/HomeTabHomeStackNavigator';
+import { TransactionRecordsHomeStackNavigator } from '@/navigation/TransactionRecordsHomeStackNavigator';
 import { tabStackWhenFocused } from '@/navigation/tabStackWhenFocused';
 import type { RootTabParamList } from '@/navigation/types';
 import { cregisNativeTabBarScreenOptions } from '@/navigation/cregisNativeTabBarScreenOptions';
@@ -25,8 +26,8 @@ const CollaborationStack = tabStackWhenFocused(
 );
 const TransactionRecordsStack = tabStackWhenFocused(
   () =>
-    require('@/navigation/stacks/TransactionRecordsStackNavigator')
-      .TransactionRecordsStackNavigator,
+    require('@/navigation/TransactionRecordsHomeStackNavigator')
+      .TransactionRecordsHomeStackNavigator,
 );
 
 /** iOS 26+ 系统 Tab — 独立文件，Android 不 import（避免 Native Tabs 原生模块在 Expo Go 闪退）。 */
@@ -73,7 +74,7 @@ export function RootTabNavigatorNativeTabs() {
       <NativeTab.Navigator screenOptions={nativeTabScreenOptions}>
         <NativeTab.Screen
           name="Home"
-          component={HomeStackNavigator}
+          component={HomeTabHomeStackNavigator}
           options={homeOptions}
         />
         <NativeTab.Screen name="Wallet" component={WalletStack} options={walletOptions} />

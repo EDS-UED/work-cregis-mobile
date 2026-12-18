@@ -736,6 +736,8 @@ export const zhCN = {
     teamCenterCardGrayEntry: '团队中心 · 卡片（灰色背景）',
     homeTodoCardEntry: '主页 · 待办卡片',
     homeTodoDividerEntry: '主页 · 待办 · 分割线',
+    homeLayout39Entry: '主页样式对比',
+    homeLayout39Title: '对比 · 主页（39b93a5）',
     teamCenterCardTraditionalTitle: '对比 · 团队中心-卡片（传统）',
     teamCenterCardGrayTitle: '对比 · 团队中心-卡片（灰色背景）',
     homeTodoCardTitle: '对比 · 主页-待办卡片',

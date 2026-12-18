@@ -5,7 +5,9 @@ import { shouldUseEgNavBarNativeStack } from '@/eds/nav-bar';
 import { shouldUseEgEdsAnimaNativePage } from '@/eds/page-motion';
 import { egNavBarNativeStackClearHeaderItems } from '@/navigation/screenOptions/egNavBarNativeStackClearHeaderItems';
 import { HomePageShotHost } from '@/scenes/home/HomePageShotHost';
+import { CompareHomeLayoutCurrentScene } from '@/scenes/compare/home-layout-current/CompareHomeLayoutCurrentScene';
 import { HomeScene } from '@/scenes/home/HomeScene';
+import { useHomeMainSceneVariant } from '@/scenes/home/HomeMainSceneVariant';
 import { useHomeMainScreenOptions } from '@/scenes/home/useHomeMainScreenOptions';
 import { useHomeStackNavigation } from '@/scenes/home/useHomeStackNavigation';
 
@@ -14,6 +16,9 @@ export function HomeMainScreen() {
   const navigation = useHomeStackNavigation();
   const screenOptions = useHomeMainScreenOptions();
   const isFocused = useIsFocused();
+  const homeMainVariant = useHomeMainSceneVariant();
+  const HomeMainScene =
+    homeMainVariant === 'layoutCurrent' ? CompareHomeLayoutCurrentScene : HomeScene;
 
   useLayoutEffect(() => {
     if (!shouldUseEgEdsAnimaNativePage()) {
@@ -34,7 +39,7 @@ export function HomeMainScreen() {
 
   return (
     <HomePageShotHost>
-      <HomeScene />
+      <HomeMainScene />
     </HomePageShotHost>
   );
 }
