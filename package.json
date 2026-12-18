@@ -61,7 +61,7 @@
     "android:device": "RCT_METRO_PORT=8081 expo run:android --device",
     "typecheck": "tsc --noEmit",
     "eas-build-pre-install": "node scripts/eas-preinstall-eds.mjs",
-    "preview:update": "node scripts/ensure-eds-mobile.mjs && eas update --channel preview --auto"
+    "preview:update": "EXPO_PUBLIC_SHELL_DEBUG=true node scripts/ensure-eds-mobile.mjs && EXPO_PUBLIC_SHELL_DEBUG=true eas update --channel preview --auto"
   },
   "overrides": {
     "react-native-worklets": "0.13.1"
