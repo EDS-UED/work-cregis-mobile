@@ -25,10 +25,13 @@ import {
   useAddressBatchScreenOptions,
   useAddressEntryScreenOptions,
 } from '@/scenes/address-book/useAddressDraftScreenOptions';
+import { useAmlAutoRulesScreenOptions } from '@/scenes/aml/useAmlAutoRulesScreenOptions';
+import { useAmlQueryRecordsScreenOptions } from '@/scenes/aml/useAmlQueryRecordsScreenOptions';
 import { useBlacklistScreenOptions } from '@/scenes/aml/useBlacklistScreenOptions';
 import { useScanScreenOptions } from '@/scenes/scan/useScanScreenOptions';
 import { useTeamCenterDetailScreenOptions } from '@/scenes/team/useTeamCenterDetailScreenOptions';
 import { useTeamCenterScreenOptions } from '@/scenes/team/useTeamCenterScreenOptions';
+import { cregisTabRootScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { edsPageStackNavigatorExtraProps } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
 import type { HomeStackParamList } from '@/navigation/types';
@@ -56,6 +59,8 @@ let addressTokenSelectScreen: ComponentType<object> | null = null;
 let addressEntryScreen: ComponentType<object> | null = null;
 let addressBatchScreen: ComponentType<object> | null = null;
 let blacklistScreen: ComponentType<object> | null = null;
+let amlAutoRulesScreen: ComponentType<object> | null = null;
+let amlQueryRecordsScreen: ComponentType<object> | null = null;
 
 function PersonalCenterRoute(props: object) {
   if (!personalCenterScreen) {
@@ -243,6 +248,24 @@ function BlacklistRoute(props: object) {
   return <Screen {...props} />;
 }
 
+function AmlAutoRulesRoute(props: object) {
+  if (!amlAutoRulesScreen) {
+    amlAutoRulesScreen = require('@/scenes/aml/AmlAutoRulesScene')
+      .AmlAutoRulesScene as ComponentType<object>;
+  }
+  const Screen = amlAutoRulesScreen;
+  return <Screen {...props} />;
+}
+
+function AmlQueryRecordsRoute(props: object) {
+  if (!amlQueryRecordsScreen) {
+    amlQueryRecordsScreen = require('@/scenes/aml/AmlQueryRecordsScene')
+      .AmlQueryRecordsScene as ComponentType<object>;
+  }
+  const Screen = amlQueryRecordsScreen;
+  return <Screen {...props} />;
+}
+
 export function HomeStackNavigator() {
   const personalCenterOptions = usePersonalCenterScreenOptions();
   const profileEditOptions = useProfileEditScreenOptions();
@@ -261,6 +284,8 @@ export function HomeStackNavigator() {
   const messagesCategoryOptions = useMessagesCategoryScreenOptions();
   const announcementDetailOptions = useAnnouncementDetailScreenOptions();
   const scanOptions = useScanScreenOptions();
+  const amlAutoRulesOptions = useAmlAutoRulesScreenOptions();
+  const amlQueryRecordsOptions = useAmlQueryRecordsScreenOptions();
   const addressBookOptions = useAddressBookScreenOptions();
   const addressTokenSelectOptions = useAddressTokenSelectScreenOptions();
   const addressEntryOptions = useAddressEntryScreenOptions();
@@ -273,7 +298,11 @@ export function HomeStackNavigator() {
       {...edsPageStackNavigatorExtraProps()}
       screenOptions={screenOptions}
     >
-      <Stack.Screen name="HomeMain" component={HomeMainScreen} />
+      <Stack.Screen
+        name="HomeMain"
+        component={HomeMainScreen}
+        options={cregisTabRootScreenOptions}
+      />
       <Stack.Screen
         name="PersonalCenter"
         component={PersonalCenterRoute}
@@ -408,6 +437,22 @@ export function HomeStackNavigator() {
         options={(props) => ({
           ...screenOptions(props),
           ...scanOptions(props),
+        })}
+      />
+      <Stack.Screen
+        name="AmlAutoRules"
+        component={AmlAutoRulesRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...amlAutoRulesOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AmlQueryRecords"
+        component={AmlQueryRecordsRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...amlQueryRecordsOptions(props),
         })}
       />
       <Stack.Screen

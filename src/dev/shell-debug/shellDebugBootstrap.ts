@@ -86,9 +86,12 @@ export function ensureShellDebugBootstrap() {
     {
       id: 'qa:home-todo-verify-success',
       label: '验证后·操作成功',
-      description: '交易密码通过后吐司「操作成功」',
+      description: '两条待审批 · 验证通过后吐司「操作成功」',
       pageKey: 'HomeMain',
       apply: () => {
+        useShellDebugQaHomePreviewStore.getState().setMode('off');
+        useHomeStore.getState().setTodoApprovalOperable(true);
+        useHomeStore.getState().resetTodoItemsSeed();
         useShellDebugQaHomeTodoStore.getState().setVerifyOutcome('success');
         shellDebugNavigateToHomeMain();
       },
@@ -96,9 +99,12 @@ export function ensureShellDebugBootstrap() {
     {
       id: 'qa:home-todo-verify-processed',
       label: '验证后·已处理',
-      description: '交易密码通过后吐司「该交易已被处理」',
+      description: '两条待审批 · 验证通过后吐司「该交易已被处理」',
       pageKey: 'HomeMain',
       apply: () => {
+        useShellDebugQaHomePreviewStore.getState().setMode('off');
+        useHomeStore.getState().setTodoApprovalOperable(true);
+        useHomeStore.getState().resetTodoItemsSeed();
         useShellDebugQaHomeTodoStore.getState().setVerifyOutcome('already-processed');
         shellDebugNavigateToHomeMain();
       },

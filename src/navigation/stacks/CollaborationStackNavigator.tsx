@@ -4,9 +4,9 @@ import { CollaborationDetailScene } from '@/scenes/collaboration/CollaborationDe
 import { CollaborationMainScreen } from '@/scenes/collaboration/CollaborationMainScreen';
 import {
   edsPagePushedScreenOptions,
-  edsPageRootScreenOptions,
   edsPageStackNavigatorExtraProps,
 } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
+import { cregisTabRootScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
 import type { CollaborationStackParamList } from '@/navigation/types';
 
@@ -23,7 +23,7 @@ export function CollaborationStackNavigator() {
       <Stack.Screen
         name="CollaborationList"
         component={CollaborationMainScreen}
-        options={{ ...edsPageRootScreenOptions }}
+        options={cregisTabRootScreenOptions}
       />
       <Stack.Screen
         name="CollaborationDetail"

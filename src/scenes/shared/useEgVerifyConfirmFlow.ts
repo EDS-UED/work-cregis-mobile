@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { VERIFY_RING_VERIFYING_DWELL_MS } from '@/eds/animations';
 import { EG_VERIFY_PASSWORD_ATTEMPTS_BEFORE_LOCK, type EgVerifyState } from '@/eds/verify';
+import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
 
 type UseEgVerifyConfirmFlowOptions = {
   /** 缺省：非空即通过（业务可接真接口）。 */
@@ -37,7 +38,7 @@ export function useEgVerifyConfirmFlow({ validate }: UseEgVerifyConfirmFlowOptio
         clearTimeout(dwellTimer.current);
       }
       setVerifyState('verifying');
-      const ok = validate ? validate(text) : text.trim().length > 0;
+      const ok = validate ? validate(text) : isCregisMockTradePassword(text);
       dwellTimer.current = setTimeout(() => {
         if (ok) {
           setFailureCount(0);

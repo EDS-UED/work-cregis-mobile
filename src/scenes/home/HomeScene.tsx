@@ -368,10 +368,23 @@ export function HomeScene() {
     () => resolveQuickServices(quickEntryIds),
     [quickEntryIds],
   );
-  const openQuickService = useCallback((id: QuickServiceId) => {
-    setQuickServicesVisible(false);
-    void id;
-  }, []);
+  const openQuickService = useCallback(
+    (id: QuickServiceId) => {
+      setQuickServicesVisible(false);
+      if (id === "whitelist" || id === "blacklist") {
+        navigation.navigate("Whitelist", { list: id, entry: Date.now() });
+        return;
+      }
+      if (id === "amlAutoRule") {
+        navigation.navigate("AmlAutoRules");
+        return;
+      }
+      if (id === "amlQueryRecord") {
+        navigation.navigate("AmlQueryRecords");
+      }
+    },
+    [navigation],
+  );
   const quickEntryPerRow = useHomeLayout39QuickEntryColumnsPerRow();
   const quickActionTileSize = edsPx(spacing["capsule-xl"]);
   const [quickActionsTrackWidth, setQuickActionsTrackWidth] = useState(0);
