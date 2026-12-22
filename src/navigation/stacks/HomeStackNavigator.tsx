@@ -488,6 +488,41 @@ export function HomeStackNavigator() {
         })}
       />
       <Stack.Screen name="Blacklist" component={BlacklistRoute} options={blacklistOptions} />
+      <Stack.Screen
+        name="MultiSignInitiatorWait"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignInitiatorWaitScene').MultiSignInitiatorWaitScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignInviteDetail"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignInviteDetailScene').MultiSignInviteDetailScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignParticipantWait"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignParticipantWaitScene').MultiSignParticipantWaitScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignMinerFee"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignMinerFeeScene').MultiSignMinerFeeScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignSigning"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignSigningScene').MultiSignSigningScene
+        }
+        options={screenOptions}
+      />
     </Stack.Navigator>
   );
 }

@@ -1,0 +1,280 @@
+import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { StackNavigationProp } from '@react-navigation/stack';
+
+import type { HomeStackParamList } from '@/navigation/types';
+import { resolveHomeTodoApprovalActionResult } from '@/scenes/home/homeTodoApproval';
+import { isHomeTodoProcessed, resolveHomeTodoSignGate } from '@/scenes/home/homeTodoSign';
+import type { HomeTodoApprovalVerifyRequest } from '@/scenes/home/HomeTodoDetailSheet';
+import type { HomeTodoSignRequest } from '@/scenes/home/HomeTodoDetailSheet';
+import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
+import {
+  presentCregisVerify,
+  showCregisToast,
+  useHomeMultiSignStore,
+  useHomeStore,
+  type HomeTodoItem,
+} from '@/store';
+import { formatTrimmedFiatAmount } from '@/utils/formatTrimmedAmount';
+
+function formatHomeTodoQuotaUsd(value: string): string {
+  const amount = Number(value.replace(/,/g, ''));
+  return Number.isFinite(amount) ? formatTrimmedFiatAmount(amount) : value;
+}
+
+type ConfirmKind =
+  | 'shard'
+  | 'blacklist'
+  | 'quota-team'
+  | 'quota-fee'
+  | 'callback-ignore'
+  | null;
+
+type UseHomeTodoActionFlowArgs = {
+  navigation: StackNavigationProp<HomeStackParamList>;
+  closeSheet: () => void;
+};
+
+export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoActionFlowArgs) {
+  const { t } = useTranslation();
+  const [confirmKind, setConfirmKind] = useState<ConfirmKind>(null);
+  const [pendingItem, setPendingItem] = useState<HomeTodoItem | null>(null);
+  const [pushSheetVisible, setPushSheetVisible] = useState(false);
+  const [quotaCopy, setQuotaCopy] = useState({ remainingUsd: '0', feeUsd: '0' });
+
+  const finishTodo = useCallback(
+    (item: HomeTodoItem, success: boolean) => {
+      useHomeStore.getState().removeTodoItem(item.id);
+      closeSheet();
+      showCregisToast(success ? t('home.todoActionSuccess') : t('home.todoAlreadyProcessed'));
+    },
+    [closeSheet, t],
+  );
+
+  const refreshProcessed = useCallback(
+    (item: HomeTodoItem) => {
+      useHomeStore.getState().removeTodoItem(item.id);
+      closeSheet();
+      showCregisToast(t('home.todoAlreadyProcessed'));
+    },
+    [closeSheet, t],
+  );
+
+  const startTradePassword = useCallback(
+    (item: HomeTodoItem, afterSuccess: () => void) => {
+      presentCregisVerify({
+        type: 'trade-password',
+        validate: isCregisMockTradePassword,
+        onSuccess: () => {
+          const items = useHomeStore.getState().todoItems;
+          const fresh = items.find((entry) => entry.id === item.id) ?? null;
+          if (isHomeTodoProcessed(fresh, items)) {
+            refreshProcessed(item);
+            return;
+          }
+          afterSuccess();
+        },
+      });
+    },
+    [refreshProcessed],
+  );
+
+  const startGoogleVerify = useCallback(
+    (item: HomeTodoItem) => {
+      presentCregisVerify({
+        type: 'google',
+        validate: isCregisMockTradePassword,
+        onSuccess: () => {
+          finishTodo(item, true);
+        },
+      });
+    },
+    [finishTodo],
+  );
+
+  const continueSignAfterQuota = useCallback(
+    (item: HomeTodoItem) => {
+      const gate = resolveHomeTodoSignGate({ ...item, quotaCheck: 'ok' });
+      if (gate.kind === 'verify-multi') {
+        startTradePassword(item, () => {
+          const detail = item.detail;
+          useHomeMultiSignStore.getState().startInitiatorSession({
+            todoId: item.id,
+            role: 'initiator',
+            status: 'waiting',
+            requiredCount: item.signThresholdM ?? 2,
+            joinedCount: 1,
+            thresholdM: item.signThresholdM ?? 2,
+            thresholdN: item.signThresholdN ?? 3,
+            amount: item.amount,
+            currency: item.currency,
+            businessType: detail.businessType,
+            initiatorName: detail.initiatorName,
+            senderAddress: detail.senderAddress,
+            recipientAddress: detail.recipientAddress,
+            minerFee: '0.002 ETH',
+            mpcNetwork: 'asia-east',
+            members: [
+              {
+                name: useHomeStore.getState().userDisplayName,
+                email: useHomeStore.getState().accountEmail,
+                colorIndex: useHomeStore.getState().userAvatarColorIndex,
+                joined: true,
+              },
+              { name: 'Campos', email: 'bosscao@gmail.com', colorIndex: 0, joined: false },
+              { name: 'Maya Chen', email: 'maya.chen@quant.inc', colorIndex: 2, joined: false },
+            ],
+          });
+          closeSheet();
+          navigation.navigate('MultiSignInitiatorWait');
+        });
+        return;
+      }
+      startTradePassword(item, () => finishTodo(item, true));
+    },
+    [closeSheet, finishTodo, navigation, startTradePassword],
+  );
+
+  const runSignGate = useCallback(
+    (item: HomeTodoItem) => {
+      const gate = resolveHomeTodoSignGate(item);
+      setPendingItem(item);
+      if (gate.kind === 'processed') {
+        refreshProcessed(item);
+        return;
+      }
+      if (gate.kind === 'shard') {
+        setConfirmKind('shard');
+        return;
+      }
+      if (gate.kind === 'blacklist') {
+        setConfirmKind('blacklist');
+        return;
+      }
+      if (gate.kind === 'balance') {
+        showCregisToast(t('home.todoBalanceInsufficient'));
+        return;
+      }
+      if (gate.kind === 'quota-team') {
+        setQuotaCopy({ remainingUsd: formatHomeTodoQuotaUsd(gate.remainingUsd), feeUsd: '0' });
+        setConfirmKind('quota-team');
+        return;
+      }
+      if (gate.kind === 'quota-fee') {
+        setQuotaCopy({
+          remainingUsd: formatHomeTodoQuotaUsd(gate.remainingUsd),
+          feeUsd: formatHomeTodoQuotaUsd(gate.feeUsd),
+        });
+        setConfirmKind('quota-fee');
+        return;
+      }
+      continueSignAfterQuota(item);
+    },
+    [continueSignAfterQuota, refreshProcessed, t],
+  );
+
+  const requestApprovalVerify = useCallback(
+    (request: HomeTodoApprovalVerifyRequest) => {
+      const { item } = request;
+      presentCregisVerify({
+        type: 'trade-password',
+        validate: isCregisMockTradePassword,
+        onSuccess: () => {
+          const todoItems = useHomeStore.getState().todoItems;
+          const fresh = todoItems.find((entry) => entry.id === item.id) ?? null;
+          const result = resolveHomeTodoApprovalActionResult(fresh, todoItems);
+          finishTodo(item, result === 'success');
+        },
+      });
+    },
+    [finishTodo],
+  );
+
+  const requestSignAction = useCallback(
+    (request: HomeTodoSignRequest) => {
+      const { item, action } = request;
+      if (action === 'reject') {
+        if (isHomeTodoProcessed(item, useHomeStore.getState().todoItems)) {
+          refreshProcessed(item);
+          return;
+        }
+        startTradePassword(item, () => finishTodo(item, true));
+        return;
+      }
+      runSignGate(item);
+    },
+    [finishTodo, refreshProcessed, runSignGate, startTradePassword],
+  );
+
+  const requestCallbackPush = useCallback((item: HomeTodoItem) => {
+    setPendingItem(item);
+    setPushSheetVisible(true);
+  }, []);
+
+  const requestCallbackIgnore = useCallback((item: HomeTodoItem) => {
+    setPendingItem(item);
+    setConfirmKind('callback-ignore');
+  }, []);
+
+  const dismissConfirm = useCallback(() => {
+    setConfirmKind(null);
+  }, []);
+
+  const confirmPrimary = useCallback(() => {
+    const item = pendingItem;
+    setConfirmKind(null);
+    if (!item) {
+      return;
+    }
+    if (confirmKind === 'shard') {
+      useHomeStore.getState().setWalletShardImported(true);
+      const fresh =
+        useHomeStore.getState().todoItems.find((entry) => entry.id === item.id) ?? item;
+      runSignGate(fresh);
+      return;
+    }
+    if (confirmKind === 'quota-team' || confirmKind === 'quota-fee') {
+      closeSheet();
+      navigation.navigate('TeamCenter');
+      return;
+    }
+    if (confirmKind === 'callback-ignore') {
+      startGoogleVerify(item);
+    }
+  }, [closeSheet, confirmKind, navigation, pendingItem, runSignGate, startGoogleVerify]);
+
+  const confirmContinueSend = useCallback(() => {
+    const item = pendingItem;
+    setConfirmKind(null);
+    if (item) {
+      continueSignAfterQuota(item);
+    }
+  }, [continueSignAfterQuota, pendingItem]);
+
+  const confirmPush = useCallback(
+    (_url: string) => {
+      const item = pendingItem;
+      setPushSheetVisible(false);
+      if (item) {
+        startGoogleVerify(item);
+      }
+    },
+    [pendingItem, startGoogleVerify],
+  );
+
+  return {
+    confirmKind,
+    pendingItem,
+    pushSheetVisible,
+    quotaCopy,
+    requestApprovalVerify,
+    requestSignAction,
+    requestCallbackPush,
+    requestCallbackIgnore,
+    dismissConfirm,
+    confirmPrimary,
+    confirmContinueSend,
+    confirmPush,
+    dismissPush: () => setPushSheetVisible(false),
+  };
+}

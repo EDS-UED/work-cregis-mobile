@@ -1,9 +1,9 @@
 import type { PropsWithChildren } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useThemeColors } from '@/hooks/useEffectiveTheme';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { useEdsTypography } from '@/hooks/useEdsTypography';
+import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
 
 type SceneCardProps = PropsWithChildren<{
@@ -14,7 +14,6 @@ type SceneCardProps = PropsWithChildren<{
 export function SceneCard({ title, onPress, children }: SceneCardProps) {
   const colors = useThemeColors();
   const { spacing } = useEdsTheme();
-  const text = useEdsTypography();
 
   const card = (
     <View
@@ -29,9 +28,7 @@ export function SceneCard({ title, onPress, children }: SceneCardProps) {
         },
       ]}
     >
-      <Text style={[text.bodySemibold, { color: colors['text-base-primary'] }]}>
-        {title}
-      </Text>
+      <SceneText variant="bodySemibold">{title}</SceneText>
       {children}
     </View>
   );

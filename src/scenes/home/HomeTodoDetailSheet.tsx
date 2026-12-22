@@ -1,5 +1,5 @@
-import { useCallback, useMemo, type ReactNode } from 'react';
-import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { EgAvatar } from '@/eds/button-glass';
@@ -10,6 +10,7 @@ import {
   EgSheets,
   useEgSheets,
   useEgSheetsExpandContentActive,
+  type EgSheetsDetent,
 } from '@/eds/sheets';
 import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgLink } from '@/eds/link-button';
@@ -20,14 +21,26 @@ import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
 import type { HomeTodoItem } from '@/store';
 import { edsCryptoSymbolForCurrency } from '@/utils/edsCryptoSymbol';
-import { edsPx, edsSceneContentInset } from '@/utils/edsTheme';
+import { edsPx } from '@/utils/edsTheme';
 import { formatMobileDateTime } from '@/utils/formatMobileDateTime';
+import { formatDisplayCryptoAmount } from '@/utils/formatTrimmedAmount';
 import { maskEmail } from '@/utils/maskEmail';
 
+import { HomeTodoApprovalProgressSection } from '@/scenes/home/detail-progress/HomeTodoApprovalProgressTimeline';
+import { resolveHomeTodoDetailProgressSteps } from '@/scenes/home/detail-progress/resolveHomeTodoDetailProgressSteps';
 import type { HomeTodoApprovalAction } from '@/scenes/home/homeTodoApproval';
+import { TodoDetailAddressValue } from '@/scenes/home/TodoDetailAddressValue';
+import { useHomeStore } from '@/store';
 
 export type HomeTodoApprovalVerifyRequest = {
   action: HomeTodoApprovalAction;
+  item: HomeTodoItem;
+};
+
+export type HomeTodoSignAction = 'sign' | 'reject';
+
+export type HomeTodoSignRequest = {
+  action: HomeTodoSignAction;
   item: HomeTodoItem;
 };
 
@@ -36,6 +49,9 @@ type HomeTodoDetailSheetProps = {
   item: HomeTodoItem | null;
   onDismiss: () => void;
   onNavigateToApprovalVerify?: (request: HomeTodoApprovalVerifyRequest) => void;
+  onSignAction?: (request: HomeTodoSignRequest) => void;
+  onCallbackPush?: (item: HomeTodoItem) => void;
+  onCallbackIgnore?: (item: HomeTodoItem) => void;
 };
 
 function truncateAddress(address: string): string {
@@ -94,15 +110,26 @@ type TodoSheetApprovalActionsProps = {
   onReject: () => void;
 };
 
-/** 通过 / 驳回 · `EgSheets` `actions` 插槽（间距对齐 `db3d268` · 仅 row `gap`）。 */
-function TodoSheetApprovalActions({
+/** 双操作 · `EgSheets` `actions` 插槽（间距对齐 `db3d268` · 仅 row `gap`）。 */
+function TodoSheetDualActions({
   mode,
   spacing,
-  onApprove,
-  onReject,
-}: TodoSheetApprovalActionsProps) {
-  const { t } = useTranslation();
-
+  leftLabel,
+  rightLabel,
+  onLeft,
+  onRight,
+  leftTestID,
+  rightTestID,
+}: {
+  mode: ReturnType<typeof useEdsTheme>['mode'];
+  spacing: ReturnType<typeof useEdsTheme>['spacing'];
+  leftLabel: string;
+  rightLabel: string;
+  onLeft: () => void;
+  onRight: () => void;
+  leftTestID: string;
+  rightTestID: string;
+}) {
   return (
     <View
       style={{
@@ -115,28 +142,49 @@ function TodoSheetApprovalActions({
     >
       <View style={TODO_SHEET_DUAL_ACTION_CELL_STYLE}>
         <EgOptionButton
-          label={t('home.todoSheetReject')}
+          label={leftLabel}
           mode={mode}
           size="lg"
           figmaType="primary"
           labelStyle="danger"
-          onPress={onReject}
+          onPress={onLeft}
           style={TODO_SHEET_DUAL_ACTION_BUTTON_STYLE}
-          testID="home-todo-sheet-reject"
+          testID={leftTestID}
         />
       </View>
       <View style={TODO_SHEET_DUAL_ACTION_CELL_STYLE}>
         <EgDecorButton
-          label={t('home.todoSheetApprove')}
+          label={rightLabel}
           mode={mode}
           size="lg"
           figmaType="primary"
-          onPress={onApprove}
+          onPress={onRight}
           style={TODO_SHEET_DUAL_ACTION_BUTTON_STYLE}
-          testID="home-todo-sheet-approve"
+          testID={rightTestID}
         />
       </View>
     </View>
+  );
+}
+
+function TodoSheetApprovalActions({
+  mode,
+  spacing,
+  onApprove,
+  onReject,
+}: TodoSheetApprovalActionsProps) {
+  const { t } = useTranslation();
+  return (
+    <TodoSheetDualActions
+      mode={mode}
+      spacing={spacing}
+      leftLabel={t('home.todoSheetReject')}
+      rightLabel={t('home.todoSheetApprove')}
+      onLeft={onReject}
+      onRight={onApprove}
+      leftTestID="home-todo-sheet-reject"
+      rightTestID="home-todo-sheet-approve"
+    />
   );
 }
 
@@ -148,15 +196,14 @@ type TodoSheetDetailBodyProps = {
 /**
  * 待办详情 · Hero 固定；字段区 `EgEdsAnimaDeformSwap` + `useEgSheets().expand()`（对齐 Showcase expand 插槽）。
  */
-function TodoSheetDetailBody({ item, sheetContentMarginTop }: TodoSheetDetailBodyProps) {
+function TodoSheetDetailBody({
+  item,
+  sheetContentMarginTop,
+}: TodoSheetDetailBodyProps) {
   const { t } = useTranslation();
   const { mode, spacing, colors } = useEdsTheme();
   const deformActive = useEgSheetsExpandContentActive();
   const { expand } = useEgSheets();
-
-  const handleExpandPress = useCallback(() => {
-    expand();
-  }, [expand]);
 
   const { detail } = item;
   const cryptoSymbol = edsCryptoSymbolForCurrency(item.currency);
@@ -167,6 +214,18 @@ function TodoSheetDetailBody({ item, sheetContentMarginTop }: TodoSheetDetailBod
       : t('home.todoSheetBusinessWithdrawal');
   const remarkText = detail.remark?.trim() ? detail.remark : t('home.todoSheetRemarkEmpty');
   const memoText = detail.memo?.trim() ? detail.memo : t('home.todoSheetMemoEmpty');
+  const quotaAlert = item.quotaAlert ?? 'none';
+  const quotaAlertText =
+    quotaAlert === 'over'
+      ? t('home.todoQuotaOver')
+      : quotaAlert === 'near'
+        ? t('home.todoQuotaNear')
+        : null;
+  const recipientLabel =
+    item.category === 'sign' ? t('home.todoSheetReceiverParty') : t('home.todoSheetTo');
+  const summaryTimeLabel =
+    item.category === 'sign' ? t('home.todoSheetInitiatedAt') : t('home.todoSheetTime');
+  const progressSteps = useMemo(() => resolveHomeTodoDetailProgressSteps(item), [item]);
 
   const styles = StyleSheet.create({
     root: {
@@ -200,9 +259,10 @@ function TodoSheetDetailBody({ item, sheetContentMarginTop }: TodoSheetDetailBod
       gap: edsPx(spacing['spacing-1']),
       maxWidth: '100%',
     },
-    /** 对齐 `db3d268` · `viewDetails.marginTop`（展开 / 查看详情 → 底栏）。 */
+    /** 字段 → 展开 · `db3d268` `viewDetails.marginTop`；展开 → 底栏 · 补足 `actions` 浮层前留白（勿 `actionsBlankCompensation` 压矮 adaptive）。 */
     expandWrap: {
       marginTop: edsPx(spacing['spacing-5']),
+      marginBottom: edsPx(spacing['spacing-5']),
       alignItems: 'center',
       alignSelf: 'stretch',
     },
@@ -235,17 +295,14 @@ function TodoSheetDetailBody({ item, sheetContentMarginTop }: TodoSheetDetailBod
   );
 
   const summaryFieldsWithInitiator = (
-    <EgDataList
-      sceneContentInset={edsSceneContentInset(spacing)}
-      rowGap={edsPx(spacing['spacing-0'])}
-    >
+    <EgDataList rowGap={edsPx(spacing['spacing-0'])}>
       {initiatorRow}
-      <DetailFieldRow label={t('home.todoSheetTo')}>
+      <DetailFieldRow label={recipientLabel}>
         <SceneText variant="body" numberOfLines={1} style={{ textAlign: 'right' }}>
           {truncateAddress(detail.recipientAddress)}
         </SceneText>
       </DetailFieldRow>
-      <DetailFieldRow label={t('home.todoSheetTime')}>
+      <DetailFieldRow label={summaryTimeLabel}>
         <SceneText variant="body" style={{ textAlign: 'right' }}>
           {formatMobileDateTime(detail.occurredAt)}
         </SceneText>
@@ -259,46 +316,61 @@ function TodoSheetDetailBody({ item, sheetContentMarginTop }: TodoSheetDetailBod
   );
 
   const fullFieldsWithInitiator = (
-    <EgDataList
-      sceneContentInset={edsSceneContentInset(spacing)}
-      rowGap={edsPx(spacing['spacing-0'])}
-    >
-      {initiatorRow}
-      <DetailFieldRow label={t('home.todoSheetSender')}>
-        <SceneText variant="body" style={{ textAlign: 'right' }}>
-          {detail.senderAddress}
-        </SceneText>
-      </DetailFieldRow>
-      <DetailFieldRow label={t('home.todoSheetReceiverParty')}>
-        <SceneText variant="body" style={{ textAlign: 'right' }}>
-          {detail.recipientAddress}
-        </SceneText>
-      </DetailFieldRow>
-      <DetailFieldRow label={t('home.todoSheetPayoutWallet')}>
-        <SceneText variant="body" style={{ textAlign: 'right' }}>
-          {detail.payoutWalletName}
-        </SceneText>
-      </DetailFieldRow>
-      <DetailFieldRow label={t('home.todoSheetMemo')}>
-        <SceneText variant="body" style={{ textAlign: 'right' }}>
-          {memoText}
-        </SceneText>
-      </DetailFieldRow>
-      <DetailFieldRow label={t('home.todoSheetTime')}>
-        <SceneText variant="body" style={{ textAlign: 'right' }}>
-          {formatMobileDateTime(detail.occurredAt)}
-        </SceneText>
-      </DetailFieldRow>
-      <DetailFieldRow label={t('home.todoSheetRemark')}>
-        <SceneText variant="body" style={{ textAlign: 'right' }}>
-          {remarkText}
-        </SceneText>
-      </DetailFieldRow>
-    </EgDataList>
+    <View style={{ alignSelf: 'stretch' }}>
+      <EgDataList rowGap={edsPx(spacing['spacing-0'])}>
+        {initiatorRow}
+        <DetailFieldRow label={t('home.todoSheetSender')}>
+          <TodoDetailAddressValue address={detail.senderAddress} />
+        </DetailFieldRow>
+        <DetailFieldRow label={t('home.todoSheetReceiverParty')}>
+          <TodoDetailAddressValue address={detail.recipientAddress} />
+        </DetailFieldRow>
+        <DetailFieldRow label={t('home.todoSheetPayoutWallet')}>
+          <SceneText
+            variant="bodySmallMedium"
+            numberOfLines={2}
+            ellipsizeMode="tail"
+            style={{ textAlign: 'right' }}
+          >
+            {detail.payoutWalletName}
+          </SceneText>
+        </DetailFieldRow>
+        <DetailFieldRow label={t('home.todoSheetTime')}>
+          <SceneText variant="body" style={{ textAlign: 'right' }}>
+            {formatMobileDateTime(detail.occurredAt)}
+          </SceneText>
+        </DetailFieldRow>
+        <DetailFieldRow label={t('home.todoSheetMemo')}>
+          <SceneText variant="body" style={{ textAlign: 'right' }}>
+            {memoText}
+          </SceneText>
+        </DetailFieldRow>
+        <DetailFieldRow label={t('home.todoSheetRemark')}>
+          <SceneText variant="body" style={{ textAlign: 'right' }}>
+            {remarkText}
+          </SceneText>
+        </DetailFieldRow>
+      </EgDataList>
+      {item.category === 'errorCallback' ? null : (
+        <HomeTodoApprovalProgressSection steps={progressSteps} />
+      )}
+    </View>
   );
 
   return (
     <View style={styles.root}>
+      {quotaAlertText ? (
+        <SceneText
+          variant="bodySmall"
+          style={{
+            color: String(colors[quotaAlert === 'over' ? 'status-danger' : 'status-warning']),
+            textAlign: 'center',
+            marginBottom: edsPx(spacing['spacing-3']),
+          }}
+        >
+          {quotaAlertText}
+        </SceneText>
+      ) : null}
       <View style={styles.hero}>
         <View style={styles.iconBelow}>
           {cryptoSymbol ? (
@@ -324,7 +396,7 @@ function TodoSheetDetailBody({ item, sheetContentMarginTop }: TodoSheetDetailBod
           )}
         </View>
         <SceneText variant="headline" style={{ textAlign: 'center' }}>
-          {`${item.amount} ${item.currency}`}
+          {`${formatDisplayCryptoAmount(item.amount)} ${item.currency}`}
         </SceneText>
         <SceneText variant="secondary" style={styles.payAmount}>
           {businessLabel}
@@ -342,31 +414,27 @@ function TodoSheetDetailBody({ item, sheetContentMarginTop }: TodoSheetDetailBod
         flowMeasure="from"
       />
 
-      {!deformActive ? (
-        <View
-          style={styles.expandWrap}
-          accessibilityRole="button"
-          accessible
-          accessibilityLabel={t('home.todoSheetExpand')}
-        >
-          <Pressable onPress={handleExpandPress} style={styles.expandRow}>
+      {deformActive ? null : (
+        <View style={styles.expandWrap} testID="home-todo-sheet-expand">
+          <View style={styles.expandRow}>
             <EgLink
               mode={mode}
               size="md"
               tone="brand"
               label={t('home.todoSheetExpand')}
-              onPress={handleExpandPress}
+              onPress={expand}
+              accessibilityLabel={t('home.todoSheetExpand')}
             />
             <EgSymbol
               name="eds-arrow-down-ios"
               mode={mode}
-              displayPx={14}
+              size="xs"
               strokeColorToken="stroke-color-brand"
               accessibilityLabel=""
             />
-          </Pressable>
+          </View>
         </View>
-      ) : null}
+      )}
     </View>
   );
 }
@@ -377,8 +445,25 @@ export function HomeTodoDetailSheet({
   item,
   onDismiss,
   onNavigateToApprovalVerify = () => {},
+  onSignAction = () => {},
+  onCallbackPush = () => {},
+  onCallbackIgnore = () => {},
 }: HomeTodoDetailSheetProps) {
+  const { t } = useTranslation();
   const { mode, spacing } = useEdsTheme();
+  const callbackOperable = useHomeStore((state) => state.todoCallbackOperable);
+  const [sheetDetent, setSheetDetent] = useState<EgSheetsDetent>('adaptive');
+  const lastItemRef = useRef(item);
+  if (item) {
+    lastItemRef.current = item;
+  }
+  const shownItem = item ?? lastItemRef.current;
+
+  useEffect(() => {
+    if (visible) {
+      setSheetDetent('adaptive');
+    }
+  }, [shownItem?.id, visible]);
 
   const handleDismiss = useCallback(() => {
     Keyboard.dismiss();
@@ -387,13 +472,13 @@ export function HomeTodoDetailSheet({
 
   const openApprovalVerify = useCallback(
     (action: HomeTodoApprovalAction) => {
-      if (!item) {
+      if (!shownItem) {
         return;
       }
       Keyboard.dismiss();
-      onNavigateToApprovalVerify({ action, item });
+      onNavigateToApprovalVerify({ action: action, item: shownItem });
     },
-    [item, onNavigateToApprovalVerify],
+    [shownItem, onNavigateToApprovalVerify],
   );
 
   const openApproveVerify = useCallback(() => {
@@ -413,25 +498,65 @@ export function HomeTodoDetailSheet({
     return edsPx(spacing['spacing-9']) - sheetsChrome;
   }, [spacing]);
 
-  const detailActions = useMemo(
-    () => (
+  const detailActions = useMemo(() => {
+    if (!shownItem) {
+      return null;
+    }
+    if (shownItem.category === 'sign') {
+      return (
+        <TodoSheetDualActions
+          mode={mode}
+          spacing={spacing}
+          leftLabel={t('home.todoSheetReject')}
+          rightLabel={t('home.todoSheetSign')}
+          onLeft={() => onSignAction({ action: 'reject', item: shownItem })}
+          onRight={() => onSignAction({ action: 'sign', item: shownItem })}
+          leftTestID="home-todo-sheet-reject"
+          rightTestID="home-todo-sheet-sign"
+        />
+      );
+    }
+    if (shownItem.category === 'errorCallback') {
+      if (!callbackOperable) {
+        return null;
+      }
+      return (
+        <TodoSheetDualActions
+          mode={mode}
+          spacing={spacing}
+          leftLabel={t('home.todoSheetIgnore')}
+          rightLabel={t('home.todoSheetPush')}
+          onLeft={() => onCallbackIgnore(shownItem)}
+          onRight={() => onCallbackPush(shownItem)}
+          leftTestID="home-todo-sheet-ignore"
+          rightTestID="home-todo-sheet-push"
+        />
+      );
+    }
+    return (
       <TodoSheetApprovalActions
         mode={mode}
         spacing={spacing}
         onApprove={openApproveVerify}
         onReject={openRejectVerify}
       />
-    ),
-    [mode, openApproveVerify, openRejectVerify, spacing],
-  );
-
-  if (!visible || item === null) {
-    return null;
-  }
+    );
+  }, [
+    callbackOperable,
+    shownItem,
+    mode,
+    onCallbackIgnore,
+    onCallbackPush,
+    onSignAction,
+    openApproveVerify,
+    openRejectVerify,
+    spacing,
+    t,
+  ]);
 
   return (
     <EgSheets
-      visible
+      visible={visible && shownItem != null}
       onDismiss={handleDismiss}
       mode={mode}
       {...cregisEgSheetsScrollEdgeProps}
@@ -439,11 +564,19 @@ export function HomeTodoDetailSheet({
       dismissible
       detents={['adaptive', 'large']}
       initialDetent="adaptive"
+      detent={sheetDetent}
+      onDetentChange={setSheetDetent}
       actions={detailActions}
+      showActions={detailActions != null}
     >
-      <View style={{ alignSelf: 'stretch' }}>
-        <TodoSheetDetailBody item={item} sheetContentMarginTop={sheetContentMarginTop} />
-      </View>
+      {shownItem ? (
+        <View style={{ alignSelf: 'stretch' }}>
+          <TodoSheetDetailBody
+            item={shownItem}
+            sheetContentMarginTop={sheetContentMarginTop}
+          />
+        </View>
+      ) : null}
     </EgSheets>
   );
 }

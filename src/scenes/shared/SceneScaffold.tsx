@@ -31,6 +31,7 @@ import {
 import { egNavBarNativeStackClearHeaderItems } from '@/navigation/screenOptions/egNavBarNativeStackClearHeaderItems';
 import { EdsGlassScreenShell } from '@/scenes/shared/EdsGlassScreenShell';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { useMultiSignInviteBannerReserve } from '@/scenes/shared/useMultiSignInviteBannerReserve';
 import {
   TabContentWaveBlock,
   TabContentWaveScope,
@@ -159,9 +160,10 @@ export function SceneScaffold({
   const resolvedNavToContentGap = navToContentGap ?? navContentGap;
   const backLabel = t('common.back');
 
-  const nativeScrollPaddingTop = resolvedNavToContentGap;
+  const inviteBannerReserve = useMultiSignInviteBannerReserve();
+  const nativeScrollPaddingTop = resolvedNavToContentGap + inviteBannerReserve;
   const nativeScrollPaddingBottom = tabBarReserve;
-  const overlayScrollPaddingTop = topReserve + resolvedNavToContentGap;
+  const overlayScrollPaddingTop = topReserve + resolvedNavToContentGap + inviteBannerReserve;
   const overlayScrollPaddingBottom = overlayBottomReserve;
 
   const registerPaneNavBar = useCregisSplitNavBarRegistry();
@@ -365,7 +367,7 @@ export function SceneScaffold({
   const contentPadH = contentPaddingHorizontal ?? edsSceneContentInset(spacing);
   const pinnedTopGap = overlayNav
     ? overlayScrollPaddingTop
-    : nativeHeaderHeight + resolvedNavToContentGap;
+    : nativeHeaderHeight + resolvedNavToContentGap + inviteBannerReserve;
   const pinnedListPaddingBottom = overlayNav
     ? overlayScrollPaddingBottom
     : insets.bottom + (contentPaddingBottom ?? edsSceneContentInset(spacing));
@@ -400,7 +402,7 @@ export function SceneScaffold({
           fixedBottomChrome ? { gap: 0 } : null,
           {
             flexGrow: 1,
-            paddingTop: pane.contentInsets.top + resolvedNavToContentGap,
+            paddingTop: pane.contentInsets.top + resolvedNavToContentGap + inviteBannerReserve,
             paddingBottom:
               paneBottomReserve +
               (fixedBottomChrome ? 0 : (contentPaddingBottom ?? sceneContentPaddingBottom)) +

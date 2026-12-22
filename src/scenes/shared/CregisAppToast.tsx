@@ -69,17 +69,13 @@ export function CregisAppToast() {
     clearAfterExit();
   }, [clearAfterExit]);
 
-  if (label == null) {
-    return null;
-  }
-
   return (
     <View pointerEvents="box-none" style={styles.host}>
       <EgToast
         overlay
-        visible={visible}
+        visible={visible && label != null}
         mode={mode}
-        label={label}
+        label={label ?? ''}
         dwellDurationMs={EG_TOAST_DEFAULT_DWELL_MS}
         onDwellEnd={handleDwellEnd}
       />

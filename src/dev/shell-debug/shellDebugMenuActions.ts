@@ -7,15 +7,18 @@ import { useShellDebugToolStore } from '@/dev/shell-debug/useShellDebugToolStore
 export function applyShellDebugMenuTool(toolId: ShellDebugMenuToolId) {
   switch (toolId) {
     case 'clean':
+      useShellDebugDevInspectStore.getState().exitInspect();
       promptShellDebugClean();
       return;
     case 'model':
+      useShellDebugDevInspectStore.getState().exitInspect();
       useShellDebugToolStore.getState().openPanel('model');
       return;
     case 'dev':
       useShellDebugDevInspectStore.getState().openDevPanel();
       return;
     case 'qa':
+      useShellDebugDevInspectStore.getState().exitInspect();
       useShellDebugToolStore.getState().openPanel('qa');
       return;
     default: {

@@ -21,6 +21,8 @@ import { edsPageCardBackground, edsPx, edsSceneContentInset } from '@/utils/edsT
 const PHONE_MAX_LENGTH = 11;
 const IDENTITY_HELP_DOC_URL =
   'https://support.cregis.com/cregis-wallet-guide/zh-cn/transaction-riskcontrol/kyb-kyc';
+const IDENTITY_PRIVACY_URL =
+  'https://support.cregis.com/cregis-wallet-guide/zh-cn/resources/tiao-kuan-yu-xi-ze/personal_information_collection_statement';
 
 /** EgInput 会把 leading / trailing 传给字段壳。公开类型尚未声明这两项。 */
 function fieldIcons(leading: ReactNode, trailing?: ReactNode) {
@@ -69,6 +71,10 @@ export function IdentityVerificationScene() {
 
   const openHelpDoc = () => {
     void WebBrowser.openBrowserAsync(IDENTITY_HELP_DOC_URL).catch(() => undefined);
+  };
+
+  const openPrivacy = () => {
+    void WebBrowser.openBrowserAsync(IDENTITY_PRIVACY_URL).catch(() => undefined);
   };
 
   useEffect(() => {
@@ -147,7 +153,7 @@ export function IdentityVerificationScene() {
                 size="md"
                 tone="brand"
                 label={t('profile.identityPrivacyAgreement')}
-                onPress={() => undefined}
+                onPress={openPrivacy}
               />
             </View>
           </View>
@@ -213,15 +219,14 @@ export function IdentityVerificationScene() {
             size="lg"
             figmaType="primary"
             label={t('profile.identityConfirm')}
-            disabled={phone.length === 0}
+            disabled={phone.length === 0 || !agreed}
             onPress={confirm}
             style={{ alignSelf: 'stretch' }}
             testID="identity-verification-confirm"
           />
         </View>
-      {sentVisible ? (
       <EgSheets
-        visible
+        visible={sentVisible}
         onDismiss={dismissSent}
         mode={mode}
         detents={['adaptive']}
@@ -255,10 +260,8 @@ export function IdentityVerificationScene() {
           </SceneText>
         </View>
       </EgSheets>
-      ) : null}
-      {exitVisible ? (
       <EgSheets
-        visible
+        visible={exitVisible}
         onDismiss={() => setExitVisible(false)}
         mode={mode}
         detents={['adaptive']}
@@ -300,7 +303,6 @@ export function IdentityVerificationScene() {
           </SceneText>
         </View>
       </EgSheets>
-      ) : null}
     </View>
   );
 }

@@ -46,6 +46,15 @@ export function formatMobileDateTime(value: string): string {
   return `${date} ${match[4]}`;
 }
 
+const YMD_IN_TEXT = /\b(\d{4})[./-](\d{1,2})[./-](\d{1,2})\b/g;
+
+/** 正文里的完整日历日统一成 `yyyy/MM/dd`。 */
+export function formatMobileDatesInText(value: string): string {
+  return value.replace(YMD_IN_TEXT, (_match, year, month, day) =>
+    formatMobileDateYmd(Number(year), Number(month), Number(day)),
+  );
+}
+
 const MD_HM_SLASH = /^(\d{1,2})\/(\d{1,2})\s+(\d{1,2}:\d{2})(?::\d{2})?$/;
 const MD_HM_DASH = /^(\d{1,2})-(\d{1,2})\s+(\d{1,2}:\d{2})(?::\d{2})?$/;
 const YMD_HM =

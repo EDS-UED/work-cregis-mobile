@@ -56,6 +56,8 @@ import {
   EgDataListSubText,
 } from "@/eds/data-list";
 import { formatMobileListMdHm } from "@/utils/formatMobileDateTime";
+import { formatDisplayCryptoAmount } from "@/utils/formatTrimmedAmount";
+import { useMultiSignInviteBannerReserve } from "@/scenes/shared/useMultiSignInviteBannerReserve";
 import { getDataListRowLayout } from "@/scenes/shared/dataListLayout";
 import {
   edsNavContentGap,
@@ -211,7 +213,8 @@ function HomeTodoRow({
   onPress,
 }: HomeTodoRowProps) {
   const cryptoSymbol = edsCryptoSymbolForCurrency(item.currency);
-  const amountA11y = `${item.amount} ${item.currency}`;
+  const amountLabel = formatDisplayCryptoAmount(item.amount);
+  const amountA11y = `${amountLabel} ${item.currency}`;
   const timeLabel = formatMobileListMdHm(item.detail.occurredAt || item.timestamp);
 
   const mediaGap = edsPx(spacing["spacing-3"]);
@@ -265,7 +268,7 @@ function HomeTodoRow({
             alignSelf: "stretch",
           }}
         >
-          <EgDataListPrimaryText mode={mode}>{item.amount}</EgDataListPrimaryText>
+          <EgDataListPrimaryText mode={mode}>{amountLabel}</EgDataListPrimaryText>
           <EgDataListPrimaryText mode={mode}>{item.currency}</EgDataListPrimaryText>
         </View>
         <EgDataListSubText
@@ -356,7 +359,9 @@ export function CompareHomeLayoutCurrentScene() {
     ? 0
     : egTabBarScrollContentReserveWithSafeArea(insets.bottom);
   const topReserve = homeScrollTopReserve(insets.top, navContentGap);
-  const scrollPaddingTop = nativeNavBar ? navContentGap : topReserve;
+  const inviteBannerReserve = useMultiSignInviteBannerReserve();
+  const scrollPaddingTop =
+    (nativeNavBar ? navContentGap : topReserve) + inviteBannerReserve;
   const scrollPaddingBottom = tabBarReserve;
   const scrollLayout = useEdsMainScrollLayout({
     layoutActive: nativeNavBar,

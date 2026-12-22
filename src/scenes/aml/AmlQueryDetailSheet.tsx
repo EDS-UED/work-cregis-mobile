@@ -7,11 +7,13 @@ import Svg, { Path } from 'react-native-svg';
 import { EgAvatar } from '@/eds/button-glass';
 import { EgDivider, EgSymbol } from '@/eds/home-ui';
 import { EgMenu } from '@/eds/menu';
-import { EgInput } from '@/eds/input';
 import { EgLink } from '@/eds/link-button';
+import { EgPopovers } from '@/eds/popovers';
 import { EgDangerButton, EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgSheets } from '@/eds/sheets';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
+import { presentCregisVerify } from '@/store';
 import type {
   AmlCounterparty,
   AmlQueryComposition,
@@ -21,12 +23,13 @@ import type {
 } from '@/scenes/aml/amlQueryDetailMock';
 import type { AmlRiskRating } from '@/scenes/aml/amlQueryRecordsMock';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { edsPx } from '@/utils/edsTheme';
+import { formatMobileDateTime } from '@/utils/formatMobileDateTime';
+import { formatDisplayCryptoAmount, formatDisplayFiatAmount } from '@/utils/formatTrimmedAmount';
 
 type HandleAction = 'requery' | 'release' | 'reject';
-type VerifyStep = 'confirm' | 'password' | null;
 
-const PASSWORD_MASK = '•';
 const COUNTERPARTY_PREVIEW_COUNT = 5;
 
 const RISK_LABEL_KEY = {
@@ -62,15 +65,31 @@ const CONFIRM_KEY = {
   reject: 'home.amlQueryDetailRejectConfirm',
 } as const;
 
-function applyMaskedEdit(password: string, next: string): string {
-  const masked = PASSWORD_MASK.repeat(password.length);
-  if (next.startsWith(masked)) return password + next.slice(masked.length);
-  if (next === masked.slice(0, next.length)) return password.slice(0, next.length);
-  return password;
-}
+const SLICE_LABEL_KEY = {
+  'Sanctioned, CSAM & TF': 'home.amlSliceSanctioned',
+  'Illicit Activity': 'home.amlSliceIllicit',
+} as const;
 
-function fieldTrailing(trailing: ReactNode) {
-  return { trailing } as object;
+const TAG_LABEL_KEY = {
+  Exchange: 'home.amlTagExchange',
+  Mixer: 'home.amlTagMixer',
+  Unidentified: 'home.amlTagUnidentified',
+  Sanctioned: 'home.amlTagSanctioned',
+} as const;
+
+const SCORE_LABEL_KEY = {
+  HIGH: 'home.amlScoreHigh',
+  MEDIUM: 'home.amlScoreMedium',
+  LOW: 'home.amlScoreLow',
+} as const;
+
+function localizeAmlCatalogLabel(
+  value: string,
+  table: Record<string, string>,
+  t: (key: string) => string,
+): string {
+  const key = table[value];
+  return key ? t(key) : value;
 }
 
 function FieldBlock({ label, children }: { label: string; children: ReactNode }) {
@@ -123,6 +142,7 @@ function RiskPie({ slices }: { slices: AmlRiskSlice[] }) {
 }
 
 function SliceLegend({ slices }: { slices: AmlRiskSlice[] }) {
+  const { t } = useTranslation();
   const { colors, spacing } = useEdsTheme();
   const dot = edsPx(spacing['spacing-2']);
 
@@ -148,7 +168,7 @@ function SliceLegend({ slices }: { slices: AmlRiskSlice[] }) {
               }}
             />
             <SceneText variant="bodySmall" style={{ flex: 1 }} numberOfLines={2}>
-              {slice.label}
+              {localizeAmlCatalogLabel(slice.label, SLICE_LABEL_KEY, t)}
             </SceneText>
             <SceneText variant="bodySmall">{`${slice.percent}%`}</SceneText>
           </View>
@@ -296,15 +316,15 @@ function CounterpartyCard({
                 top: titleRowHeight + edsPx(spacing['spacing-1']),
                 left: 0,
                 zIndex: 1,
-                maxWidth: edsPx(spacing['spacing-16']) * 4,
-                paddingHorizontal: edsPx(spacing['spacing-3']),
-                paddingVertical: edsPx(spacing['spacing-2']),
-                borderRadius: edsPx(spacing['radius-md']),
-                backgroundColor: String(colors['box-flotation']),
-                boxShadow: `0 ${edsPx(spacing['depth-lg'])}px ${edsPx(spacing['blur-lg'])}px 0 ${String(colors['effect-vulvar-deep'])}`,
               }}
             >
-              <SceneText variant="bodySmall">{hint}</SceneText>
+              <EgPopovers
+                mode={mode}
+                edge="top-leading"
+                maxWidth={edsPx(spacing['spacing-16']) * 4}
+              >
+                <SceneText variant="bodySmall">{hint}</SceneText>
+              </EgPopovers>
             </View>
           ) : null}
           <Pressable
@@ -342,9 +362,15 @@ function CounterpartyCard({
           }}
         >
           <CounterpartyInfoRow label={t('home.amlQueryDetailEntityName')} value={item.entity} />
-          <CounterpartyInfoRow label={t('home.amlQueryDetailTag')} value={item.tag} />
+          <CounterpartyInfoRow
+            label={t('home.amlQueryDetailTag')}
+            value={localizeAmlCatalogLabel(item.tag, TAG_LABEL_KEY, t)}
+          />
           <CounterpartyInfoRow label={t('home.amlQueryDetailExposure')} value={exposure} />
-          <CounterpartyInfoRow label={t('home.amlQueryDetailAmountUsd')} value={item.amountUsd} />
+          <CounterpartyInfoRow
+            label={t('home.amlQueryDetailAmountUsd')}
+            value={formatDisplayFiatAmount(item.amountUsd)}
+          />
           <CounterpartyInfoRow
             label={t('home.amlQueryDetailContribution')}
             value={item.contribution}
@@ -538,7 +564,7 @@ function Workflow({ steps }: { steps: AmlQueryWorkflowStep[] }) {
                 })}
               </SceneText>
             ) : null}
-            <SceneText variant="bodySmallSecondary">{step.time}</SceneText>
+            <SceneText variant="bodySmallSecondary">{formatMobileDateTime(step.time)}</SceneText>
           </View>
         </View>
       ))}
@@ -590,36 +616,37 @@ export function AmlQueryDetailSheet({
   const sectionGap = edsPx(spacing['spacing-4']);
   const detailId = detail?.recordId ?? null;
   const [boundId, setBoundId] = useState<string | null>(detailId);
-  const [verifyStep, setVerifyStep] = useState<VerifyStep>(null);
+  const [confirmVisible, setConfirmVisible] = useState(false);
   const [pendingAction, setPendingAction] = useState<HandleAction | null>(null);
   const [handled, setHandled] = useState<HandleAction | null>(null);
-  const [password, setPassword] = useState('');
-  const [passwordRevealed, setPasswordRevealed] = useState(false);
 
   if (detailId !== boundId) {
     setBoundId(detailId);
-    setVerifyStep(null);
+    setConfirmVisible(false);
     setPendingAction(null);
     setHandled(null);
-    setPassword('');
-    setPasswordRevealed(false);
   }
 
   const closeVerify = () => {
-    setVerifyStep(null);
+    setConfirmVisible(false);
     setPendingAction(null);
-    setPassword('');
-    setPasswordRevealed(false);
   };
 
-  const confirmPassword = () => {
-    if (!pendingAction || password.length === 0) return;
-    setHandled(pendingAction);
+  const confirmHandle = () => {
+    const action = pendingAction;
     closeVerify();
+    if (!action) return;
+    presentCregisVerify({
+      type: 'trade-password',
+      validate: isCregisMockTradePassword,
+      onSuccess: () => setHandled(action),
+    });
   };
 
   const entityLine =
-    detail && detail.tag.length > 0 ? `${detail.entity} | ${detail.tag}` : (detail?.entity ?? '');
+    detail && detail.tag.length > 0
+      ? `${detail.entity} | ${localizeAmlCatalogLabel(detail.tag, TAG_LABEL_KEY, t)}`
+      : (detail?.entity ?? '');
   const standard =
     detail == null
       ? ''
@@ -633,6 +660,7 @@ export function AmlQueryDetailSheet({
         visible={detail != null}
         onDismiss={onDismiss}
         mode={mode}
+        {...cregisEgSheetsScrollEdgeProps}
         detents={['large']}
         initialDetent="large"
         title={t('home.amlRuleDetailTitle')}
@@ -653,7 +681,9 @@ export function AmlQueryDetailSheet({
               <RiskMark risk={detail.finalRisk} />
             </FieldBlock>
             <FieldBlock label={t('home.amlQueryDetailScore')}>
-              <SceneText variant="bodySemibold">{detail.providerScore}</SceneText>
+              <SceneText variant="bodySemibold">
+                {localizeAmlCatalogLabel(detail.providerScore, SCORE_LABEL_KEY, t)}
+              </SceneText>
             </FieldBlock>
             <FieldBlock label={t('home.amlQueryDetailStandard')}>
               <SceneText variant="bodySemibold">{standard}</SceneText>
@@ -692,7 +722,7 @@ export function AmlQueryDetailSheet({
               ) : null}
               {detail.amount ? (
                 <FieldBlock label={t('home.amlQueryDetailAmount')}>
-                  <SceneText variant="bodySemibold">{detail.amount}</SceneText>
+                  <SceneText variant="bodySemibold">{formatDisplayCryptoAmount(detail.amount)}</SceneText>
                 </FieldBlock>
               ) : null}
               {detail.currency ? (
@@ -732,7 +762,7 @@ export function AmlQueryDetailSheet({
                     disabled={handled != null}
                     onPress={() => {
                       setPendingAction('requery');
-                      setVerifyStep('confirm');
+                      setConfirmVisible(true);
                     }}
                     style={{ alignSelf: 'stretch' }}
                     testID="aml-query-handle-requery"
@@ -751,7 +781,7 @@ export function AmlQueryDetailSheet({
                       disabled={handled != null}
                       onPress={() => {
                         setPendingAction('release');
-                        setVerifyStep('confirm');
+                        setConfirmVisible(true);
                       }}
                       style={{ flex: 1, alignSelf: 'stretch' }}
                       testID="aml-query-handle-release"
@@ -764,7 +794,7 @@ export function AmlQueryDetailSheet({
                       disabled={handled != null}
                       onPress={() => {
                         setPendingAction('reject');
-                        setVerifyStep('confirm');
+                        setConfirmVisible(true);
                       }}
                       style={{ flex: 1, alignSelf: 'stretch' }}
                       testID="aml-query-handle-reject"
@@ -777,94 +807,41 @@ export function AmlQueryDetailSheet({
         ) : null}
       </EgSheets>
       <EgSheets
-        visible={detail != null && verifyStep != null}
+        visible={detail != null && confirmVisible}
         onDismiss={closeVerify}
         mode={mode}
+        {...cregisEgSheetsScrollEdgeProps}
         showTitle={false}
         showLeft={false}
-        showRight={verifyStep === 'password'}
+        showRight={false}
         dismissible
         detents={['medium']}
         initialDetent="medium"
         testID="aml-query-detail-verify-sheet"
         actions={
-          verifyStep === 'password' ? (
+          <View style={{ gap: edsPx(spacing['spacing-3']), alignItems: 'stretch' }}>
             <EgDecorButton
-              label={t('profile.googleAuthPasswordConfirm')}
+              label={t('home.amlRuleToggleConfirmAction')}
               mode={mode}
               size="lg"
               figmaType="primary"
-              disabled={password.length === 0}
-              onPress={confirmPassword}
+              onPress={confirmHandle}
               style={{ alignSelf: 'stretch' }}
-              testID="aml-query-detail-password-confirm"
             />
-          ) : (
-            <View style={{ gap: edsPx(spacing['spacing-3']), alignItems: 'stretch' }}>
-              <EgDecorButton
-                label={t('home.amlRuleToggleConfirmAction')}
-                mode={mode}
-                size="lg"
-                figmaType="primary"
-                onPress={() => {
-                  setPassword('');
-                  setPasswordRevealed(false);
-                  setVerifyStep('password');
-                }}
-                style={{ alignSelf: 'stretch' }}
-              />
-              <EgDecorButton
-                label={t('home.amlRuleToggleCancel')}
-                mode={mode}
-                size="lg"
-                figmaType="secondary"
-                onPress={closeVerify}
-                style={{ alignSelf: 'stretch' }}
-              />
-            </View>
-          )
+            <EgDecorButton
+              label={t('home.amlRuleToggleCancel')}
+              mode={mode}
+              size="lg"
+              figmaType="secondary"
+              onPress={closeVerify}
+              style={{ alignSelf: 'stretch' }}
+            />
+          </View>
         }
       >
-        {verifyStep === 'password' ? (
-          <View style={{ alignItems: 'center', alignSelf: 'stretch', gap: edsPx(spacing['spacing-4']) }}>
-            <SceneText variant="title" style={{ textAlign: 'center' }}>
-              {t('profile.googleAuthPasswordTitle')}
-            </SceneText>
-            <View style={{ alignSelf: 'stretch' }}>
-              <EgInput
-                mode={mode}
-                size="xl"
-                autoFocus
-                value={passwordRevealed ? password : PASSWORD_MASK.repeat(password.length)}
-                placeholder={t('profile.googleAuthPasswordPlaceholder')}
-                showClear={false}
-                onChangeText={(text) =>
-                  setPassword(passwordRevealed ? text : applyMaskedEdit(password, text))
-                }
-                {...fieldTrailing(
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('profile.googleAuthPasswordPlaceholder')}
-                    onPress={() => setPasswordRevealed((current) => !current)}
-                    hitSlop={edsPx(spacing['spacing-2'])}
-                  >
-                    <EgSymbol
-                      name={passwordRevealed ? 'eds-eye' : 'eds-close-eye'}
-                      mode={mode}
-                      size="md"
-                      strokeColorToken="text-base-tertiary"
-                      accessibilityLabel=""
-                    />
-                  </Pressable>,
-                )}
-              />
-            </View>
-          </View>
-        ) : (
-          <SceneText variant="body" style={{ textAlign: 'center' }}>
-            {pendingAction ? t(CONFIRM_KEY[pendingAction]) : ''}
-          </SceneText>
-        )}
+        <SceneText variant="body" style={{ textAlign: 'center' }}>
+          {pendingAction ? t(CONFIRM_KEY[pendingAction]) : ''}
+        </SceneText>
       </EgSheets>
     </>
   );

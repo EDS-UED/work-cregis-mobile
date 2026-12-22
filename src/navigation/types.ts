@@ -31,6 +31,11 @@ export type HomeStackParamList = {
   AddressEntry: undefined;
   AddressBatch: undefined;
   Blacklist: { address: string };
+  MultiSignInitiatorWait: undefined;
+  MultiSignInviteDetail: { inviteId: string };
+  MultiSignParticipantWait: undefined;
+  MultiSignMinerFee: undefined;
+  MultiSignSigning: undefined;
 };
 
 export type CollaborationStackParamList = {

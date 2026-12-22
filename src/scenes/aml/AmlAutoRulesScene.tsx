@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,6 @@ import {
   EgDataListRow,
   EgDataListSubText,
 } from '@/eds/data-list';
-import { EgInput } from '@/eds/input';
 import { EgSymbol } from '@/eds/home-ui';
 import {
   egNavBarNativeStackHeaderGlassItem,
@@ -32,17 +31,19 @@ import {
   egDataListGraphicIconSymbolPx,
   egDataListGraphicSlotPx,
 } from '@/scenes/shared/egDataListGraphicMetrics';
+import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
+import { presentCregisVerify } from '@/store';
 import { edsPx } from '@/utils/edsTheme';
+import { formatMobileDateTime } from '@/utils/formatMobileDateTime';
 
 const SCOPE_LABEL_KEY: Record<AmlRuleScope, AmlAutoRule['nameKey']> = {
   manualOut: 'home.amlRuleScopeManualOut',
   apiWithdraw: 'home.amlRuleScopeApiWithdraw',
   apiDeposit: 'home.amlRuleScopeApiDeposit',
 };
-
-const MASK = '•';
 
 type RuleFilters = {
   provider: string[];
@@ -66,21 +67,6 @@ type PendingToggle = {
   id: string;
   next: boolean;
 };
-
-function applyMaskedEdit(password: string, next: string): string {
-  const masked = MASK.repeat(password.length);
-  if (next.startsWith(masked)) {
-    return password + next.slice(masked.length);
-  }
-  if (next === masked.slice(0, next.length)) {
-    return password.slice(0, next.length);
-  }
-  return password;
-}
-
-function fieldTrailing(trailing: ReactNode) {
-  return { trailing } as object;
-}
 
 function AmlRulesFilterNavButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
@@ -185,7 +171,7 @@ function AmlAutoRuleRow({
         />
         <EgDataListSubText
           mode={mode}
-          segmentA={`${t('home.amlRuleCreatedAt')}${rule.createdAt}`}
+          segmentA={`${t('home.amlRuleCreatedAt')}${formatMobileDateTime(rule.createdAt)}`}
           segmentB=""
           numberOfLines={1}
         />
@@ -212,7 +198,6 @@ function AmlAutoRuleRow({
       <EgSwitch
         mode={mode}
         size="md"
-        forceRnImplementation
         value={enabled}
         onValueChange={onToggle}
         accessibilityLabel={status}
@@ -259,9 +244,7 @@ export function AmlAutoRulesScene() {
     Object.fromEntries(AML_AUTO_RULES.map((rule) => [rule.id, rule.enabled])),
   );
   const [pending, setPending] = useState<PendingToggle | null>(null);
-  const [verifyStep, setVerifyStep] = useState<'confirm' | 'password' | null>(null);
-  const [password, setPassword] = useState('');
-  const [passwordRevealed, setPasswordRevealed] = useState(false);
+  const [confirmVisible, setConfirmVisible] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const navigation = useNavigation();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
@@ -296,9 +279,20 @@ export function AmlAutoRulesScene() {
 
   const closeVerify = () => {
     setPending(null);
-    setVerifyStep(null);
-    setPassword('');
-    setPasswordRevealed(false);
+    setConfirmVisible(false);
+  };
+
+  const confirmToggle = () => {
+    const nextPending = pending;
+    closeVerify();
+    if (!nextPending) return;
+    presentCregisVerify({
+      type: 'trade-password',
+      validate: isCregisMockTradePassword,
+      onSuccess: () => {
+        setEnabledById((current) => ({ ...current, [nextPending.id]: nextPending.next }));
+      },
+    });
   };
 
   useLayoutEffect(() => {
@@ -309,12 +303,6 @@ export function AmlAutoRulesScene() {
       ],
     });
   }, [nativeNavBar, navigation, openFilter]);
-
-  const confirmPassword = () => {
-    if (!pending || password.length === 0) return;
-    setEnabledById((current) => ({ ...current, [pending.id]: pending.next }));
-    closeVerify();
-  };
 
   return (
     <SceneScaffold
@@ -345,7 +333,7 @@ export function AmlAutoRulesScene() {
             onOpen={() => setDetailId(rule.id)}
             onToggle={(next) => {
               setPending({ id: rule.id, next });
-              setVerifyStep('confirm');
+              setConfirmVisible(true);
             }}
           />
         ))}
@@ -371,6 +359,7 @@ export function AmlAutoRulesScene() {
         visible={filterVisible}
         onDismiss={() => setFilterVisible(false)}
         mode={mode}
+        {...cregisEgSheetsScrollEdgeProps}
         detents={['large']}
         initialDetent="large"
         title={t('home.amlFilterTitle')}
@@ -489,96 +478,43 @@ export function AmlAutoRulesScene() {
       </EgSheets>
 
       <EgSheets
-        visible={verifyStep != null}
+        visible={confirmVisible}
         onDismiss={closeVerify}
         mode={mode}
+        {...cregisEgSheetsScrollEdgeProps}
         detents={['medium']}
         initialDetent="medium"
         showTitle={false}
         showLeft={false}
-        showRight={verifyStep === 'password'}
+        showRight={false}
         dismissible
         testID="aml-rule-verify-sheet"
         actions={
-          verifyStep === 'password' ? (
+          <View style={{ gap: edsPx(spacing['spacing-3']), alignItems: 'stretch' }}>
             <EgDecorButton
-              label={t('profile.googleAuthPasswordConfirm')}
+              label={t('home.amlRuleToggleConfirmAction')}
               mode={mode}
               size="lg"
               figmaType="primary"
-              disabled={password.length === 0}
-              onPress={confirmPassword}
+              onPress={confirmToggle}
               style={{ alignSelf: 'stretch' }}
-              testID="aml-rule-password-confirm"
+              testID="aml-rule-toggle-confirm-action"
             />
-          ) : (
-            <View style={{ gap: edsPx(spacing['spacing-3']), alignItems: 'stretch' }}>
-              <EgDecorButton
-                label={t('home.amlRuleToggleConfirmAction')}
-                mode={mode}
-                size="lg"
-                figmaType="primary"
-                onPress={() => {
-                  setPassword('');
-                  setPasswordRevealed(false);
-                  setVerifyStep('password');
-                }}
-                style={{ alignSelf: 'stretch' }}
-                testID="aml-rule-toggle-confirm-action"
-              />
-              <EgDecorButton
-                label={t('home.amlRuleToggleCancel')}
-                mode={mode}
-                size="lg"
-                figmaType="secondary"
-                onPress={closeVerify}
-                style={{ alignSelf: 'stretch' }}
-                testID="aml-rule-toggle-cancel"
-              />
-            </View>
-          )
+            <EgDecorButton
+              label={t('home.amlRuleToggleCancel')}
+              mode={mode}
+              size="lg"
+              figmaType="secondary"
+              onPress={closeVerify}
+              style={{ alignSelf: 'stretch' }}
+              testID="aml-rule-toggle-cancel"
+            />
+          </View>
         }
       >
-        {verifyStep === 'password' ? (
-          <View style={{ alignItems: 'center', alignSelf: 'stretch', gap: edsPx(spacing['spacing-4']) }}>
-            <SceneText variant="title" style={{ textAlign: 'center' }}>
-              {t('profile.googleAuthPasswordTitle')}
-            </SceneText>
-            <View style={{ alignSelf: 'stretch' }}>
-              <EgInput
-                mode={mode}
-                size="xl"
-                autoFocus
-                value={passwordRevealed ? password : MASK.repeat(password.length)}
-                placeholder={t('profile.googleAuthPasswordPlaceholder')}
-                showClear={false}
-                onChangeText={(text) =>
-                  setPassword(passwordRevealed ? text : applyMaskedEdit(password, text))
-                }
-                {...fieldTrailing(
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('profile.googleAuthPasswordPlaceholder')}
-                    onPress={() => setPasswordRevealed((current) => !current)}
-                    hitSlop={edsPx(spacing['spacing-2'])}
-                  >
-                    <EgSymbol
-                      name={passwordRevealed ? 'eds-eye' : 'eds-close-eye'}
-                      mode={mode}
-                      size="md"
-                      strokeColorToken="text-base-tertiary"
-                      accessibilityLabel=""
-                    />
-                  </Pressable>,
-                )}
-              />
-            </View>
-          </View>
-        ) : (
-          <SceneText variant="title" style={{ textAlign: 'center' }}>
-            {pending?.next ? t('home.amlRuleToggleConfirmOn') : t('home.amlRuleToggleConfirmOff')}
-          </SceneText>
-        )}
+        <SceneText variant="title" style={{ textAlign: 'center' }}>
+          {pending?.next ? t('home.amlRuleToggleConfirmOn') : t('home.amlRuleToggleConfirmOff')}
+        </SceneText>
       </EgSheets>
     </SceneScaffold>
   );

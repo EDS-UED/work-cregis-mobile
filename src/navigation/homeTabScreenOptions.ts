@@ -42,6 +42,11 @@ export const TAB_BAR_HIDDEN_HOME_STACK_ROUTES = new Set<string>([
   'AddressEntry',
   'AddressBatch',
   'Blacklist',
+  'MultiSignInitiatorWait',
+  'MultiSignInviteDetail',
+  'MultiSignParticipantWait',
+  'MultiSignMinerFee',
+  'MultiSignSigning',
 ]);
 
 export const CREGIS_RN_TAB_BAR_STYLE = {

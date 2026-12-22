@@ -32,8 +32,10 @@ import {
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import type { HomeStackParamList } from '@/navigation/types';
 import { edsPx } from '@/utils/edsTheme';
+import { formatMobileDateTime } from '@/utils/formatMobileDateTime';
 
 const RISK_LABEL_KEY = {
   safe: 'home.amlSafe',
@@ -184,7 +186,7 @@ function AmlQueryRecordRow({
         <EgDataListSubText
           mode={mode}
           segmentSymbol={{ name: record.operator }}
-          segmentA={`${record.operator} | ${record.time}`}
+          segmentA={`${record.operator} | ${formatMobileDateTime(record.time)}`}
           segmentB=""
           numberOfLines={1}
         />
@@ -248,9 +250,9 @@ export function AmlQueryRecordsScene() {
       if (!matchesSelection(filters.risk, amlQueryDisplayedRisk(record))) return false;
       const review = record.manualReview ? 'yes' : 'no';
       if (!matchesSelection(filters.review, review)) return false;
-      const day = record.time.slice(0, 10);
-      if (start && day < start) return false;
-      if (end && day > end) return false;
+      const day = filterDateKey(record.time.slice(0, 10));
+      if (start && (!day || day < start)) return false;
+      if (end && (!day || day > end)) return false;
       return true;
     });
     return [...matched].sort((a, b) => (a.time < b.time ? 1 : -1));
@@ -303,6 +305,7 @@ export function AmlQueryRecordsScene() {
         visible={filterVisible}
         onDismiss={() => setFilterVisible(false)}
         mode={mode}
+        {...cregisEgSheetsScrollEdgeProps}
         detents={['large']}
         initialDetent="large"
         title={t('home.amlFilterTitle')}

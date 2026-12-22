@@ -62,13 +62,9 @@ function AccountSwitchSheet({
   const mediaGap = edsPx(spacing['spacing-3']);
   const loginOtherLabel = t('welcome.loginOtherAccount');
 
-  if (!visible) {
-    return null;
-  }
-
   return (
     <EgSheets
-      visible
+      visible={visible}
       onDismiss={onDismiss}
       mode={mode}
       detents={['adaptive']}
@@ -294,22 +290,20 @@ export function AccountLoginScene() {
         </View>
       }
     />
-    {switchOpen ? (
-      <AccountSwitchSheet
-        visible
-        currentEmail={accountEmail}
-        onDismiss={() => setSwitchOpen(false)}
-        onSelected={() => {
-          openVerifyAfterSwitch.current = true;
-          setSwitchOpen(false);
-        }}
-        onLoginOther={() => {
-          openVerifyAfterSwitch.current = false;
-          setSwitchOpen(false);
-          navigation.navigate('LoginEmail');
-        }}
-      />
-    ) : null}
+    <AccountSwitchSheet
+      visible={switchOpen}
+      currentEmail={accountEmail}
+      onDismiss={() => setSwitchOpen(false)}
+      onSelected={() => {
+        openVerifyAfterSwitch.current = true;
+        setSwitchOpen(false);
+      }}
+      onLoginOther={() => {
+        openVerifyAfterSwitch.current = false;
+        setSwitchOpen(false);
+        navigation.navigate('LoginEmail');
+      }}
+    />
     </>
   );
 }

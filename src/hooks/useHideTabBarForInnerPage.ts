@@ -3,12 +3,6 @@ import { useFocusEffect, useNavigation, type NavigationState } from '@react-navi
 
 import { applyHomeTabBarStyleForTabState, CREGIS_RN_TAB_BAR_STYLE } from '@/navigation/homeTabScreenOptions';
 import { shouldUseNativeRootTabBar } from '@/navigation/nativeEdsRuntime';
-import {
-  getActiveTabName,
-  getFocusedRouteForTab,
-  shouldHideTabBar,
-} from '@/navigation/tabBarVisibility';
-import type { RootTabParamList } from '@/navigation/types';
 import { useTabBarPersistent } from '@/hooks/useTabBarPersistent';
 
 type NavWithParent = {
@@ -17,9 +11,13 @@ type NavWithParent = {
   setOptions: (options: { tabBarStyle?: object }) => void;
 };
 
+function isTabNavigatorState(type: string | undefined): boolean {
+  return type === 'tab' || type === 'native-tabs';
+}
+
 function findTabNavigator(navigation: NavWithParent): NavWithParent | undefined {
   let tab: NavWithParent | undefined = navigation.getParent();
-  while (tab && tab.getState()?.type !== 'tab') {
+  while (tab && !isTabNavigatorState(tab.getState()?.type)) {
     tab = tab.getParent();
   }
   return tab;
@@ -38,13 +36,6 @@ export function useHideTabBarForInnerPage(enabled: boolean) {
       if (!enabled || tabBarPersistent) return;
       const tab = findTabNavigator(navigation as NavWithParent);
       if (!tab) return;
-
-      const tabState = tab.getState() as NavigationState | undefined;
-      const activeTab = getActiveTabName(tabState) ?? ('Home' as keyof RootTabParamList);
-      const focused = getFocusedRouteForTab(tabState, activeTab);
-      if (shouldHideTabBar(activeTab, focused, tabBarPersistent)) {
-        return;
-      }
 
       tab.setOptions({ tabBarStyle: { display: 'none' } });
 
