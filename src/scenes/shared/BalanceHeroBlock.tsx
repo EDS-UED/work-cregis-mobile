@@ -113,21 +113,6 @@ export function BalanceHeroBlock({
         style={{ flex: 1, flexShrink: 1, minWidth: 0, alignSelf: 'stretch' }}
       >
         <View style={{ gap: labelToAmountGap }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: labelIconGap,
-            }}
-          >
-            <SceneText
-              variant={labelVariant}
-              style={{ color: String(colors[labelColorToken]) }}
-            >
-              {balanceLabel}
-            </SceneText>
-            <BalanceVisibilityIcon balanceVisible={balanceVisible} mode={mode} />
-          </View>
           {balanceVisible ? (
             animateAmountIntro ? (
               <EgOdometer
@@ -149,6 +134,21 @@ export function BalanceHeroBlock({
           ) : (
             <SceneText variant={amountVariant}>{balanceText}</SceneText>
           )}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: labelIconGap,
+            }}
+          >
+            <SceneText
+              variant={labelVariant}
+              style={{ color: String(colors[labelColorToken]) }}
+            >
+              {balanceLabel}
+            </SceneText>
+            <BalanceVisibilityIcon balanceVisible={balanceVisible} mode={mode} />
+          </View>
         </View>
       </Pressable>
       {showAssetChart ? (

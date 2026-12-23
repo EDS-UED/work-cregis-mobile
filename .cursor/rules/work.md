@@ -40,6 +40,7 @@ EDS preview → playground（模拟器/真机）；禁止 Web preview
 | 只提 token / Eg 组件行为 | **禁止改** `../eds-mobile/**`；**每次动手前**须用户当次明确授权（§3.1）。未授权 → §3.1.1 反馈或业务 workaround，勿手搓 Eg* |
 | **明确要求改 EDS / eds-mobile** | 仅以**当条消息写明的范围**为授权；**禁止**擅自扩大（Showcase / build / 连带组件）除非用户同意 |
 | **「同步」** | **唯一**授权 §3.1.2：拉最新 `@eds-evergreen/mobile` dist（**非** §3.3「推」）。**禁止** DS 有改动就 build / 改业务 import / 清 Metro — 未说「同步」则业务按**当前 dist** 继续，不受影响 |
+| **「测试」/「深度测试」/「深度处理」** | **必须** Agent 本机跑通用户故事（**§12.7.1 本地 Device Hub + AXe**）· 汇报须写**测过什么、过没过** · **禁止**只改代码让用户「Reload 试一下」 |
 
 **收尾**：两三句——做了什么、还需什么、验证过没过。**禁止**复述全过程。
 
@@ -263,6 +264,27 @@ Effect 栈 **`EgGlass` + `glass-*-box`**（expo-blur · 非系统 Liquid Glass�
 
 **【禁止】** Agent 在未获用户对缺失项决策前：写大量 Scene 代码、navigation 接线、或「临时 token」垫样式。
 
+### 2.5.0 验证单元（EgVerify · **强制全屏浮层**）
+
+凡业务触发**安全验证**（交易密码、邮箱码、Google 验证器、Passkey、2FA 等）均视为**独立验证单元**，与具体业务解耦呈现：
+
+| 必须 | 说明 |
+|------|------|
+| 宿主 | `EgVerifyPage` + `EgVerify` · `layout="page"` · `type` 对齐 DS preset |
+| 呈现 | App 根 **`CregisVerifyGate`**（`EgEdsAnimaOverlayModal` · 层级高于 Tab / `EgSheets`）· 业务 **`presentCregisVerify`** 拉起 · **禁止**为打断式验证再 `Stack.push` 验证路由 |
+| 顶栏 | **仅** `EgVerifyPage` → `egVerifyPageNavBar`（`eds-close`）· **禁止**栈再挂关闭 / 业务自叠 `EgNavBar` |
+| 收尾 | 环 `success` + **`EgDoneTick` 播完**（`useEgVerifySuccessDismiss`）后关浮层 → `onSuccess`（**关 EgSheets**、列表刷新、**`EgToast` overlay**） |
+| Sheet | 点通过/驳回 **不关 Sheet** · 验证浮层盖在最上 · 取消验证 Sheet 仍保留 |
+| 禁止 | `EgSheets` 内嵌验证 / Dialog 自绘 MFA / `layout="embedded"` 冒充全屏验证 |
+
+业务 **只**调 `presentCregisVerify({ type, onSuccess, onCancel? })`；**不**包第二层 Verify 壳。
+
+**`EgVerify` `state`**：`idle` → 点确定 → `verifying` → dwell（`VERIFY_RING_VERIFYING_DWELL_MS`）→ `success` / `error`（`useEgVerifyConfirmFlow` · Showcase `verify-demo`）。
+
+**设置流全屏页**（如 `GoogleAuthenticatorPassword`）仍走 Stack + `useEgVerifyStackScreenOptions`；成功同样 dwell 后 `goBack`。
+
+**已对齐**：首页待办审批（`presentCregisVerify`）· `GoogleAuthenticatorPassword`。**待迁**：地址簿批量 MFA · 登录 `GoogleAuthCodeDialog` / `SignInCodeScene` 等。
+
 ### 2.5.1 个人中心 / 设置页（参考稿 · **待 EDS · 未实现**）
 
 **入口（产品意向）**：Home 右栏用户头像 → **`HomeStack` push** 个人中心（**左返回** + 居中标题；非 modal · 非第五 Tab）。
@@ -337,6 +359,7 @@ Effect 栈 **`EgGlass` + `glass-*-box`**（expo-blur · 非系统 Liquid Glass�
 | **`EgDataList` / `EgDataListRow`** | 可点数据列表 · `@/eds/data-list`；Scene 行布局 `getDataListRowLayout(spacing)`（`dataListLayout.ts` 委托 DS metrics） |
 | **`EgDataListRowPressable`** | Scroll 内可点行点按缩放 · **轻扫 / 快速滑动不触发**（`unstable_pressDelay` 130ms，与 `EgDataList` 一致）· `@/eds/data-list` |
 | **`EgOdometer`** | 场景数字滚动 · `@/eds/animations`；业务传 **`textStyle`**（如 `useEdsTypography().display` + 色 token），动画层不自建 typography / color |
+| **`EgVerify` / `EgVerifyPage`** | 验证单元 · `@/eds/verify` · 打断式 **`presentCregisVerify` + `CregisVerifyGate`**（§2.5.0）· 设置流 Stack · `useEgVerifyStackScreenOptions` |
 | **`EgItem` / `EgItemGroup`** | 设置列表行 · `@/eds/item`（如个人中心） |
 | **`EgTab` / `EgTabBlock`** | 下划线分段 · `@/eds/tab`；胶囊 + 正文 layout-content · `@/eds/tab-block`（首页/通知 `HomeTodoFilterBar` 薄封装）· `useEgHorizontalSegmentSwipe` |
 | **`EgSplitPage`** | 列表 + 详情分栏 · 业务统一走 `CregisSplitPage` + `useCregisSplitPage`（`scenes/shared/CregisSplitPage.tsx`）· `requireLandscape={false}`（App 锁竖屏：13" iPad / Duo 内屏并排，iPhone 恒单列）。**单列不挂载 `EgSplitPage`**（仅布局探测 + 原列表页），避免 DS 在 w>h 容器上的侧 control rail / 全屏背景与根 Tab 抢位；**≥840 并排**时才包 `EgSplitPage`。**背景按 DS 默认**（主背景 `box-page` 贯穿 · 辅视图 `box-page-card` · 主视图透明 · 无分割线）：栏内 `SceneScaffold` 自动透明，自绘列表页须在并排时去掉页底色。**单页不贯穿侧边菜单**（对齐 `EgPage`）：`SceneScaffold` 滚动区左右 `margin` = 安全区，栏内由壳层让位。**Tab 常驻**：`useTabBarPersistent()`（窗口短边 ≥ 600 · 折叠屏内屏 / 平板）时内页不隐藏 Tab（扫码除外）；手机仍仅 Tab 根页显示。单页让位统一用 `useEdsPageSideInsets()`（Duo 内屏横向实测安全区 `right: 84` = 系统状态 + 侧置 Tab 栏）。**并排顶栏**：栏内 `SceneScaffold` 不画顶栏、隐藏 Stack 系统栏（整屏横跨两栏），把「标题 / 返回 / `navRight`」上报 `CregisSplitPage` → `EgSplitPage` 的 `auxiliaryNavBar` / `primaryNavBar` 固定在栏顶；正文为本栏独立 `ScrollView`（挂 `pane.scroll` · 顶距 `pane.contentInsets.top`）。顶栏右区一律声明 `navRight`（`CregisNavAction`，与 Stack 右区 / overlay 槽同源工厂，如 `messagesNavClearAction`），横向出现侧边工具栏时，两栏顶栏的左右图标操作（含返回）一律由 DS 移入工具栏（辅视图在前），顶栏只留标题与文字操作；工具栏位置、与状态区间距、中线对齐，以及顶栏 scroll edge（iOS 26+ 系统栏承载 · 静止隐藏 · 滚动 soft；其余平台 RN）均由 `EgSplitPage` 控制，业务侧不得自绘或改写。栏内滚动区须整体展开 `pane.scroll`（含 `contentInsetAdjustmentBehavior`）。内页常驻 Tab 在屏底时，`fixedBottomChrome` 由 `SceneScaffold` 自动抬到 Tab 之上。**iOS 系统 Tab 横屏冷启动不出现**（UIKit 侧置未布局，旋转后才出）→ `RootTabNavigatorNativeTabs` 横屏挂载首帧先隐藏再显示以触发重排，勿删。单列保留原 Stack push，并排时点左栏原地刷新右栏；右栏内 `SceneScaffold` 自动不接管 Stack 标题 / TabBar / 返回，「完成后返回」用 `useSceneBack`。详情页须拆 `XxxPage(params)` + `XxxScene({ route })`。已接：个人中心 · 团队中心 · 消息 · 通知（交易记录）· 协作；**实名认证**（`beforeRemove` 拦截）恒全屏 push |
@@ -793,15 +816,34 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 
 ### 12.7 验证方法（「在模拟器里验证」）
 
+用户说 **「测试」/「深度测试」/「深度处理」** 时，按 **§12.7.1** 自测；收尾须交代验证结果，不单列「请你试一下」。
+
 | 场景 | 做法 |
 |------|------|
-| iOS 模拟器点击 / 滑动 | Xcode 27 无 Simulator.app 窗口、Cursor 无辅助功能权限 → 用 [AXe](https://github.com/cameroncooke/AXe) 注入触摸：`axe tap -x <pt> -y <pt> --udid <UDID>` · `axe swipe …`；截图 `xcrun simctl io booted screenshot` 后缩到逻辑点宽度（iPhone 17 = 402×874pt）坐标即可直接对照 |
-| 打开 App | `xcrun simctl openurl booted exp://127.0.0.1:8081` |
+| **默认验机（Xcode 27+）** | **§12.7.1** 本地 **Device Hub** + **AXe**（非浏览器 Device Hub 插件） |
+| iOS 模拟器点击 / 滑动 | [AXe](https://github.com/cameroncooke/AXe)：`axe describe-ui --udid <UDID>` · 优先 `axe tap --id …` / `--label …` · 兜底 `axe tap -x <pt> -y <pt>` · `axe swipe …`；可放本仓 `.tools/axe`（release 的 `AXe-macOS-*-universal.tar.gz`） |
+| 打开 App | Metro 在 **8081** → `xcrun simctl openurl <UDID> exp://127.0.0.1:8081` |
 | 真机问题（Android 无本地环境） | 让用户录屏 → 用 AVFoundation 抽帧拼图逐帧量位移；DS 内临时 `__DEV__` 日志经 Metro 终端回传真机坐标，**定位后必须删除** |
 | DS `build:mobile` 期间红屏「None of these files exist …」 | assemble 清空重建 dist 的瞬时状态（EDS 已改逐文件原子替换，**禁止**整目录 rename — Metro 会卡在旧代码）；构建完 `simctl terminate` + 重开 App。shim **禁止** `../../node_modules/@eds-evergreen/mobile/dist/...` — 用 **`@eds/internal/dist/...`**（Metro 直解析 `eds-mobile/packages/mobile/dist`） |
 | 打开 / 切换时「跳一下」类问题 | `simctl io <UDID> recordVideo` 录屏 → AVFoundation（`AVAssetImageGenerator`）按 17ms 抽帧 → 逐帧量**相对位移**（如内容块顶 − 卡片顶）。只看「卡片在动」分不出是动画还是内容自己在动 |
 
 **【必须】** 修一处回归一处：点击、拖拽换档、滚动、原生顶栏效果在同一次验证里一起过，避免「修好 A 坏了 B」。
+
+#### 12.7.1 本地 Device Hub（Agent 深度测试默认路径）
+
+| 步骤 | 命令 / 动作 |
+|------|-------------|
+| 开窗 | `open -a "/Applications/Xcode.app/Contents/Applications/DeviceHub.app"` · **禁止** `open -a Simulator`（Xcode 27+ 无独立 Simulator.app） |
+| 聚焦设备 | `xcrun simctl list devices booted` 取 UDID → `open "devices://device/open?id=<UDID>"`（本机常用 **iPhone Duo**） |
+| 连 Bundle | `xcrun simctl launch <UDID> host.exp.Exponent`（已装时）· `openurl` 见上表 |
+| 截图 | `xcrun simctl io booted screenshot --display=<n> out.png` — **iPhone Duo** 须指定屏：`--display=3` 外屏（常见有画面）· `--display=1` 内屏 |
+| 种数据 | `__DEV__` 壳层灯泡 → **QA** → 场景（如「待审批·有权限(2)」）· 勿让用户手动准备列表 |
+| 点 UI | AXe `describe-ui` 查 `AXUniqueId` / `testID`（如 `home-todo-sheet-approve`）· 登录流：GA 弹层 `axe type` + `account-login-ga-confirm` |
+| 深度测试 | 走**完整用户故事**（例：Sheet 开 → 通过/驳回能点 → `EgVerifyPage` 全 UI → 关闭验证 Sheet 仍在 → 成功路径 Toast）· 与 §12.7 末条【必须】同次验手势/滚动 |
+
+**【禁止】** 未经用户点名就装 `expo-device-hub`、开浏览器 `/_expo/plugins/expo-device-hub` 或单独起 `serve-sim` 代替上表（AXe 不可用时再与用户对齐备选）。
+
+**可选**：Cursor **Computer Use** 点 Device Hub 窗口 — 仅当本机已授予**屏幕录制**；否则一律 AXe + `simctl`。
 
 ### 12.8 iOS 26+ · `EgSheets` 打开时内容上下跳动（2026-11-13）
 

@@ -4,7 +4,7 @@ import { CregisTabBar } from '@/navigation/CregisTabBar';
 import { homeTabScreenOptions } from '@/navigation/homeTabScreenOptions';
 import { useTabBarPersistent } from '@/hooks/useTabBarPersistent';
 import { shouldUseNativeRootTabBar } from '@/navigation/nativeEdsRuntime';
-import { HomeStackNavigator } from '@/navigation/stacks/HomeStackNavigator';
+import { HomeTabHomeStackNavigator } from '@/navigation/HomeTabHomeStackNavigator';
 import type { RootTabParamList } from '@/navigation/types';
 import { useThemeColors } from '@/hooks/useEffectiveTheme';
 import { tabStackWhenFocused } from '@/navigation/tabStackWhenFocused';
@@ -23,8 +23,8 @@ const CollaborationStack = tabStackWhenFocused(
 );
 const TransactionRecordsStack = tabStackWhenFocused(
   () =>
-    require('@/navigation/stacks/TransactionRecordsStackNavigator')
-      .TransactionRecordsStackNavigator as ComponentType<object>,
+    require('@/navigation/TransactionRecordsHomeStackNavigator')
+      .TransactionRecordsHomeStackNavigator as ComponentType<object>,
 );
 
 function RootTabNavigatorRn() {
@@ -48,7 +48,7 @@ function RootTabNavigatorRn() {
     >
       <Tab.Screen
         name="Home"
-        component={HomeStackNavigator}
+        component={HomeTabHomeStackNavigator}
         options={homeOptions}
       />
       <Tab.Screen name="Wallet" component={WalletStack} options={{ lazy: true }} />

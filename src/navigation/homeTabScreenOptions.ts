@@ -14,6 +14,7 @@ export const TAB_BAR_HIDDEN_HOME_STACK_ROUTES = new Set<keyof HomeStackParamList
   'AccountEmail',
   'ResetAccountEmail',
   'GoogleAuthenticator',
+  'GoogleAuthenticatorPassword',
   'SetTransactionPassword',
   'LoginDevices',
   'MpcNetworkSettings',

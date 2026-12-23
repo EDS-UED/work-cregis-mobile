@@ -26,7 +26,7 @@ import { edsPx } from '@/utils/edsTheme';
 
 /**
  * 壳外工具 · 全平台 `EgMenu`（RN = `EgMenuAnchored` 玻璃面板 + 动效）。
- * `GestureDetector` 只包触发器灯泡，勿包 `EgMenu` 整棵（否则 Modal 手势异常）。
+ * 拖动挂在带 `launcherStyle` 的外层容器（`a892d2dd`）；仅包灯泡会被 `EgGlassCapsule` Responder 吃掉。
  */
 export function ShellDebugLauncher() {
   ensureShellDebugBootstrap();
@@ -161,42 +161,40 @@ export function ShellDebugLauncher() {
       };
 
       return (
-        <GestureDetector gesture={dragGesture}>
-          <Animated.View collapsable={false} style={styles.triggerDragHost}>
-            <EgGlassCapsule
-              kind="icon"
-              iconCount={1}
-              icon="eds-bulb-fill"
-              size="md"
-              mode={mode}
-              disabled={ctx.disabled}
-              onPress={nativeMenuHost ? undefined : openMenu}
-              testID="shell-debug-menu-trigger"
-              accessibilityLabel="Shell debug tools"
-            />
-          </Animated.View>
-        </GestureDetector>
+        <EgGlassCapsule
+          kind="icon"
+          iconCount={1}
+          icon="eds-bulb-fill"
+          size="md"
+          mode={mode}
+          disabled={ctx.disabled}
+          onPress={nativeMenuHost ? undefined : openMenu}
+          testID="shell-debug-menu-trigger"
+          accessibilityLabel="Shell debug tools"
+        />
       );
     },
-    [dragGesture, mode, nativeMenuHost],
+    [mode, nativeMenuHost],
   );
 
   return (
-    <Animated.View style={[styles.launcherHost, launcherStyle]} collapsable={false}>
-      <EgMenu
-        testID="shell-debug-menu"
-        accessibilityLabel="Shell debug tools"
-        mode={mode}
-        size="md"
-        items={menuItems}
-        selectedId={SHELL_DEBUG_MENU_SELECTION_ID}
-        defaultSelectedId={SHELL_DEBUG_MENU_SELECTION_ID}
-        placement="top"
-        align="end"
-        onSelect={onSelect}
-        trigger={menuTrigger}
-      />
-    </Animated.View>
+    <GestureDetector gesture={dragGesture}>
+      <Animated.View style={[styles.launcherHost, launcherStyle]} collapsable={false}>
+        <EgMenu
+          testID="shell-debug-menu"
+          accessibilityLabel="Shell debug tools"
+          mode={mode}
+          size="md"
+          items={menuItems}
+          selectedId={SHELL_DEBUG_MENU_SELECTION_ID}
+          defaultSelectedId={SHELL_DEBUG_MENU_SELECTION_ID}
+          placement="top"
+          align="end"
+          onSelect={onSelect}
+          trigger={menuTrigger}
+        />
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
@@ -204,8 +202,5 @@ const styles = StyleSheet.create({
   launcherHost: {
     alignSelf: 'flex-start',
     overflow: 'visible',
-  },
-  triggerDragHost: {
-    alignSelf: 'flex-start',
   },
 });

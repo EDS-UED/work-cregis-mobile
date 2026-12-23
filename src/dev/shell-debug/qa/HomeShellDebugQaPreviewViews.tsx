@@ -32,21 +32,33 @@ export function HomeQaBalanceSkeleton() {
   const gap = edsPx(spacing['spacing-2']);
   return (
     <View style={{ gap, alignSelf: 'stretch' }}>
-      <SkeletonBar width={120} height={17} borderRadiusKey="radius-xs" />
       <SkeletonBar width="72%" height={36} borderRadiusKey="radius-md" />
+      <SkeletonBar width={120} height={17} borderRadiusKey="radius-xs" />
     </View>
   );
 }
 
+const QA_HOME_QUICK_TILE_WIDTH_PX = 104;
+
 export function HomeQaQuickActionsSkeleton() {
   const { spacing } = useEdsTheme();
-  const cell = edsPx(spacing['avatar-lg']);
-  const gap = edsPx(spacing['spacing-3']);
+  const gap = edsPx(spacing['spacing-2-5']);
+  const tilePadding = edsPx(spacing['spacing-4']);
+  const innerGap = edsPx(spacing['spacing-3']);
   return (
     <View style={[styles.quickRow, { gap }]}>
       {Array.from({ length: 4 }, (_, index) => (
-        <View key={`qa-quick-skel-${index}`} style={{ alignItems: 'center', gap: edsPx(spacing['spacing-2']) }}>
-          <SkeletonBar width={cell} height={cell} borderRadiusKey="radius-full" />
+        <View
+          key={`qa-quick-skel-${index}`}
+          style={{
+            width: QA_HOME_QUICK_TILE_WIDTH_PX,
+            alignItems: 'center',
+            gap: innerGap,
+            padding: tilePadding,
+            borderRadius: edsPx(spacing['radius-md']),
+          }}
+        >
+          <SkeletonBar width={24} height={24} borderRadiusKey="radius-xs" />
           <SkeletonBar width={48} height={13} borderRadiusKey="radius-xs" />
         </View>
       ))}
