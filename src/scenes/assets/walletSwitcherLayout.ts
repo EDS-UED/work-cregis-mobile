@@ -41,11 +41,11 @@ export function walletSwitcherCardTitleTagGap(
   return edsPx(spacing['spacing-1']);
 }
 
-/** 切换卡 · 签名 `eds-wallet` 图形 · `symbol-xs`（16px）。 */
+/** 切换卡 · 签名 `eds-wallet` 图形 · `symbol-sm`（原 `symbol-xs` 档）。 */
 export function walletSwitcherCardSigIconDisplayPx(
   spacing: typeof mobileTheme.spacing,
 ): number {
-  return edsPx(spacing['symbol-xs']);
+  return edsPx(spacing['symbol-sm']);
 }
 
 /** 切换卡 · `eds-wallet` 矢量描边 · `stroke-lg`。 */

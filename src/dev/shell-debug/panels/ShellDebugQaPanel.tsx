@@ -10,8 +10,8 @@ import {
 } from '@/dev/shell-debug/shellDebugScenarioRegistry';
 import { useShellDebugToolStore } from '@/dev/shell-debug/useShellDebugToolStore';
 import { ShellDebugQaScenarioRow } from '@/dev/shell-debug/panels/ShellDebugQaScenarioRow';
-import { EgDataList } from '@/eds/data-list';
 import { EgSymbol } from '@/eds/home-ui';
+import { EgItemGroup } from '@/eds/item';
 import { EgSegmentedControl, type EgSegmentedControlSegment } from '@/eds/segmented-control';
 import { EgSheets } from '@/eds/sheets';
 import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
@@ -50,8 +50,6 @@ export function ShellDebugQaPanel() {
   const scenarios = scopeId === 'business' ? businessScenarios : commonScenarios;
 
   const segmentedHorizontalInset = edsPx(spacing['spacing-5']);
-  const listInset = edsPx(spacing['spacing-0']);
-  const rowGap = edsPx(spacing['spacing-1']);
   const scopeSelectedIndex = QA_SCOPE_INDEX[scopeId];
 
   const afterScenario = useCallback(() => {
@@ -116,7 +114,7 @@ export function ShellDebugQaPanel() {
             />
           </View>
         ) : (
-          <EgDataList sceneContentInset={listInset} rowGap={rowGap}>
+          <EgItemGroup mode={mode} style={styles.qaItemGroup} testID="shell-debug-qa-scenarios">
             {scenarios.map((scenario) => (
               <ShellDebugQaScenarioRow
                 key={scenario.id}
@@ -124,7 +122,7 @@ export function ShellDebugQaPanel() {
                 onPress={() => onRunScenario(scenario)}
               />
             ))}
-          </EgDataList>
+          </EgItemGroup>
         )}
       </View>
     </EgSheets>
@@ -135,6 +133,10 @@ const styles = StyleSheet.create({
   stack: {
     width: '100%',
     alignSelf: 'stretch',
+  },
+  qaItemGroup: {
+    marginHorizontal: 0,
+    marginVertical: 0,
   },
   emptyCenter: {
     flexGrow: 1,

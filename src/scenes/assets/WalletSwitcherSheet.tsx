@@ -13,6 +13,7 @@ import {
 import { sumWalletBalancesDisplay } from '@/scenes/assets/walletBalanceDisplay';
 import { BalanceHeroBlock } from '@/scenes/shared/BalanceHeroBlock';
 import { useAssetsStore } from '@/store';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { edsPx } from '@/utils/edsTheme';
 
 type WalletSwitcherSheetProps = {
@@ -105,6 +106,7 @@ export function WalletSwitcherSheet({ visible, onDismiss }: WalletSwitcherSheetP
       showTitle
       showRight
       dismissible
+      {...cregisEgSheetsScrollEdgeProps}
       showActions
       actions={sheetActions}
       actionsBlankCompensation={'spacing-14' as EgSheetsActionsBlankCompensation}

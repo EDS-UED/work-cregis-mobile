@@ -2,14 +2,16 @@ import { Text, View } from 'react-native';
 
 import { EgAvatar } from '@/eds/button-glass';
 import { EgSymbol } from '@/eds/home-ui';
+import { EgTag } from '@/eds/tag';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { EgDataListRow } from '@/eds/data-list';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
-import type { CollaborationItem, CollaborationSignKind } from '@/store/useCollaborationStore';
+import type { CollaborationItem } from '@/store/useCollaborationStore';
 import { useEdsTypography } from '@/hooks/useEdsTypography';
 import { edsPx } from '@/utils/edsTheme';
 import { formatMobileDateTime } from '@/utils/formatMobileDateTime';
+import { formatDisplayCryptoAmount } from '@/utils/formatTrimmedAmount';
 
 type CollaborationTodoRowProps = {
   item: CollaborationItem;
@@ -17,14 +19,6 @@ type CollaborationTodoRowProps = {
   actionLine: string;
   onPress?: () => void;
 };
-
-function signKindBorderColor(
-  kind: CollaborationSignKind,
-  colors: ReturnType<typeof useEdsTheme>['colors'],
-) {
-  if (kind === 'approval') return String(colors.brand);
-  return String(colors['text-base-primary']);
-}
 
 export function CollaborationTodoRow({
   item,
@@ -39,11 +33,12 @@ export function CollaborationTodoRow({
   const mediaGap = edsPx(spacing['spacing-3']);
   const avatarSize = edsPx(spacing['avatar-xl']);
   const badgeSize = edsPx(spacing['spacing-4']);
+  const amountLabel = formatDisplayCryptoAmount(item.amount);
 
   return (
     <EgDataListRow
       mode={mode}
-      accessibilityLabel={`${item.amount} ${item.currency}`}
+      accessibilityLabel={`${amountLabel} ${item.currency}`}
       onPress={onPress}
       layout={layout}
       gap={mediaGap}
@@ -84,7 +79,7 @@ export function CollaborationTodoRow({
             gap: edsPx(spacing['spacing-2']),
           }}
         >
-          <SceneText variant="bodySemibold">{item.amount}</SceneText>
+          <SceneText variant="bodySemibold">{amountLabel}</SceneText>
           <SceneText variant="bodySemibold">{item.currency}</SceneText>
         </View>
         <Text style={[text.bodySmallSecondary, { color: secondaryColor }]} numberOfLines={2}>
@@ -97,17 +92,15 @@ export function CollaborationTodoRow({
           {formatMobileDateTime(item.timestamp)}
         </SceneText>
       </View>
-      <View
-        style={{
-          paddingHorizontal: edsPx(spacing['spacing-3']),
-          paddingVertical: edsPx(spacing['spacing-1']),
-          borderRadius: edsPx(spacing['radius-full']),
-          borderWidth: 1,
-          borderColor: signKindBorderColor(item.signKind, colors),
-        }}
-      >
-        <SceneText variant="footnotePrimary">{signKindLabel}</SceneText>
-      </View>
+      <EgTag
+        family="system"
+        variant="stroke-subtle"
+        size="sm"
+        rowAlign
+        mode={mode}
+        label={signKindLabel}
+        accessibilityLabel={signKindLabel}
+      />
     </EgDataListRow>
   );
 }

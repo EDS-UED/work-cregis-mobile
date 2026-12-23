@@ -10,6 +10,7 @@ export {
   egTabBarScrollContentReserveWithSafeArea,
   shouldUseEgNavBarNativeStack,
   useEgNavBarScroll,
+  getEgNavBarChromeFade,
 } from '@/shims/eds-mobile-nav-bar';
 
 export type { EgNavBarScrollOffset } from '@/shims/eds-mobile-nav-bar-types';

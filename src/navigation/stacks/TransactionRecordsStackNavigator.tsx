@@ -9,11 +9,8 @@ import { useNotificationDiffAnnouncementScreenOptions } from '@/scenes/notificat
 import { CompareHomeLayout39Screen } from '@/scenes/compare/home-layout-39b93a5/CompareHomeLayout39Screen';
 import { useCompareHomeLayout39ScreenOptions } from '@/scenes/compare/home-layout-39b93a5/useCompareHomeLayout39ScreenOptions';
 import { TransactionRecordsScene } from '@/scenes/transaction-records/TransactionRecordsScene';
-import {
-  edsPageRootScreenOptions,
-  edsPageStackNavigatorExtraProps,
-} from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
-import { cregisTabContentWaveScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
+import { edsPageStackNavigatorExtraProps } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
+import { cregisTabRootScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
 import type { TransactionRecordsStackParamList } from '@/navigation/types';
 
@@ -45,7 +42,7 @@ export function TransactionRecordsStackNavigator() {
       <Stack.Screen
         name="TransactionRecordsMain"
         component={TransactionRecordsScene}
-        options={{ ...edsPageRootScreenOptions, ...cregisTabContentWaveScreenOptions }}
+        options={cregisTabRootScreenOptions}
       />
       <Stack.Screen
         name="CompareHomeLayout39"

@@ -41,3 +41,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# local CLI (e.g. AXe); see work.md §12.7.1
+.tools/

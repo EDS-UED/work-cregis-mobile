@@ -128,13 +128,13 @@ export const AML_QUERY_DETAILS: Record<string, AmlQueryDetail> = {
         id: 'q',
         kind: 'query',
         name: '自动规则 No.1 Risk Control',
-        time: '2026-08-03 16:48:08',
+        time: '2026/08/03 16:48:08',
       },
       {
         id: 'r',
         kind: 'review',
         name: 'Reviewer',
-        time: '2026-08-03 16:58:12',
+        time: '2026/08/03 16:58:12',
         result: 'safe',
       },
     ],
@@ -160,8 +160,8 @@ export const AML_QUERY_DETAILS: Record<string, AmlQueryDetail> = {
     network: 'TRON',
     address: 'TYh8cnWN5v1Wv9RgJdjbUG1KC447iG4Ab3',
     workflow: [
-      { id: 'q', kind: 'query', name: 'Wei', time: '2026-12-01 15:20:00' },
-      { id: 'r', kind: 'review', name: 'Reviewer', time: '2026-12-01 15:42:18', result: 'high' },
+      { id: 'q', kind: 'query', name: 'Wei', time: '2026/12/01 15:20:00' },
+      { id: 'r', kind: 'review', name: 'Reviewer', time: '2026/12/01 15:42:18', result: 'high' },
     ],
   },
   'aml-detail-exception': {
@@ -183,7 +183,7 @@ export const AML_QUERY_DETAILS: Record<string, AmlQueryDetail> = {
         id: 'q',
         kind: 'query',
         name: '自动规则 No.1 Risk Control',
-        time: '2026-12-01 14:05:12',
+        time: '2026/12/01 14:05:12',
       },
     ],
   },
@@ -281,7 +281,7 @@ export function buildAmlQueryDetail(record: AmlQueryRecord): AmlQueryDetail {
       counterparties: [],
       network: record.network,
       address: record.target,
-      ticket: `COL-${record.time.slice(0, 10).replace(/-/g, '')}-014`,
+      ticket: `COL-${record.time.slice(0, 10).replace(/[/-]/g, '')}-014`,
       workflow,
     };
   }
@@ -315,7 +315,7 @@ export function buildAmlQueryDetail(record: AmlQueryRecord): AmlQueryDetail {
     currency: auto && !address ? record.currency : undefined,
     network: address ? record.network : undefined,
     address: address ? record.target : undefined,
-    ticket: auto && address ? `COL-${record.time.slice(0, 10).replace(/-/g, '')}-008` : undefined,
+    ticket: auto && address ? `COL-${record.time.slice(0, 10).replace(/[/-]/g, '')}-008` : undefined,
     workflow,
   };
 }

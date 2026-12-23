@@ -9,7 +9,8 @@ import {
   EG_SIDE_TOOLBAR_CENTER_FROM_EDGE,
 } from '@/scenes/home/homeSideToolbarMetrics';
 import {
-  HomeNavScanNoticeGlassButton,
+  HomeNavNoticeGlassNav,
+  HomeNavScanGlassNav,
   HomeNavUserGlassNav,
 } from '@/scenes/home/HomeNavBarParts';
 import { edsPx } from '@/utils/edsTheme';
@@ -44,7 +45,8 @@ export function HomeSideToolbar() {
           },
         ]}
       >
-        <HomeNavScanNoticeGlassButton />
+        <HomeNavScanGlassNav />
+        <HomeNavNoticeGlassNav />
         <HomeNavUserGlassNav />
       </View>
     </View>

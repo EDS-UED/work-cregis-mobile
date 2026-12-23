@@ -2,9 +2,9 @@ import { createCregisPageStackNavigator } from '@/navigation/createCregisPageSta
 
 import { WalletMainScreen } from '@/scenes/assets/WalletMainScreen';
 import {
-  edsPageRootScreenOptions,
   edsPageStackNavigatorExtraProps,
 } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
+import { cregisTabRootScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
 import type { AssetsStackParamList } from '@/navigation/types';
 
@@ -21,7 +21,7 @@ export function AssetsStackNavigator() {
       <Stack.Screen
         name="AssetsMain"
         component={WalletMainScreen}
-        options={{ ...edsPageRootScreenOptions }}
+        options={cregisTabRootScreenOptions}
       />
     </Stack.Navigator>
   );

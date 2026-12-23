@@ -292,7 +292,7 @@ export function ProfileEditScene() {
             <EgSymbol
               name="eds-camera-1"
               mode={mode}
-              size="xs"
+              size="sm"
               strokeColorToken="text-base-primary"
               accessibilityLabel=""
             />

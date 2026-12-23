@@ -16,6 +16,7 @@ import {
 import { TeamSwitcherDraggableList } from '@/scenes/team/TeamSwitcherDraggableList';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { useHomeStore } from '@/store';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { edsPx, edsSceneContentInset } from '@/utils/edsTheme';
 
 type TeamSwitcherSheetProps = {
@@ -149,6 +150,7 @@ export function TeamSwitcherSheet({ visible, onDismiss }: TeamSwitcherSheetProps
       showTitle
       showRight
       dismissible
+      {...cregisEgSheetsScrollEdgeProps}
       showActions
       actions={sheetActions}
       actionsBlankCompensation={'spacing-14' as EgSheetsActionsBlankCompensation}

@@ -40,11 +40,12 @@ EDS preview → playground（模拟器/真机）；禁止 Web preview
 | 只提 token / Eg 组件行为 | **禁止改** `../eds-mobile/**`；**每次动手前**须用户当次明确授权（§3.1）。未授权 → §3.1.1 反馈或业务 workaround，勿手搓 Eg* |
 | **明确要求改 EDS / eds-mobile** | 仅以**当条消息写明的范围**为授权；**禁止**擅自扩大（Showcase / build / 连带组件）除非用户同意 |
 | **「同步」** | **唯一**授权 §3.1.2：拉最新 `@eds-evergreen/mobile` dist（**非** §3.3「推」）。**禁止** DS 有改动就 build / 改业务 import / 清 Metro — 未说「同步」则业务按**当前 dist** 继续，不受影响 |
-| **「测试」/「深度测试」/「深度处理」** | **必须** Agent 本机跑通用户故事（**§12.7.1 本地 Device Hub + AXe**）· 汇报须写**测过什么、过没过** · **禁止**只改代码让用户「Reload 试一下」 |
+| **「同步 jojo」/ 从 jojo 拣文件** | **§3.3.2**：**禁** `git merge origin/jojo`；仅用户**当条**点名的路径；冲突**以 `yang` 为准**；**禁**改指令外页面/交互/验证壳 |
+| **「测试」/「本地测试」/「深度测试」/「深度处理」** | **必须** Agent 本机跑通用户故事（**§12.7.1 本地 Device Hub + AXe**）· 汇报须写**测过什么、过没过** · **禁止**只改代码让用户「Reload 试一下」 |
 
 **收尾**：两三句——做了什么、还需什么、验证过没过。**禁止**复述全过程。
 
-**心里有数**：eds-mobile 改动 ≠ 本仓自动跟；**同步** = dist（§3.1.2）；**提交/拉取/推** = Git（§3.3.1）。**拉取 ≠ 同步**。
+**心里有数**：eds-mobile 改动 ≠ 本仓自动跟；**「同步」** = dist（§3.1.2）；**「同步 jojo」** = §3.3.2 拣路径（≠ merge · ≠ EDS 同步）；**提交/拉取/推** = Git（§3.3.1）。**拉取 ≠ 同步**。
 
 ---
 
@@ -61,6 +62,7 @@ EDS preview → playground（模拟器/真机）；禁止 Web preview
 | **EDS 联调清单（Agent 只写 work，不改 eds-mobile）** | **§3.1.1** |
 | **拉最新 dist（关键词「同步」）** | **§3.1.2** |
 | 分支 · Git 关键词（提交/拉取/推）· EAS | §3.3 · §3.3.1 |
+| **从 jojo 拣内容到 yang（维护者）** | **§3.3.2** |
 | EDS linked Metro 联调（可选 · 非默认集成） | §3.2 |
 | i18n | §4 |
 | 原生 vs RN、Eg* 边界 | §2.3 |
@@ -181,7 +183,7 @@ withSpring(0, { damping: 18 })  // 硬编码 spring
 
 **【必须】** 顶栏用 `EgNavBar` / `egNavBarNativeStackOptions`（`SceneScaffold`），`background: 'auto'` + `useEgNavBarScroll`；Tab 根页 `showNavBack` 默认 false。
 
-**【必须】** **Stack 内页无根 TabBar**（个人中心 · 团队中心及其子页 · 通知 · 扫码等）：`SceneScaffold` **`showNavBack: true`**（`useHideTabBarForInnerPage` · **不**加 `egTabBarScrollContentReserve` 底距）；**每增 Home `Stack.Screen` 内页**须同步 `navigation/homeTabScreenOptions.ts` → **`TAB_BAR_HIDDEN_HOME_STACK_ROUTES`**（与 `getFocusedRouteNameFromRoute` 栈顶一致）。**【禁止】** 内页为 Tab 留滚动底距或再叠自定义 Tab 条。
+**【必须】** **TabBar 显隐（§2.3.2）**：手机竖屏 **仅四 Tab 根屏**（`HomeMain` / `AssetsMain` / `CollaborationList` / 交易 Tab 的 `HomeMain`）展示根 TabBar；**其它 Stack 内页一律隐藏**（`navigation/tabBarVisibility.ts` 白名单 · 各 Tab `*TabScreenOptions`）。折叠屏 / 平板 **`useTabBarPersistent()`** 时 **全页保留 TabBar**（`Scan` 等全屏例外除外）。内页 `SceneScaffold` **`showNavBack: true`** + `useHideTabBarForInnerPage` · **不**为隐藏 Tab 的页加 `egTabBarScrollContentReserve` 底距。**【禁止】** 内页自叠第二条 Tab 条。**新增 Home 栈路由**时更新 `TAB_BAR_HIDDEN_HOME_STACK_ROUTES` 文档集（登记用；逻辑以 `TAB_BAR_ROOT_ROUTE_BY_TAB` 白名单为准）。
 
 **【必须】** **`EgSheets` 内容插槽**：DS 已内置左右 **`spacing-5`**（`SHEETS_CONTENT_PADDING`）；子节点 **勿**再包 `edsSceneContentInset` / 全站页边距。列表用 `EgDataList` `sceneContentInset` 只对齐 **DL 屏缘**，不是 Sheet 外再套一层。
 
@@ -207,6 +209,16 @@ withSpring(0, { damping: 18 })  // 硬编码 spring
 | **HomeScene** | `shouldUseEgNavBarNativeStack()` | 系统 Nav：**勿** `EdsGlassScreenShell` · `contentInsetAdjustmentBehavior="automatic"` + `useEgNavBarScroll`。否则 shell + `homeScrollTopReserve` |
 
 **【禁止】** iOS 26+ overlay `HomeTopBar`；**禁止** `iconCount={2}` 合并右胶囊；**禁止** `forceRnImplementation`；**禁止** 业务改 EDS 分流。
+
+### 2.3.2 根 TabBar 显隐（强制）
+
+| 场景 | TabBar |
+|------|--------|
+| **手机竖屏**（`useTabBarPersistent()` = false） | **仅**四 Tab 根屏：`HomeMain` · `AssetsMain` · `CollaborationList` · 交易 Tab `HomeMain` |
+| **折叠屏 / 平板**（窗口短边 ≥ 600 · `tabBarPersistent` = true） | **所有页面**保留 TabBar |
+| **例外** | `Scan` 等全屏路由 · 折叠屏亦隐藏（`TAB_BAR_ALWAYS_HIDDEN_ROUTES`） |
+
+实现：`navigation/tabBarVisibility.ts` + 各 Tab `*TabScreenOptions`（含 **Collaboration** / **TransactionRecords**）· `useHideTabBarForInnerPage` 与同源。**【禁止】** 仅靠黑名单漏登记导致内页仍露 Tab。
 
 ### 2.4 EgButtonGlass 内边距（iOS 26+ 必知）
 
@@ -460,6 +472,38 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 仅备份 **`origin/yang`**：仍须 **全量 commit + 工作区干净**，再 `push origin yang`；交付块同上（**不触发 EAS** — `publish-preview-update` 仅 `main` push；须写明「仅 yang 备份 · 未发 preview」）。
 
 用户要备份远程 `yang`：`push origin yang` 须 **先** 全量提交且工作区干净，**禁**部分提交后 push。
+
+#### 3.3.2 从 `jojo` 拣内容到 `yang`（**精准同步 · 以 yang 为基准**）
+
+维护者把 jojo 的开发成果收到 **`yang`** 时，Agent **【必须】** 遵守（与用户说 **「同步 jojo」/「从 jojo 同步 xxx」** 同义，**≠** §3.1.2 EDS dist **「同步」**）：
+
+| 规则 | 说明 |
+|------|------|
+| **基准分支** | 始终在 **`yang`** 上操作；**`origin/yang` 的页面、交互、导航、验证（`presentCregisVerify` / `EgVerifyPage`）为权威** |
+| **禁止整仓 merge** | **禁** `git merge origin/jojo` / **禁** `merge jojo` 铺平到 yang（曾误合入须 `reset --hard origin/yang` 撤回，再按本表重拣） |
+| **仅指令内路径** | 用户**当条**列出的文件/目录（或 PR 描述中的清单）才可从 jojo 拾取；**未点名的一律不动** |
+| **推荐拾取方式** | `git fetch origin` → `git checkout origin/jojo -- <path>…` 或 `git show origin/jojo:<path>` 对照；**禁止**顺手改其它 Scene / `SceneScaffold` 全量替换 / Home 顶栏 / Tab / 登录验证壳 |
+| **冲突处理** | `checkout` / `cherry-pick` / 手工合并时 **【必须】保留 `yang` 侧**：布局、导航选项、`useCregisNavBarScroll`、栈 `screenOptions`、Tab 隐藏表、Verify 全屏浮层等。**仅**在指令范围内的 jojo 新业务逻辑（如新 Scene 内文）可采纳 |
+| **共享壳最小扩展** | jojo 新页若依赖壳层能力（例：`SceneScaffold.pinnedHeader`），**只加 yang 上缺失且 jojo 新页硬依赖的最小 props/分支**；**禁**把 jojo 整文件覆盖 yang 共享壳（如勿用 jojo 版 `SceneScaffold` 替换 yang 的 `useCregisNavBarScroll` 链） |
+| **接线** | 仅指令要求时改 `navigation` / `HomeScene` 等**入口**（如快捷服务 → AML 路由）；**禁**按 jojo 删 yang 已有路由（例：**保留** `GoogleAuthenticatorPassword`、`TAB_BAR_HIDDEN` 与 yang 一致） |
+| **shim / EDS** | **禁**借 jojo 同步之名改 `eds-mobile-verify` 手搓壳或删 yang 已有 shim export（除非用户另说 **「同步」** dist）；dist 红屏 → §3.1.1 / 用户 **「同步」** EDS，**非** jojo 拣文件 |
+| **收尾** | 列出 **实际变更路径** vs **用户指令清单**；多改必 revert；**禁**未点名 `commit` |
+
+**示例（AML 自动规则 + 查询记录）— 许可范围**
+
+- `src/scenes/aml/**`（jojo 新增 Scene/Sheet/mock）
+- `HomeStackNavigator`：**仅**注册 `AmlAutoRules` / `AmlQueryRecords` + screenOptions
+- `HomeScene.openQuickService`：**仅** AML/黑白名单导航
+- `navigation/types`：**仅**上述路由类型
+- `SceneScaffold`：**仅** `pinnedHeader` 最小实现（yang 壳其余保持）
+- `src/eds/tab-block.ts`：**仅** `EgToggle` 类型别名（DS 同体 `EgTabBlock`）
+
+**示例 — 禁止顺带**
+
+- 整文件 `checkout` jojo 的 `SceneScaffold` / `homeTabScreenOptions` / 验证 Scene / `GoogleAuthenticatorPassword` 栈配置
+- `git merge origin/jojo`；改登录流、Tab 结构、Home 顶栏 §2.3.1、未点名的 i18n 全表替换
+
+**纠偏记录（2026-12-21）**：曾误 **merge jojo→yang**、用业务 **cregis-eg-verify-\*** 顶替 dist、整文件替换 **SceneScaffold** — 已按本 § 撤回/改为 yang 基准 + AML 最小 `pinnedHeader` + EDS stash 构建（验证组件，非 jojo Git 同步）。
 
 ---
 
@@ -755,6 +799,7 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 | 字段 | 值 |
 |------|-----|
 | 文档版本 | 1.6 |
+| §3.3.2 从 jojo 精准同步到 yang（冲突以 yang 为准） | 2026-12-21 |
 | §3.3 三分支 · §3.3.1 Git 关键词 · Rulesets 收紧 | 2026-11-20 |
 | §12 踩坑记录 | 2026-11-12 |
 | §2.3.1 Home 顶栏 · §3.1.1 EDS 联调清单（Agent 不改 eds-mobile） | 2026-10-29 |
@@ -816,7 +861,7 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 
 ### 12.7 验证方法（「在模拟器里验证」）
 
-用户说 **「测试」/「深度测试」/「深度处理」** 时，按 **§12.7.1** 自测；收尾须交代验证结果，不单列「请你试一下」。
+用户说 **「测试」/「本地测试」/「深度测试」/「深度处理」** 时，按 **§12.7.1** 自测；收尾须交代验证结果，不单列「请你试一下」。
 
 | 场景 | 做法 |
 |------|------|
@@ -839,7 +884,7 @@ Expo Go：SDK 须与 §1 一致（当前 58）
 | 截图 | `xcrun simctl io booted screenshot --display=<n> out.png` — **iPhone Duo** 须指定屏：`--display=3` 外屏（常见有画面）· `--display=1` 内屏 |
 | 种数据 | `__DEV__` 壳层灯泡 → **QA** → 场景（如「待审批·有权限(2)」）· 勿让用户手动准备列表 |
 | 点 UI | AXe `describe-ui` 查 `AXUniqueId` / `testID`（如 `home-todo-sheet-approve`）· 登录流：GA 弹层 `axe type` + `account-login-ga-confirm` |
-| 深度测试 | 走**完整用户故事**（例：Sheet 开 → 通过/驳回能点 → `EgVerifyPage` 全 UI → 关闭验证 Sheet 仍在 → 成功路径 Toast）· 与 §12.7 末条【必须】同次验手势/滚动 |
+| 深度测试 / 本地测试 | 走**完整用户故事**（例：Sheet 开 → 通过/驳回能点 → `EgVerifyPage` 全 UI → 关闭验证 Sheet 仍在 → 成功路径 Toast）· 与 §12.7 末条【必须】同次验手势/滚动 |
 
 **【禁止】** 未经用户点名就装 `expo-device-hub`、开浏览器 `/_expo/plugins/expo-device-hub` 或单独起 `serve-sim` 代替上表（AXe 不可用时再与用户对齐备选）。
 

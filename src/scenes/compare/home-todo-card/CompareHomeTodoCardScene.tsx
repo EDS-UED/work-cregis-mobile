@@ -38,7 +38,12 @@ import { EdsGlassScreenShell } from "@/scenes/shared/EdsGlassScreenShell";
 import { SceneText } from "@/scenes/shared/SceneText";
 import { useHomeStore, type HomeTodoFilter, type HomeTodoItem } from "@/store";
 import { nativeNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
-import { EgDataList, EgDataListRow } from "@/eds/data-list";
+import {
+  EG_DATA_LIST_SUB_TEXT_MAX_LINES,
+  EgDataList,
+  EgDataListRow,
+  EgDataListSubText,
+} from "@/eds/data-list";
 import { getDataListRowLayout } from "@/scenes/shared/dataListLayout";
 import {
   edsNavContentGap,
@@ -47,6 +52,7 @@ import {
   edsSceneContentInset,
 } from "@/utils/edsTheme";
 import { edsCryptoSymbolForCurrency } from "@/utils/edsCryptoSymbol";
+import { formatMobileListMdHm } from "@/utils/formatMobileDateTime";
 import { overlayNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
 
 const pressSnappySpring = edsMotionSpring("snappy");
@@ -96,7 +102,7 @@ function HomeBalanceVisibilityIcon({
   mode: "light" | "dark";
 }) {
   const { spacing } = useEdsTheme();
-  const iconPx = edsPx(spacing["symbol-xs"]);
+  const iconPx = edsPx(spacing["symbol-sm"]);
 
   return (
     <View
@@ -347,7 +353,7 @@ function HomeTodoRow({
           ellipsizeMode="tail"
         />
         <SceneText variant="bodySmallSecondary" style={{ textAlign: "left" }}>
-          {item.timestamp}
+          {formatMobileListMdHm(item.detail.occurredAt || item.timestamp)}
         </SceneText>
       </View>
     </EgDataListRow>

@@ -7,11 +7,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
+import Animated from "react-native-reanimated";
 import {
   EgDivider,
   EgIconListLatticeMobile,
@@ -23,7 +19,7 @@ import {
 } from "@/eds/nav-bar";
 import { shouldUseEgTabBarNativeStack } from "@/eds/runtime";
 import mobileTheme from "@/eds/tokens";
-import { edsMotionSpring } from "@/utils/edsMotion";
+import { useEdsTapPressMotion } from "@/utils/edsMotion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEdsPageSideInsets } from "@/hooks/useEdsPageSideInsets";
 import { useTranslation } from "react-i18next";
@@ -42,13 +38,12 @@ import {
 import { QuickServiceHomeIcon } from "@/scenes/home/homeQuickServiceIcons";
 import {
   HomeTodoDetailSheet,
-  type HomeTodoApprovalVerifyRequest,
 } from "@/scenes/home/HomeTodoDetailSheet";
+import { HomeTodoCallbackPushSheet } from "@/scenes/home/HomeTodoCallbackPushSheet";
+import { HomeTodoConfirmSheet } from "@/scenes/home/HomeTodoConfirmSheet";
+import { useHomeTodoActionFlow } from "@/scenes/home/useHomeTodoActionFlow";
 import type { HomeStackParamList } from "@/navigation/types";
 import { filterHomeTodoItemsForUser } from "@/scenes/home/homeTodoVisibility";
-import { resolveHomeTodoApprovalActionResult } from "@/scenes/home/homeTodoApproval";
-import { isCregisMockTradePassword } from "@/scenes/shared/cregisTradePasswordVerify";
-import { presentCregisVerify, showCregisToast } from "@/store";
 import { HomeTodoFilterBar } from "@/scenes/home/HomeTodoFilterBar";
 import { HomeSideToolbar } from "@/scenes/home/HomeSideToolbar";
 import { homeScrollTopReserve } from "@/scenes/home/HomeTopBar";
@@ -57,6 +52,7 @@ import { TabContentWaveBlock, TabContentWaveScope } from "@/scenes/shared/TabCon
 import { SceneText } from "@/scenes/shared/SceneText";
 import { HomeLayout39BalanceHeroBlock } from "@/scenes/home/HomeLayout39BalanceHeroBlock";
 import { useHomeStore, type HomeTodoFilter, type HomeTodoItem } from "@/store";
+import { useMultiSignInviteBannerReserve } from "@/scenes/shared/useMultiSignInviteBannerReserve";
 import { nativeNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
 import {
   EG_DATA_LIST_SUB_TEXT_MAX_LINES,
@@ -66,6 +62,7 @@ import {
   EgDataListSubText,
 } from "@/eds/data-list";
 import { formatMobileListMdHm } from "@/utils/formatMobileDateTime";
+import { formatDisplayCryptoAmount } from "@/utils/formatTrimmedAmount";
 import { getDataListRowLayout } from "@/scenes/shared/dataListLayout";
 import {
   edsNavContentGap,
@@ -85,42 +82,15 @@ import {
 } from "@/dev/shell-debug/qa/HomeShellDebugQaPreviewViews";
 import { useShellDebugQaHomePreviewStore } from "@/dev/shell-debug/useShellDebugQaHomePreviewStore";
 
-const pressSnappySpring = edsMotionSpring("snappy");
-const pressMotionSpring = edsMotionSpring("press");
-
 /** 快捷入口点按缩小 · `scale-press-down-lg`。 */
 const quickActionPressScale =
   mobileTheme.motion.scale["scale-press-down-lg"] as number;
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 function pressScaleSlack(layoutPx: number, activeScale: number) {
   return Math.max(
     1,
     Math.ceil((layoutPx * Math.abs(activeScale - 1)) / 2) + 1,
   );
-}
-
-function usePressScaleMotion(
-  activeScale: number,
-  springConfig = pressMotionSpring,
-) {
-  const [pressing, setPressing] = useState(false);
-  const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(
-    () => ({
-      transform: [{ scale: scale.value }],
-    }),
-    [scale],
-  );
-  const onPressIn = useCallback(() => {
-    setPressing(true);
-    scale.value = withSpring(activeScale, springConfig);
-  }, [activeScale, scale, springConfig]);
-  const onPressOut = useCallback(() => {
-    setPressing(false);
-    scale.value = withSpring(1, springConfig);
-  }, [scale, springConfig]);
-  return { animatedStyle, onPressIn, onPressOut, pressing };
 }
 
 type QuickActionProps = {
@@ -145,10 +115,7 @@ function HomeQuickAction({
   const tileSize = edsPx(spacing["capsule-xl"]);
   const tilePadding = edsPx(spacing["spacing-4"]);
   const labelGap = edsPx(spacing["spacing-2"]);
-  const { animatedStyle, onPressIn, onPressOut, pressing } = usePressScaleMotion(
-    quickActionPressScale,
-    pressSnappySpring,
-  );
+  const { animatedStyle, onPressIn, onPressOut, pressing } = useEdsTapPressMotion("lg");
   const tileSlack = pressScaleSlack(tileSize, quickActionPressScale);
 
   const icon = iconSlot ?? (
@@ -233,13 +200,14 @@ function HomeTodoRow({
   onPress,
 }: HomeTodoRowProps) {
   const cryptoSymbol = edsCryptoSymbolForCurrency(item.currency);
-  const amountA11y = `${item.amount} ${item.currency}`;
+  const amountLabel = formatDisplayCryptoAmount(item.amount);
+  const amountA11y = `${amountLabel} ${item.currency}`;
   const timeLabel = formatMobileListMdHm(item.detail.occurredAt || item.timestamp);
 
   const mediaGap = edsPx(spacing["spacing-3"]);
   const avatarSize = edsPx(spacing["avatar-xl"]);
   const textStackGap = edsPx(spacing["spacing-05"]);
-  const amountPrimary = `${item.amount} ${item.currency}`;
+  const amountPrimary = `${amountLabel} ${item.currency}`;
   const layout = getDataListRowLayout(spacing);
 
   return (
@@ -318,10 +286,18 @@ export function HomeScene() {
   const filterCounts = useHomeStore((state) => state.filterCounts);
   const todoItems = useHomeStore((state) => state.todoItems);
   const todoApprovalOperable = useHomeStore((state) => state.todoApprovalOperable);
+  const todoSignOperable = useHomeStore((state) => state.todoSignOperable);
+  const todoCallbackViewable = useHomeStore((state) => state.todoCallbackViewable);
   const accountEmail = useHomeStore((state) => state.accountEmail);
   const userVisibleTodoItems = useMemo(
-    () => filterHomeTodoItemsForUser(todoItems, { approvalOperable: todoApprovalOperable, accountEmail }),
-    [accountEmail, todoApprovalOperable, todoItems],
+    () =>
+      filterHomeTodoItemsForUser(todoItems, {
+        approvalOperable: todoApprovalOperable,
+        signOperable: todoSignOperable,
+        callbackViewable: todoCallbackViewable,
+        accountEmail,
+      }),
+    [accountEmail, todoApprovalOperable, todoCallbackViewable, todoItems, todoSignOperable],
   );
   const visibleTodoItems = useMemo(
     () => userVisibleTodoItems.filter((item) => item.category === todoFilter),
@@ -340,30 +316,17 @@ export function HomeScene() {
   const [quickServicesVisible, setQuickServicesVisible] = useState(false);
   const [todoSheetItem, setTodoSheetItem] = useState<HomeTodoItem | null>(null);
   const [todoSheetVisible, setTodoSheetVisible] = useState(false);
-  const requestTodoApprovalVerify = useCallback(
-    (request: HomeTodoApprovalVerifyRequest) => {
-      const { item, action } = request;
-      presentCregisVerify({
-        type: "trade-password",
-        validate: isCregisMockTradePassword,
-        onSuccess: () => {
-          const todoItems = useHomeStore.getState().todoItems;
-          const fresh = todoItems.find((entry) => entry.id === item.id) ?? null;
-          const result = resolveHomeTodoApprovalActionResult(fresh, todoItems);
-          useHomeStore.getState().removeTodoItem(item.id);
-          setTodoSheetVisible(false);
-          setTodoSheetItem(null);
-          showCregisToast(
-            result === "success"
-              ? t("home.todoActionSuccess")
-              : t("home.todoAlreadyProcessed"),
-          );
-          void action;
-        },
-      });
-    },
-    [t],
-  );
+  const closeTodoSheet = useCallback(() => {
+    setTodoSheetVisible(false);
+  }, []);
+  const onTodoSheetDismissed = useCallback(() => {
+    setTodoSheetVisible(false);
+    setTodoSheetItem(null);
+  }, []);
+  const todoFlow = useHomeTodoActionFlow({
+    navigation,
+    closeSheet: closeTodoSheet,
+  });
   const quickEntryServices = useMemo(
     () => resolveQuickServices(quickEntryIds),
     [quickEntryIds],
@@ -423,7 +386,9 @@ export function HomeScene() {
     ? 0
     : egTabBarScrollContentReserveWithSafeArea(insets.bottom);
   const topReserve = homeScrollTopReserve(insets.top, navContentGap);
-  const scrollPaddingTop = nativeNavBar ? navContentGap : topReserve;
+  const inviteBannerReserve = useMultiSignInviteBannerReserve();
+  const scrollPaddingTop =
+    (nativeNavBar ? navContentGap : topReserve) + inviteBannerReserve;
   const scrollPaddingBottom = tabBarReserve;
   const scrollLayout = useEdsMainScrollLayout({
     layoutActive: nativeNavBar,
@@ -597,7 +562,7 @@ export function HomeScene() {
               options={todoFilterOptions}
               selectedId={todoFilter}
               onSelect={setTodoFilter}
-              contentKey={todoFilter}
+              contentKey={`${todoFilter}:${visibleTodoItems.map((item) => item.id).join(",")}`}
             >
               <EgDataList sceneContentInset={sceneContentInset}>
                 {qaHomePreviewActive && qaHomePreviewMode === "data-skeleton" ? (
@@ -668,11 +633,67 @@ export function HomeScene() {
       <HomeTodoDetailSheet
         visible={todoSheetVisible}
         item={todoSheetItem}
-        onDismiss={() => {
-          setTodoSheetVisible(false);
-          setTodoSheetItem(null);
-        }}
-        onNavigateToApprovalVerify={requestTodoApprovalVerify}
+        onDismiss={onTodoSheetDismissed}
+        onNavigateToApprovalVerify={todoFlow.requestApprovalVerify}
+        onSignAction={todoFlow.requestSignAction}
+        onCallbackPush={todoFlow.requestCallbackPush}
+        onCallbackIgnore={todoFlow.requestCallbackIgnore}
+      />
+      <HomeTodoConfirmSheet
+        visible={todoFlow.confirmKind === "shard"}
+        title={t("home.todoShardTitle")}
+        body={t("home.todoShardBody")}
+        confirmLabel={t("home.todoShardImport")}
+        onConfirm={todoFlow.confirmPrimary}
+        onDismiss={todoFlow.dismissConfirm}
+        confirmTestID="home-todo-shard-import"
+      />
+      <HomeTodoConfirmSheet
+        visible={todoFlow.confirmKind === "blacklist"}
+        title={t("home.todoBlacklistTitle")}
+        body={t("home.todoBlacklistBody")}
+        hideCancel
+        onConfirm={todoFlow.dismissConfirm}
+        onDismiss={todoFlow.dismissConfirm}
+      />
+      <HomeTodoConfirmSheet
+        visible={todoFlow.confirmKind === "quota-team"}
+        title={t("home.todoQuotaInsufficientTitle")}
+        body={t("home.todoQuotaInsufficientBody", {
+          remaining: todoFlow.quotaCopy.remainingUsd,
+        })}
+        confirmLabel={t("home.todoRaiseQuota")}
+        hideCancel
+        onConfirm={todoFlow.confirmPrimary}
+        onDismiss={todoFlow.dismissConfirm}
+      />
+      <HomeTodoConfirmSheet
+        visible={todoFlow.confirmKind === "quota-fee"}
+        title={t("home.todoOverageTitle")}
+        body={t("home.todoOverageBody", {
+          remaining: todoFlow.quotaCopy.remainingUsd,
+          fee: todoFlow.quotaCopy.feeUsd,
+        })}
+        confirmLabel={t("home.todoContinueSend")}
+        extraConfirmLabel={t("home.todoRaiseQuota")}
+        hideCancel
+        onConfirm={todoFlow.confirmContinueSend}
+        onExtraConfirm={todoFlow.confirmPrimary}
+        onDismiss={todoFlow.dismissConfirm}
+      />
+      <HomeTodoConfirmSheet
+        visible={todoFlow.confirmKind === "callback-ignore"}
+        title={t("home.todoCallbackIgnoreTitle")}
+        body={t("home.todoCallbackIgnoreBody")}
+        onConfirm={todoFlow.confirmPrimary}
+        onDismiss={todoFlow.dismissConfirm}
+        confirmTestID="home-todo-callback-ignore-confirm"
+      />
+      <HomeTodoCallbackPushSheet
+        visible={todoFlow.pushSheetVisible}
+        defaultUrl={todoFlow.pendingItem?.callbackUrl ?? ""}
+        onConfirm={todoFlow.confirmPush}
+        onDismiss={todoFlow.dismissPush}
       />
     </>
   );

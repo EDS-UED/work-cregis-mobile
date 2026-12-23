@@ -288,22 +288,20 @@ export function AccountLoginScene() {
         </View>
       }
     />
-    {switchOpen ? (
-      <AccountSwitchSheet
-        visible
-        currentEmail={accountEmail}
-        onDismiss={() => setSwitchOpen(false)}
-        onSelected={() => {
-          openVerifyAfterSwitch.current = true;
-          setSwitchOpen(false);
-        }}
-        onLoginOther={() => {
-          openVerifyAfterSwitch.current = false;
-          setSwitchOpen(false);
-          navigation.navigate('LoginEmail');
-        }}
-      />
-    ) : null}
+    <AccountSwitchSheet
+      visible={switchOpen}
+      currentEmail={accountEmail}
+      onDismiss={() => setSwitchOpen(false)}
+      onSelected={() => {
+        openVerifyAfterSwitch.current = true;
+        setSwitchOpen(false);
+      }}
+      onLoginOther={() => {
+        openVerifyAfterSwitch.current = false;
+        setSwitchOpen(false);
+        navigation.navigate('LoginEmail');
+      }}
+    />
     </>
   );
 }

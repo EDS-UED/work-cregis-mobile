@@ -8,6 +8,11 @@ export {
   egVerifyPageScrollProps,
 } from '@eds/internal/dist/components/organisms/verify/egVerifyPageChrome.js';
 export { EgVerifyPage } from '@eds/internal/dist/components/templates/verify/EgVerifyPage.js';
+export { egVerifyScreenOptions } from '@eds/internal/dist/components/templates/verify/egVerifyScreenOptions.js';
+export {
+  getEgVerifyTypePreset,
+  EG_VERIFY_TYPE_PRESETS,
+} from '@eds/internal/dist/components/organisms/verify/egVerifyPresets.js';
 export type {
   EgVerifyProps,
   EgVerifyState,

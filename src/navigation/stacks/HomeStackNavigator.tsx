@@ -32,6 +32,7 @@ import { useBlacklistScreenOptions } from '@/scenes/aml/useBlacklistScreenOption
 import { useScanScreenOptions } from '@/scenes/scan/useScanScreenOptions';
 import { useTeamCenterDetailScreenOptions } from '@/scenes/team/useTeamCenterDetailScreenOptions';
 import { useTeamCenterScreenOptions } from '@/scenes/team/useTeamCenterScreenOptions';
+import { cregisTabRootScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { edsPageStackNavigatorExtraProps } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
 import type { HomeStackParamList } from '@/navigation/types';
@@ -309,7 +310,11 @@ export function HomeStackNavigator() {
       {...edsPageStackNavigatorExtraProps()}
       screenOptions={screenOptions}
     >
-      <Stack.Screen name="HomeMain" component={HomeMainScreen} />
+      <Stack.Screen
+        name="HomeMain"
+        component={HomeMainScreen}
+        options={cregisTabRootScreenOptions}
+      />
       <Stack.Screen
         name="AssetDistribution"
         component={AssetDistributionRoute}
@@ -506,6 +511,41 @@ export function HomeStackNavigator() {
         name="Blacklist"
         component={BlacklistRoute}
         options={blacklistOptions}
+      />
+      <Stack.Screen
+        name="MultiSignInitiatorWait"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignInitiatorWaitScene').MultiSignInitiatorWaitScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignInviteDetail"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignInviteDetailScene').MultiSignInviteDetailScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignParticipantWait"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignParticipantWaitScene').MultiSignParticipantWaitScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignMinerFee"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignMinerFeeScene').MultiSignMinerFeeScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignSigning"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignSigningScene').MultiSignSigningScene
+        }
+        options={screenOptions}
       />
     </Stack.Navigator>
   );

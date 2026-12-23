@@ -16,6 +16,7 @@ import {
 import { CollaborationTodoRow } from '@/scenes/collaboration/CollaborationTodoRow';
 import { CregisSplitPage, useCregisSplitPage } from '@/scenes/shared/CregisSplitPage';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { useMultiSignInviteBannerReserve } from '@/scenes/shared/useMultiSignInviteBannerReserve';
 import { TabContentWaveBlock, TabContentWaveScope } from '@/scenes/shared/TabContentWave';
 import { EgDataList } from '@/eds/data-list';
 import type { CollaborationStackParamList } from '@/navigation/types';
@@ -28,16 +29,36 @@ import {
   edsPx,
   edsSceneContentInset,
 } from '@/utils/edsTheme';
+import { EG_SCROLL_INDICATOR_HIDDEN } from '@/eds/scroll-indicator';
+import { formatDisplayCryptoAmount } from '@/utils/formatTrimmedAmount';
 
 type Props = StackScreenProps<CollaborationStackParamList, 'CollaborationList'>;
 
 function collaborationRowTitle(item: CollaborationItem) {
-  return `${item.amount} ${item.currency}`;
+  return `${formatDisplayCryptoAmount(item.amount)} ${item.currency}`;
+}
+
+/** 协作根页无顶栏。有邀请条时，正文从条下 `spacing-2` 起排。 */
+function collaborationListPaddingTop(
+  spacing: ReturnType<typeof useEdsTheme>['spacing'],
+  insetTop: number,
+  inviteBannerReserve: number,
+) {
+  if (inviteBannerReserve <= 0) {
+    return edsNavContentGap(spacing);
+  }
+  const brandStrip = edsPx(spacing['spacing-2']);
+  const sheetPad = edsPx(spacing['spacing-4']);
+  return Math.max(
+    edsNavContentGap(spacing),
+    insetTop + edsPx(spacing['spacing-2']) + inviteBannerReserve - brandStrip - sheetPad,
+  );
 }
 
 export function CollaborationListScene({ navigation }: Props) {
   const { t } = useTranslation();
   const { colors, mode, spacing } = useEdsTheme();
+  const inviteBannerReserve = useMultiSignInviteBannerReserve();
   const insets = useSafeAreaInsets();
   const nativeTabBar = shouldUseEgTabBarNativeStack();
   const tabBarReserve = nativeTabBar
@@ -132,9 +153,14 @@ export function CollaborationListScene({ navigation }: Props) {
             styles.content,
             {
               paddingBottom: tabBarReserve + edsPx(spacing['spacing-8']),
-              paddingTop: edsNavContentGap(spacing),
+              paddingTop: collaborationListPaddingTop(
+                spacing,
+                insets.top,
+                inviteBannerReserve,
+              ),
             },
           ]}
+          {...EG_SCROLL_INDICATOR_HIDDEN}
         >
           <TabContentWaveScope blockCount={3}>
           <TabContentWaveBlock index={0}>

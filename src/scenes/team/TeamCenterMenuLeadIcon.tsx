@@ -9,11 +9,11 @@ type TeamCenterMenuLeadIconProps = {
   icon: string;
 };
 
-/** 团队中心 DL 行首 · `material-card-deep` 底 · 线框 · `symbol-sm` · `stroke-base-primary`。 */
+/** 团队中心 DL 行首 · `material-card-deep` 底 · 线框 · `symbol-md` · `stroke-base-primary`。 */
 export function TeamCenterMenuLeadIcon({ icon }: TeamCenterMenuLeadIconProps) {
   const { mode, colors, spacing } = useEdsTheme();
   const slot = edsPx(spacing['capsule-md']);
-  const iconPx = edsPx(spacing['symbol-sm']);
+  const iconPx = edsPx(spacing['symbol-md']);
   const styles = useMemo(
     () =>
       StyleSheet.create({

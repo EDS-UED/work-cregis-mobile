@@ -1,18 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, View, type ImageSourcePropType } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 
-import { EgDivider, EgSymbol, EgSystemTag } from '@/eds/home-ui';
+import { EgDivider, EgSystemTag } from '@/eds/home-ui';
 import { EG_ITEM_PAD_H, EG_ITEM_PAD_V } from '@/eds/item';
 import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
+import { EgSymbolAction } from '@/eds/scene-buttons';
 import { EgSheets } from '@/eds/sheets';
+import { EgDataList, EgDataListRow } from '@/eds/data-list';
+import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { LOGIN_DEVICES, type LoginDevice } from '@/scenes/profile/loginDevicesMock';
 import { PersonalCenterSettingsGroup } from '@/scenes/profile/PersonalCenterSettingsGroup';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
+import { formatMobileDateTime } from '@/utils/formatMobileDateTime';
 
 import deviceIphone from '../../../assets/devices/device-iphone.png';
 import deviceImac from '../../../assets/devices/device-imac.png';
@@ -31,6 +36,11 @@ export function LoginDevicesScene() {
   const { t } = useTranslation();
   const { mode, spacing, colors } = useEdsTheme();
   const [selected, setSelected] = useState<LoginDevice | null>(null);
+  const lastSelectedRef = useRef<LoginDevice | null>(null);
+  if (selected) {
+    lastSelectedRef.current = selected;
+  }
+  const shown = selected ?? lastSelectedRef.current;
   const [copied, setCopied] = useState(false);
   const tagGap = edsPx(spacing['spacing-1']);
   const iconSlot = edsPx(spacing['spacing-12']);
@@ -59,23 +69,25 @@ export function LoginDevicesScene() {
     />
   );
 
+  const detailLayout = getDataListRowLayout(spacing);
   const detailRow = (label: string, value: string) => (
-    <View
+    <EgDataListRow
       key={label}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: edsPx(spacing['spacing-4']),
-      }}
+      mode={mode}
+      layout={detailLayout}
+      axis="row"
+      gap={edsPx(spacing['spacing-3'])}
+      accessibilityLabel={label}
     >
-      <SceneText variant="body" style={{ color: String(colors['text-base-secondary']) }}>
+      <SceneText variant="bodyMediumStrong" style={{ flexShrink: 0 }}>
         {label}
       </SceneText>
-      <SceneText variant="body" style={{ flexShrink: 1, textAlign: 'right' }}>
-        {value}
-      </SceneText>
-    </View>
+      <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
+        <SceneText variant="body" style={{ textAlign: 'right' }}>
+          {value}
+        </SceneText>
+      </View>
+    </EgDataListRow>
   );
 
   return (
@@ -136,75 +148,69 @@ export function LoginDevicesScene() {
         detents={['large']}
         initialDetent="large"
         showActions={false}
+        {...cregisEgSheetsScrollEdgeProps}
         testID="login-device-detail-sheet"
       >
-        {selected ? (
+        {shown ? (
           <View style={{ marginTop: sheetContentMarginTop, gap: edsPx(spacing['spacing-5']) }}>
             <View style={{ alignItems: 'center', gap: edsPx(spacing['spacing-3']) }}>
               <Image
-                source={DEVICE_IMAGES[selected.id]}
+                source={DEVICE_IMAGES[shown.id]}
                 resizeMode="contain"
                 accessibilityLabel=""
                 style={{ width: detailIconSlot, height: detailIconSlot }}
               />
-              <SceneText variant="title">{selected.platform}</SceneText>
-              <SceneText variant="body">{selected.clientDetail}</SceneText>
-              {selected.online ? <View style={{ alignSelf: 'center' }}>{onlineTag}</View> : null}
+              <SceneText variant="title">{shown.platform}</SceneText>
+              <SceneText variant="body">{shown.clientDetail}</SceneText>
+              {shown.online ? <View style={{ alignSelf: 'center' }}>{onlineTag}</View> : null}
             </View>
             <EgDivider variant="module" mode={mode} orientation="horizontal" />
-            <View style={{ gap: edsPx(spacing['spacing-4']) }}>
-              {detailRow(t('profile.deviceLoginTime'), selected.loginAt)}
-              {detailRow(t('profile.deviceLoginIp'), selected.loginIp)}
-              {detailRow(t('profile.deviceClientVersion'), selected.clientVersion)}
-              {detailRow(t('profile.deviceSystemVersion'), selected.systemVersion)}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: edsPx(spacing['spacing-4']),
-                }}
+            <EgDataList rowGap={edsPx(spacing['spacing-0'])}>
+              {detailRow(t('profile.deviceLoginTime'), formatMobileDateTime(shown.loginAt))}
+              {detailRow(t('profile.deviceLoginIp'), shown.loginIp)}
+              {detailRow(t('profile.deviceClientVersion'), shown.clientVersion)}
+              {detailRow(t('profile.deviceSystemVersion'), shown.systemVersion)}
+              <EgDataListRow
+                mode={mode}
+                layout={detailLayout}
+                axis="row"
+                gap={edsPx(spacing['spacing-3'])}
+                accessibilityLabel={t('profile.deviceSerial')}
               >
-                <SceneText variant="body" style={{ color: String(colors['text-base-secondary']) }}>
+                <SceneText variant="bodyMediumStrong" style={{ flexShrink: 0 }}>
                   {t('profile.deviceSerial')}
                 </SceneText>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: edsPx(spacing['spacing-2']) }}>
-                  <SceneText variant="body">{selected.deviceId}</SceneText>
-                  <Pressable
-                    accessibilityRole="button"
+                <View
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    gap: edsPx(spacing['spacing-2']),
+                  }}
+                >
+                  <SceneText variant="body">{shown.deviceId}</SceneText>
+                  {copied ? (
+                    <SceneText variant="bodySmall" style={{ color: String(colors['status-success']) }}>
+                      {t('profile.deviceCopied')}
+                    </SceneText>
+                  ) : null}
+                  <EgSymbolAction
+                    mode={mode}
+                    size="sm"
+                    tone="plain"
+                    icon={copied ? 'eds-tick' : 'eds-copy'}
                     accessibilityLabel={copied ? t('profile.deviceCopied') : t('profile.googleAuthCopy')}
-                    hitSlop={edsPx(spacing['spacing-2'])}
                     onPress={() => {
-                      void Clipboard.setStringAsync(selected.deviceId)
+                      void Clipboard.setStringAsync(shown.deviceId)
                         .then(() => setCopied(true))
                         .catch(() => undefined);
                     }}
-                    style={({ pressed }) => ({
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: edsPx(spacing['spacing-1']),
-                      paddingHorizontal: edsPx(spacing['spacing-1']),
-                      paddingVertical: edsPx(spacing['spacing-05']),
-                      borderRadius: edsPx(spacing['radius-full']),
-                      backgroundColor: pressed ? String(colors['event-tap']) : 'transparent',
-                    })}
-                  >
-                    <EgSymbol
-                      name={copied ? 'eds-tick' : 'eds-copy'}
-                      mode={mode}
-                      size="sm"
-                      strokeColorToken={copied ? 'status-success' : 'text-base-secondary'}
-                      accessibilityLabel=""
-                    />
-                    {copied ? (
-                      <SceneText variant="bodySmall" style={{ color: String(colors['status-success']) }}>
-                        {t('profile.deviceCopied')}
-                      </SceneText>
-                    ) : null}
-                  </Pressable>
+                  />
                 </View>
-              </View>
-            </View>
+              </EgDataListRow>
+            </EgDataList>
           </View>
         ) : null}
       </EgSheets>

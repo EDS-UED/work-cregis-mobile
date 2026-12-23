@@ -13,6 +13,7 @@ import {
   ADDRESS_TOKEN_CHOICES,
   type AddressTokenChoice,
 } from '@/scenes/address-book/addressTokenChoices';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsCryptoSymbolForCurrency } from '@/utils/edsCryptoSymbol';
@@ -116,6 +117,7 @@ export function AddressEditSheet({
       onBack={onBackToken}
       showActions={!pickingToken}
       dismissible
+      {...cregisEgSheetsScrollEdgeProps}
       testID="address-edit-sheet"
       actions={
         <EgDecorButton

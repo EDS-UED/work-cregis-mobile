@@ -173,8 +173,8 @@ export function WalletSwitcherCard({
                 <EgSymbol
                   name={wallet.shardSynced ? 'eds-enable-fill' : 'eds-close-circle-fill'}
                   mode={mode}
-                  size="xs"
-                  displayPx={edsPx(spacing['symbol-xs'])}
+                  size="sm"
+                  displayPx={edsPx(spacing['symbol-sm'])}
                   strokeColorToken={
                     wallet.shardSynced ? 'status-success' : 'status-disable-base'
                   }

@@ -31,12 +31,23 @@ export type HomeStackParamList = {
   AddressEntry: undefined;
   AddressBatch: undefined;
   Blacklist: { address: string };
+  MultiSignInitiatorWait: undefined;
+  MultiSignInviteDetail: { inviteId: string };
+  MultiSignParticipantWait: undefined;
+  MultiSignMinerFee: undefined;
+  MultiSignSigning: undefined;
 };
 
 export type CollaborationStackParamList = {
   CollaborationList: undefined;
   CollaborationDetail: { id: string; title: string };
 };
+
+/** 通知 Hub / 分类 / 公告 · Home 栈与 Wallet 栈共用路由名与 Scene。 */
+export type MessagesStackParamList = Pick<
+  HomeStackParamList,
+  'Messages' | 'MessagesCategory' | 'MessagesAnnouncement'
+>;
 
 export type AssetsStackParamList = {
   AssetsMain: undefined;

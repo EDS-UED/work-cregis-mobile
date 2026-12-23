@@ -237,7 +237,7 @@ export function IdentityVerificationScene() {
             size="lg"
             figmaType="primary"
             label={t('profile.identityConfirm')}
-            disabled={!agreed}
+            disabled={phone.length === 0 || !agreed}
             onPress={confirm}
             style={{ alignSelf: 'stretch' }}
             testID="identity-verification-confirm"

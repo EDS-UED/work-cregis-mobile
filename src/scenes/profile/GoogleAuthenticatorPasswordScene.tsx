@@ -1,20 +1,23 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 
-import { EgVerify, EgVerifyPage } from '@/eds/verify';
+import { EgVerifyPage } from '@/eds/verify';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { useSceneBack } from '@/scenes/shared/CregisSplitPage';
+import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
 import { useEgVerifyConfirmFlow } from '@/scenes/shared/useEgVerifyConfirmFlow';
 import { useEgVerifySuccessDismiss } from '@/scenes/shared/useEgVerifySuccessDismiss';
 
-/** 绑定 Google 验证器 · 交易密码 — 设置流内全屏页（成功动画结束后返回）。 */
+/** 绑定 Google 验证器 · 交易密码 — `EgVerifyPage` 与 Showcase 一致。 */
 export function GoogleAuthenticatorPasswordScene() {
   const goBack = useSceneBack();
   const { mode } = useEdsTheme();
   const [password, setPassword] = useState('');
   const [sessionKey, setSessionKey] = useState(0);
 
-  const { verifyState, handleConfirm, resetVerifyState } = useEgVerifyConfirmFlow();
+  const { verifyState, failureCount, handleConfirm, resetVerifyState } = useEgVerifyConfirmFlow({
+    validate: isCregisMockTradePassword,
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -31,17 +34,19 @@ export function GoogleAuthenticatorPasswordScene() {
   useEgVerifySuccessDismiss(verifyState, sessionKey, true, finishAfterSuccess);
 
   return (
-    <EgVerifyPage mode={mode} onDismiss={goBack} keyboardShouldPersistTaps="handled">
-      <EgVerify
-        type="trade-password"
-        layout="page"
-        state={verifyState}
-        value={password}
-        onChangeText={setPassword}
-        onConfirm={handleConfirm}
-        mode={mode}
-        testID="google-auth-password-verify"
-      />
-    </EgVerifyPage>
+    <EgVerifyPage
+      key={sessionKey}
+      mode={mode}
+      onDismiss={goBack}
+      keyboardShouldPersistTaps="handled"
+      type="trade-password"
+      state={verifyState}
+      failureCount={failureCount}
+      value={password}
+      onChangeText={setPassword}
+      onConfirm={handleConfirm}
+      onLockedConfirm={goBack}
+      testID="google-auth-password-verify"
+    />
   );
 }

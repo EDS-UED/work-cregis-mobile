@@ -1,14 +1,18 @@
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, type NavigationProp, type ParamListBase } from '@react-navigation/native';
 import { useEffect } from 'react';
 
 import { useCregisVerifyOverlay } from '@/scenes/shared/cregisVerifyOverlayContext';
+
+type VerifyLauncherNavigation = NavigationProp<ParamListBase> & {
+  push: (name: string) => void;
+};
 
 /**
  * 栈底占位（无 UI）· 对齐 Showcase `PageNavigationDemo` / `LauncherScreen`：
  * `transitionEnd` 后 push Verify（motion-page 自下入场）· pop 回本路由后关浮层。
  */
 export function CregisVerifyLauncherScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<VerifyLauncherNavigation>();
   const { exitOverlay } = useCregisVerifyOverlay();
 
   useEffect(() => {
@@ -18,7 +22,7 @@ export function CregisVerifyLauncherScreen() {
         return;
       }
       pushed = true;
-      navigation.push('Verify' as never);
+      navigation.push('Verify');
     };
 
     const offFocus = navigation.addListener('focus', () => {
@@ -28,12 +32,14 @@ export function CregisVerifyLauncherScreen() {
       }
     });
 
-    const offEnd = navigation.addListener('transitionEnd', (event) => {
-      if (event.data.closing) {
+    const offEnd = navigation.addListener('transitionEnd' as never, ((event: {
+      data?: { closing?: boolean };
+    }) => {
+      if (event.data?.closing) {
         return;
       }
       pushVerify();
-    });
+    }) as never);
 
     const frame = requestAnimationFrame(pushVerify);
 

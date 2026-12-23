@@ -1,6 +1,7 @@
 import { useColorScheme } from 'react-native';
 import { resolveThemeMode as edsResolveThemeMode, type ThemeMode } from '@/eds/theme';
 
+import { useEdsThemeEpoch } from '@/hooks/EdsThemeEpochContext';
 import { useAppStore } from '@/store';
 import { getCregisThemeColors } from '@/utils/edsTheme';
 
@@ -28,5 +29,6 @@ export function useEffectiveThemeMode(): ThemeMode {
 
 export function useThemeColors() {
   const mode = useEffectiveThemeMode();
+  useEdsThemeEpoch();
   return getCregisThemeColors(mode);
 }

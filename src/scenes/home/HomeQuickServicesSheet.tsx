@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useMotionLayoutContentSwitch } from '@/eds/layout-content';
 import { EgSheets } from '@/eds/sheets';
 import { EgDecorButton } from '@/eds/scene-buttons';
 import type { EgSheetsDetent, EgSheetsProps } from '@/eds/sheets';
@@ -19,6 +18,7 @@ import {
 import { QuickServiceHomeIcon } from '@/scenes/home/homeQuickServiceIcons';
 import { QuickServiceActionBadge } from '@/scenes/home/quickServiceBadges';
 import { useHomeStore } from '@/store';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
 
@@ -143,12 +143,10 @@ export function HomeQuickServicesSheet({
   const quickEntryIds = useHomeStore((state) => state.quickEntryIds);
   const setQuickEntryIds = useHomeStore((state) => state.setQuickEntryIds);
 
-  /** 顶栏 browse ↔ edit（layout slot）与正文分轨，避免编辑栅格同帧挂载顶栏动画。 */
-  const [navEditing, setNavEditing] = useState(false);
-  const [bodyMode, setBodyMode] = useState<'browse' | 'edit'>('browse');
-  const { reset: resetLayoutSwitch, switchContent: switchBodyMode } =
-    useMotionLayoutContentSwitch();
-  const [sheetDetent, setSheetDetent] = useState<EgSheetsDetent>('large');
+  /** 浏览 + 编辑下级 Sheet · Recipe sheets-page（`EgSheets` 叠层动效）。 */
+  const [editOpen, setEditOpen] = useState(false);
+  const [browseDetent, setBrowseDetent] = useState<EgSheetsDetent>('large');
+  const [editDetent, setEditDetent] = useState<EgSheetsDetent>('large');
   const [draftEntryIds, setDraftEntryIds] = useState<QuickServiceId[]>([
     ...quickEntryIds,
   ]);
@@ -172,60 +170,59 @@ export function HomeQuickServicesSheet({
     [colors, spacing],
   );
 
-  const activeIds = bodyMode === 'edit' ? draftEntryIds : quickEntryIds;
   const pinnedTools = useMemo(
-    () => resolveQuickServices(activeIds),
-    [activeIds],
+    () => resolveQuickServices(quickEntryIds),
+    [quickEntryIds],
   );
   const draftIdSet = useMemo(() => new Set(draftEntryIds), [draftEntryIds]);
 
   useEffect(() => {
     if (!visible) {
-      setNavEditing(false);
-      setBodyMode('browse');
-      resetLayoutSwitch();
-      setSheetDetent('large');
+      setEditOpen(false);
+      setBrowseDetent('large');
+      setEditDetent('large');
     }
-  }, [resetLayoutSwitch, visible]);
+  }, [visible]);
 
   useEffect(() => {
-    if (bodyMode === 'browse' && !navEditing) {
+    if (!editOpen) {
       setDraftEntryIds([...quickEntryIds]);
     }
-  }, [bodyMode, navEditing, quickEntryIds]);
+  }, [editOpen, quickEntryIds]);
 
   const openEdit = useCallback(() => {
     setDraftEntryIds([...quickEntryIds]);
-    setNavEditing(true);
-    switchBodyMode(() => setBodyMode('edit'));
-    setSheetDetent('large');
-  }, [quickEntryIds, switchBodyMode]);
+    const detent = browseDetent === 'medium' ? 'large' : browseDetent;
+    setBrowseDetent(detent);
+    setEditDetent(detent);
+    setEditOpen(true);
+  }, [browseDetent, quickEntryIds]);
 
-  const cancelEdit = useCallback(() => {
-    setNavEditing(false);
-    switchBodyMode(() => {
-      setBodyMode('browse');
-      setDraftEntryIds([...quickEntryIds]);
-    });
-  }, [quickEntryIds, switchBodyMode]);
+  /** 子 Sheet 退场动画结束后再改状态（Showcase sheets-page · 勿同步卸载）。 */
+  const handleEditDismiss = useCallback(() => {
+    setEditOpen(false);
+    setDraftEntryIds([...quickEntryIds]);
+  }, [quickEntryIds]);
 
-  const saveAndClose = useCallback(() => {
+  const saveEdit = useCallback(() => {
     setQuickEntryIds(draftEntryIds);
-    setNavEditing(false);
-    switchBodyMode(() => setBodyMode('browse'));
-    onDismiss();
-  }, [draftEntryIds, onDismiss, setQuickEntryIds, switchBodyMode]);
+    setEditOpen(false);
+  }, [draftEntryIds, setQuickEntryIds]);
 
   const editRightAction = useMemo((): EgSheetsProps['rightAction'] => {
-    if (!navEditing) return undefined;
     const label = t('home.quickServiceSave');
     return {
       kind: 'text',
       label,
-      onPress: saveAndClose,
+      onPress: saveEdit,
       accessibilityLabel: label,
     };
-  }, [navEditing, saveAndClose, t]);
+  }, [saveEdit, t]);
+
+  const handleBrowseDismiss = useCallback(() => {
+    setEditOpen(false);
+    onDismiss();
+  }, [onDismiss]);
 
   const addToDraft = useCallback((id: QuickServiceId) => {
     setDraftEntryIds((current) => {
@@ -242,6 +239,7 @@ export function HomeQuickServicesSheet({
 
   const renderGrid = (
     items: QuickServiceDef[],
+    gridMode: 'browse' | 'edit',
     options?: {
       badge?: 'add' | 'remove';
       canAdd?: boolean;
@@ -282,7 +280,7 @@ export function HomeQuickServicesSheet({
               labelGap={labelGap}
               mode={mode}
               onPress={
-                bodyMode === 'browse' &&
+                gridMode === 'browse' &&
                 (item.id === 'amlAutoRule' ||
                   item.id === 'amlQueryRecord' ||
                   item.id === 'whitelist' ||
@@ -355,7 +353,7 @@ export function HomeQuickServicesSheet({
 
       {QUICK_SERVICE_SECTIONS.map((section) => (
         <SectionBlock key={section.id} title={t(section.titleKey)} gap={sectionTitleGap}>
-          {renderGrid(section.items)}
+          {renderGrid(section.items, 'browse')}
         </SectionBlock>
       ))}
     </View>
@@ -382,31 +380,51 @@ export function HomeQuickServicesSheet({
 
       {QUICK_SERVICE_SECTIONS.map((section) => (
         <SectionBlock key={section.id} title={t(section.titleKey)} gap={sectionTitleGap}>
-          {renderGrid(section.items, { badge: 'add', canAdd: true })}
+          {renderGrid(section.items, 'edit', { badge: 'add', canAdd: true })}
         </SectionBlock>
       ))}
     </View>
   );
 
+  const browseTitle = t('home.quickServicesTitle');
+  const editTitle = t('home.quickServiceEdit');
+
   return (
-    <EgSheets
-      visible={visible}
-      onDismiss={onDismiss}
-      mode={mode}
-      detents={['medium', 'large']}
-      initialDetent="large"
-      detent={sheetDetent}
-      onDetentChange={setSheetDetent}
-      title={t('home.quickServicesTitle')}
-      showTitle
-      showLeft={navEditing}
-      onBack={cancelEdit}
-      showRight
-      rightAction={editRightAction}
-      dismissible
-      showActions={false}
-    >
-      {bodyMode === 'edit' ? editBody : browseBody}
-    </EgSheets>
+    <>
+      <EgSheets
+        visible={visible}
+        onDismiss={handleBrowseDismiss}
+        mode={mode}
+        detents={['medium', 'large']}
+        initialDetent="large"
+        detent={browseDetent}
+        onDetentChange={setBrowseDetent}
+        title={browseTitle}
+        showTitle
+        {...cregisEgSheetsScrollEdgeProps}
+        dismissible
+        showActions={false}
+      >
+        {browseBody}
+      </EgSheets>
+      <EgSheets
+        visible={visible && editOpen}
+        onDismiss={handleEditDismiss}
+        mode={mode}
+        detents={['medium', 'large']}
+        initialDetent="large"
+        detent={editDetent}
+        onDetentChange={setEditDetent}
+        title={editTitle}
+        showTitle
+        {...cregisEgSheetsScrollEdgeProps}
+        showRight
+        rightAction={editRightAction}
+        dismissible
+        showActions={false}
+      >
+        {editBody}
+      </EgSheets>
+    </>
   );
 }

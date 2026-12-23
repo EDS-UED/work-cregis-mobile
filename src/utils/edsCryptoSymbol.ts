@@ -18,7 +18,6 @@ const CURRENCY_TO_EDS_CRYPTO_SYMBOL: Record<string, string> = {
   LTC: 'eds-ltc-litecoin',
   MNT: 'eds-mnt-mantle',
   TON: 'eds-ton-toncoin',
-  TRX: 'eds-trx-tron',
   USDT: 'eds-usdt-tether usd',
   XLM: 'eds-xlm-stellar',
   ZEC: 'eds-zec-zcash',

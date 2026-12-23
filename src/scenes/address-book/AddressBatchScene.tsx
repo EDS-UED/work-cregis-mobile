@@ -1,14 +1,11 @@
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useLayoutEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
-import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FullWindowOverlay } from 'react-native-screens';
 
 import { EgDivider, EgSymbol } from '@/eds/home-ui';
-import { EgInput } from '@/eds/input';
 import { EgTag } from '@/eds/tag';
 import { EgLink } from '@/eds/link-button';
 import {
@@ -16,55 +13,14 @@ import {
   shouldUseEgNavBarNativeStack,
 } from '@/eds/nav-bar';
 import { EgDecorButton } from '@/eds/scene-buttons';
-import { EgSheets } from '@/eds/sheets';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import type { HomeStackParamList } from '@/navigation/types';
 import { useAddressAddFlow } from '@/scenes/address-book/addressAddFlow';
-import { AddressFlowNotice } from '@/scenes/address-book/AddressFlowNotice';
+import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
-import { useHomeStore } from '@/store';
+import { presentCregisVerify } from '@/store';
 import { edsPx } from '@/utils/edsTheme';
-import { maskEmail } from '@/utils/maskEmail';
-
-const RESEND_SECONDS = 60;
-const NOTICE_MS = 2000;
-
-function fieldTrailing(trailing: ReactNode) {
-  return { trailing } as object;
-}
-
-/** 输入框内右侧动作。EgLink 会把自己钉在行顶，文字会冒出灰底。 */
-function FieldTrailingLabel({
-  label,
-  tone,
-  onPress,
-}: {
-  label: string;
-  tone: 'brand' | 'secondary';
-  onPress?: () => void;
-}) {
-  const { colors } = useEdsTheme();
-  const color = String(tone === 'brand' ? colors['text-brand'] : colors['text-base-tertiary']);
-  const text = (
-    <SceneText variant="bodySmall" style={{ color }}>
-      {label}
-    </SceneText>
-  );
-  if (!onPress) {
-    return <View style={{ alignSelf: 'center', flexShrink: 0 }}>{text}</View>;
-  }
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={{ alignSelf: 'center', flexShrink: 0 }}
-    >
-      {text}
-    </Pressable>
-  );
-}
 
 function shortenAddress(address: string): string {
   if (address.length <= 12) return address;
@@ -89,17 +45,7 @@ export function AddressBatchScene() {
   const saveLabel = t('home.quickServiceSave');
   const buttonHeight = edsPx(spacing['button-lg']);
   const dockBottom = Math.max(insets.bottom, edsPx(spacing['spacing-5']));
-  const iconPx = edsPx(spacing['symbol-sm']);
-  const accountEmail = useHomeStore((state) => state.accountEmail);
-  const [mfaOpen, setMfaOpen] = useState(false);
-  const [emailCode, setEmailCode] = useState('');
-  const [googleCode, setGoogleCode] = useState('');
-  const [seconds, setSeconds] = useState(RESEND_SECONDS);
-  const [sentTick, setSentTick] = useState(0);
-  const [sentVisible, setSentVisible] = useState(false);
-  const confirmLabel = t('profile.identitySentConfirm');
-  const placeholder = t('profile.identityPhonePlaceholder');
-  const canPassMfa = emailCode.trim().length > 0 && googleCode.trim().length > 0;
+  const iconPx = edsPx(spacing['symbol-md']);
 
   const leave = (commit: boolean) => {
     if (commit) confirm();
@@ -107,30 +53,18 @@ export function AddressBatchScene() {
     navigation.navigate('Whitelist');
   };
 
-  useEffect(() => {
-    if (!mfaOpen) return;
-    const timer = setInterval(() => {
-      setSeconds((current) => (current <= 1 ? 0 : current - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [mfaOpen]);
-
-  useEffect(() => {
-    if (sentTick === 0) return;
-    setSentVisible(true);
-    const timer = setTimeout(() => setSentVisible(false), NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [sentTick]);
-
   const openMfa = () => {
-    setMfaOpen(true);
-    setSeconds(RESEND_SECONDS);
-    setSentTick((current) => current + 1);
-  };
-
-  const resendEmailCode = () => {
-    setSeconds(RESEND_SECONDS);
-    setSentTick((current) => current + 1);
+    presentCregisVerify({
+      type: 'email',
+      validate: isCregisMockTradePassword,
+      onSuccess: () => {
+        presentCregisVerify({
+          type: 'google',
+          validate: isCregisMockTradePassword,
+          onSuccess: () => leave(true),
+        });
+      },
+    });
   };
 
   useLayoutEffect(() => {
@@ -162,17 +96,7 @@ export function AddressBatchScene() {
     } as Parameters<NavigationProp<HomeStackParamList>['setOptions']>[0]);
   }, [addLabel, cancelLabel, mode, nativeNavBar, navigation]);
 
-  const resendAction = t('home.addressMfaEmailResendAction');
-  const pasteLabel = t('home.addressMfaPaste');
-  const emailTrailing =
-    seconds > 0 ? (
-      <FieldTrailingLabel label={t('home.addressMfaEmailResend', { seconds })} tone="secondary" />
-    ) : (
-      <FieldTrailingLabel label={resendAction} tone="brand" onPress={resendEmailCode} />
-    );
-
   return (
-    <View style={{ flex: 1 }}>
     <SceneScaffold
       title={title}
       showNavBack={false}
@@ -291,98 +215,5 @@ export function AddressBatchScene() {
         {drafts.length === 0 ? null : <EgDivider variant="module" mode={mode} />}
       </View>
     </SceneScaffold>
-    <EgSheets
-      visible={mfaOpen}
-      onDismiss={() => setMfaOpen(false)}
-      mode={mode}
-      detents={['adaptive']}
-      initialDetent="adaptive"
-      showTitle={false}
-      showLeft={false}
-      showRight={false}
-      contentStyle={{ paddingTop: edsPx(spacing['spacing-5']) }}
-      dismissible
-      testID="address-mfa-sheet"
-      actions={
-        <EgDecorButton
-          label={confirmLabel}
-          mode={mode}
-          size="lg"
-          figmaType="primary"
-          disabled={!canPassMfa}
-          accessibilityLabel={confirmLabel}
-          onPress={() => {
-            if (!canPassMfa) return;
-            setMfaOpen(false);
-            leave(true);
-          }}
-          style={{ alignSelf: 'stretch' }}
-        />
-      }
-    >
-      <View style={{ gap: edsPx(spacing['spacing-5']) }}>
-        <View style={{ gap: edsPx(spacing['spacing-2']) }}>
-          <SceneText variant="headline">{t('home.addressMfaTitle')}</SceneText>
-          <SceneText variant="bodySmallSecondary">{t('home.addressMfaBody')}</SceneText>
-        </View>
-        <View style={{ gap: edsPx(spacing['spacing-2']) }}>
-          <SceneText variant="bodyMediumStrong">{t('home.addressMfaEmailCode')}</SceneText>
-          <EgInput
-            {...fieldTrailing(emailTrailing)}
-            mode={mode}
-            value={emailCode}
-            placeholder={placeholder}
-            showClear={false}
-            accessibilityLabel={t('home.addressMfaEmailCode')}
-            onChangeText={setEmailCode}
-          />
-          <SceneText variant="bodySmallSecondary">
-            {t('home.addressMfaEmailSent', { email: maskEmail(accountEmail) })}
-          </SceneText>
-        </View>
-        <View style={{ gap: edsPx(spacing['spacing-2']) }}>
-          <SceneText variant="bodyMediumStrong">{t('home.addressMfaGoogleCode')}</SceneText>
-          <EgInput
-            {...fieldTrailing(
-              <FieldTrailingLabel
-                label={pasteLabel}
-                tone="brand"
-                onPress={() => {
-                  void Clipboard.getStringAsync().then((value) => {
-                    const next = value.trim();
-                    if (next) setGoogleCode(next);
-                  });
-                }}
-              />,
-            )}
-            mode={mode}
-            value={googleCode}
-            placeholder={placeholder}
-            showClear={false}
-            accessibilityLabel={t('home.addressMfaGoogleCode')}
-            onChangeText={setGoogleCode}
-          />
-        </View>
-      </View>
-    </EgSheets>
-    {sentVisible && mfaOpen ? (
-      <FullWindowOverlay>
-        <View
-          pointerEvents="box-none"
-          style={{
-            position: 'absolute',
-            top: insets.top,
-            left: 0,
-            right: 0,
-            alignItems: 'center',
-          }}
-        >
-          <View pointerEvents="none">
-            <AddressFlowNotice kind="pill" label={t('home.addressMfaSent')} />
-          </View>
-        </View>
-      </FullWindowOverlay>
-    ) : null}
-    </View>
   );
 }

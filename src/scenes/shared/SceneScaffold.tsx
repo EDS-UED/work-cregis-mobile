@@ -30,6 +30,7 @@ import {
 } from '@/scenes/shared/CregisSplitPage';
 import { EdsGlassScreenShell } from '@/scenes/shared/EdsGlassScreenShell';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { useMultiSignInviteBannerReserve } from '@/scenes/shared/useMultiSignInviteBannerReserve';
 import {
   TabContentWaveBlock,
   TabContentWaveScope,
@@ -85,8 +86,13 @@ type SceneScaffoldProps = PropsWithChildren<{
   bodyScrollOverlay?: ReactNode;
   /** 正文 `ScrollView` ref（与 {@link bodyScrollOverlay} 联动）。 */
   onBodyScrollRef?: (ref: ComponentRef<typeof ScrollView> | null) => void;
-  /** Tab 根屏 · 切换 Tab 时内容波浪（单块包整段正文）。 */
+  /**
+   * Tab 根屏 · 切换 Tab 时内容波浪（单块包整段正文）。
+   * 同 `EgPage` `contentWaveBlockCount`（须 > 0 且栈 `egContentWave` / 根 Tab `EgPageContentWaveScopeProvider`）。
+   */
   tabContentWaveBlockCount?: number;
+  /** {@link tabContentWaveBlockCount} 别名 · 与 EgPage 命名一致。 */
+  contentWaveBlockCount?: number;
   /** 钉在正文顶部（分段、搜索）· 不随列表滚走。ScrollView 仍是屏内首子，以保留 iOS 26 顶栏滚动。 */
   pinnedHeader?: ReactNode;
 }>;
@@ -112,9 +118,11 @@ export function SceneScaffold({
   bodyScrollOverlay,
   onBodyScrollRef,
   tabContentWaveBlockCount,
+  contentWaveBlockCount,
   pinnedHeader,
   children,
 }: SceneScaffoldProps) {
+  const resolvedContentWaveBlocks = contentWaveBlockCount ?? tabContentWaveBlockCount;
   const { colors, mode, spacing } = useEdsTheme();
   const navigation = useNavigation();
   const nativeHeaderHeight = useHeaderHeight();
@@ -153,9 +161,10 @@ export function SceneScaffold({
   const resolvedNavToContentGap = navToContentGap ?? navContentGap;
   const backLabel = t('common.back');
 
-  const nativeScrollPaddingTop = resolvedNavToContentGap;
+  const inviteBannerReserve = useMultiSignInviteBannerReserve();
+  const nativeScrollPaddingTop = resolvedNavToContentGap + inviteBannerReserve;
   const nativeScrollPaddingBottom = tabBarReserve;
-  const overlayScrollPaddingTop = topReserve + resolvedNavToContentGap;
+  const overlayScrollPaddingTop = topReserve + resolvedNavToContentGap + inviteBannerReserve;
   const overlayScrollPaddingBottom = overlayBottomReserve;
 
   const registerPaneNavBar = useCregisSplitNavBarRegistry();
@@ -336,8 +345,8 @@ export function SceneScaffold({
   );
 
   const body =
-    tabContentWaveBlockCount != null && tabContentWaveBlockCount > 0 ? (
-      <TabContentWaveScope blockCount={tabContentWaveBlockCount}>
+    resolvedContentWaveBlocks != null && resolvedContentWaveBlocks > 0 ? (
+      <TabContentWaveScope blockCount={resolvedContentWaveBlocks}>
         <TabContentWaveBlock index={0}>{bodyCore}</TabContentWaveBlock>
       </TabContentWaveScope>
     ) : (
@@ -375,7 +384,10 @@ export function SceneScaffold({
   /** 原生透明顶栏用系统栏高；overlay 顶栏用 EDS 预留。分段和搜索放在列表滚动区之外。 */
   const pinnedTopGap = overlayNav
     ? overlayScrollPaddingTop
-    : nativeHeaderHeight + resolvedNavToContentGap;
+    : nativeHeaderHeight + resolvedNavToContentGap + inviteBannerReserve;
+  const pinnedListPaddingBottom = overlayNav
+    ? overlayScrollPaddingBottom
+    : insets.bottom + (contentPaddingBottom ?? edsSceneContentInset(spacing));
   const pinnedChrome = pinnedHeader ? (
     <View
       style={[
@@ -392,10 +404,6 @@ export function SceneScaffold({
       {pinnedHeader}
     </View>
   ) : null;
-  const pinnedListPaddingBottom = overlayNav
-    ? overlayScrollPaddingBottom
-    : insets.bottom + (contentPaddingBottom ?? edsSceneContentInset(spacing));
-
   if (pane) {
     const paneBottomReserve = overlayNav
       ? egTabBarScrollContentReserveWithSafeArea(insets.bottom)
@@ -414,7 +422,7 @@ export function SceneScaffold({
           fixedBottomChrome ? { gap: 0 } : null,
           {
             flexGrow: 1,
-            paddingTop: pane.contentInsets.top + resolvedNavToContentGap,
+            paddingTop: pane.contentInsets.top + resolvedNavToContentGap + inviteBannerReserve,
             paddingBottom:
               paneBottomReserve +
               (fixedBottomChrome ? 0 : (contentPaddingBottom ?? sceneContentPaddingBottom)) +

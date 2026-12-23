@@ -1,9 +1,18 @@
 import { shellDebugNavigationRef } from '@/dev/shell-debug/shellDebugNavigation';
 
-/** QA 通用态 · 回到首页主屏演示。 */
+/** QA · 回到首页主屏并套用场景态。 */
 export function shellDebugNavigateToHomeMain() {
-  if (!shellDebugNavigationRef.isReady()) {
+  const go = () => {
+    if (!shellDebugNavigationRef.isReady()) {
+      return false;
+    }
+    shellDebugNavigationRef.navigate('Home', { screen: 'HomeMain' });
+    return true;
+  };
+  if (go()) {
     return;
   }
-  shellDebugNavigationRef.navigate('Home', { screen: 'HomeMain' });
+  requestAnimationFrame(() => {
+    go();
+  });
 }

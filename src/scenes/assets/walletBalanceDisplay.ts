@@ -1,6 +1,9 @@
 import type { WalletAssetItem, WalletSwitcherItem } from '@/store/useAssetsStore';
 import { WALLET_MOCK_USD_UNIT_PRICES } from '@/scenes/assets/walletCurrencyMock';
-import { formatTrimmedAmount, formatTrimmedFiatAmount } from '@/utils/formatTrimmedAmount';
+import {
+  formatDisplayCryptoAmount,
+  formatTrimmedFiatAmount,
+} from '@/utils/formatTrimmedAmount';
 
 /** 解析链上/数量展示（如 `12,420.10`）为数值。 */
 export function parseWalletAssetBalance(display: string): number {
@@ -36,7 +39,7 @@ export function formatWalletAssetQuantityDisplay(
   if (!balanceVisible) {
     return '****';
   }
-  return formatTrimmedAmount(parseWalletAssetBalance(item.balance));
+  return formatDisplayCryptoAmount(item.balance);
 }
 
 export function formatWalletAssetUsdDisplay(

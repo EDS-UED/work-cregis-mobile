@@ -2,13 +2,12 @@ import { useNavigation } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
-import { EgVerify, EgVerifyPage, type EgVerifyType } from '@/eds/verify';
+import { EgVerifyPage, type EgVerifyType } from '@/eds/verify';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import {
   type CregisVerifyPopOutcome,
   useCregisVerifyOverlay,
 } from '@/scenes/shared/cregisVerifyOverlayContext';
-import { cregisVerifyOtpPointerColorToken } from '@/scenes/shared/cregisVerifyOtpInputChrome';
 import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
 import { useEgVerifyConfirmFlow } from '@/scenes/shared/useEgVerifyConfirmFlow';
 import { useEgVerifySuccessDismiss } from '@/scenes/shared/useEgVerifySuccessDismiss';
@@ -18,7 +17,7 @@ type CregisVerifyOverlayScreenProps = {
   presentationKey: number;
 };
 
-/** 浮层内 Verify 屏 — `EgVerifyPage` + `navigation.goBack()` 离场（与左上角关闭同路径）。 */
+/** 浮层验证 — `EgVerifyPage` 扁平 API（与 Showcase `verify-demo` 一致）。 */
 export function CregisVerifyOverlayScreen({ presentationKey }: CregisVerifyOverlayScreenProps) {
   const navigation = useNavigation();
   const { finishVerifyPage, exitOverlay } = useCregisVerifyOverlay();
@@ -84,24 +83,21 @@ export function CregisVerifyOverlayScreen({ presentationKey }: CregisVerifyOverl
   useEgVerifySuccessDismiss(verifyState, presentationKey, request != null, handleSuccessDismissed);
 
   const verifyType: EgVerifyType = request?.type ?? 'trade-password';
-  const otpCellPointerColorToken = cregisVerifyOtpPointerColorToken(verifyType);
 
   return (
-    <EgVerifyPage mode={mode} onDismiss={handleCancel} keyboardShouldPersistTaps="handled">
-      <EgVerify
-        key={`${presentationKey}-${verifyType}`}
-        type={verifyType}
-        layout="page"
-        state={verifyState}
-        failureCount={failureCount}
-        value={password}
-        onChangeText={setPassword}
-        onConfirm={handleConfirmWithValue}
-        onLockedConfirm={handleCancel}
-        otpCellPointerColorToken={otpCellPointerColorToken}
-        mode={mode}
-        testID="cregis-verify-gate"
-      />
-    </EgVerifyPage>
+    <EgVerifyPage
+      key={`${presentationKey}-${verifyType}`}
+      mode={mode}
+      onDismiss={handleCancel}
+      keyboardShouldPersistTaps="handled"
+      type={verifyType}
+      state={verifyState}
+      failureCount={failureCount}
+      value={password}
+      onChangeText={setPassword}
+      onConfirm={handleConfirmWithValue}
+      onLockedConfirm={handleCancel}
+      testID="cregis-verify-gate"
+    />
   );
 }

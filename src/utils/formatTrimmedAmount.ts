@@ -32,3 +32,42 @@ export function formatTrimmedAmount(
 export function formatTrimmedFiatAmount(amount: number): string {
   return formatTrimmedAmount(amount, 2);
 }
+
+function parseDisplayAmount(value: string): number | null {
+  const amount = Number(value.replace(/,/g, '').trim());
+  return Number.isFinite(amount) ? amount : null;
+}
+
+/** Mock / 列表金额串 · 只去小数尾随 0，保留原有效位。无法解析时原样返回。 */
+export function formatDisplayCryptoAmount(value: string): string {
+  const trimmed = value.trim();
+  const negative = trimmed.startsWith('-');
+  const raw = (negative ? trimmed.slice(1) : trimmed).replace(/,/g, '');
+  if (!/^\d+(\.\d+)?$/.test(raw)) {
+    return value;
+  }
+  const [integerPart, fractionPart] = raw.split('.');
+  const groupedInteger = Number(integerPart).toLocaleString('en-US');
+  const sign = negative ? '-' : '';
+  if (fractionPart == null) {
+    return `${sign}${groupedInteger}`;
+  }
+  const stripped = fractionPart.replace(/0+$/, '');
+  return stripped.length > 0 ? `${sign}${groupedInteger}.${stripped}` : `${sign}${groupedInteger}`;
+}
+
+/** Mock / 详情法币串 · 最多 2 位后再去尾随 0。无法解析时原样返回。 */
+export function formatDisplayFiatAmount(value: string): string {
+  const amount = parseDisplayAmount(value);
+  return amount == null ? value : formatTrimmedFiatAmount(amount);
+}
+
+const AMOUNT_IN_TEXT =
+  /(?<![\d.])([+-]?)((?:\d{1,3}(?:,\d{3})+)|\d+)\.(\d+)(?![\d.])/g;
+
+/** 正文里的金额小数去掉尾随 0，保留原有效位。 */
+export function formatDisplayAmountsInText(value: string): string {
+  return value.replace(AMOUNT_IN_TEXT, (_match, sign: string, integer: string, fraction: string) => {
+    return `${sign}${formatDisplayCryptoAmount(`${integer}.${fraction}`)}`;
+  });
+}

@@ -1,28 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { EgToast, EG_TOAST_DEFAULT_DWELL_MS, resolveFloatMotionTokens } from '@/eds/feedback';
+import {
+  EgStatusCard,
+  EgToast,
+  EG_STATUS_CARD_DEFAULT_DWELL_MS,
+  EG_TOAST_DEFAULT_DWELL_MS,
+  resolveFloatMotionTokens,
+} from '@/eds/feedback';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { useCregisToastStore } from '@/store/useCregisToastStore';
+import {
+  useCregisToastStore,
+  type CregisOverlayFeedbackVariant,
+} from '@/store/useCregisToastStore';
 
-/** 与 `EgToast` 内 opacity timing 一致，略加余量给 spring 收尾。 */
-const toastExitMs = resolveFloatMotionTokens().opacityDurationMs + 120;
+/** 与 float 出场 timing 一致，略加余量给 spring 收尾。 */
+const overlayExitMs = resolveFloatMotionTokens().opacityDurationMs + 120;
 
 /**
- * App 根吐司 — Showcase `toast-demo`：
+ * App 根浮层反馈 — Showcase `toast-demo` / `status-card-demo`：
  * 保持挂载 · `visible` false→true 触发 float 入场 · 停留结束先出场再清 store。
  */
 export function CregisAppToast() {
   const { mode } = useEdsTheme();
+  const variant = useCregisToastStore((state) => state.variant);
   const message = useCregisToastStore((state) => state.message);
   const hide = useCregisToastStore((state) => state.hide);
   const [visible, setVisible] = useState(false);
   const [label, setLabel] = useState<string | null>(null);
+  const [activeVariant, setActiveVariant] = useState<CregisOverlayFeedbackVariant | null>(null);
   const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const enterFrame = useRef<number | null>(null);
 
   useEffect(() => {
-    if (message == null) {
+    if (message == null || variant == null) {
       return;
     }
     if (exitTimer.current != null) {
@@ -34,12 +45,13 @@ export function CregisAppToast() {
       enterFrame.current = null;
     }
     setLabel(message);
+    setActiveVariant(variant);
     setVisible(false);
     enterFrame.current = requestAnimationFrame(() => {
       enterFrame.current = null;
       setVisible(true);
     });
-  }, [message]);
+  }, [message, variant]);
 
   useEffect(
     () => () => {
@@ -60,8 +72,9 @@ export function CregisAppToast() {
     exitTimer.current = setTimeout(() => {
       exitTimer.current = null;
       setLabel(null);
+      setActiveVariant(null);
       hide();
-    }, toastExitMs);
+    }, overlayExitMs);
   }, [hide]);
 
   const handleDwellEnd = useCallback(() => {
@@ -69,20 +82,29 @@ export function CregisAppToast() {
     clearAfterExit();
   }, [clearAfterExit]);
 
-  if (label == null) {
-    return null;
-  }
+  const showOverlay = visible && label != null && activeVariant != null;
 
   return (
     <View pointerEvents="box-none" style={styles.host}>
-      <EgToast
-        overlay
-        visible={visible}
-        mode={mode}
-        label={label}
-        dwellDurationMs={EG_TOAST_DEFAULT_DWELL_MS}
-        onDwellEnd={handleDwellEnd}
-      />
+      {activeVariant === 'status-card' ? (
+        <EgStatusCard
+          overlay
+          visible={showOverlay}
+          mode={mode}
+          label={label ?? ''}
+          dwellDurationMs={EG_STATUS_CARD_DEFAULT_DWELL_MS}
+          onDwellEnd={handleDwellEnd}
+        />
+      ) : (
+        <EgToast
+          overlay
+          visible={showOverlay}
+          mode={mode}
+          label={label ?? ''}
+          dwellDurationMs={EG_TOAST_DEFAULT_DWELL_MS}
+          onDwellEnd={handleDwellEnd}
+        />
+      )}
     </View>
   );
 }
