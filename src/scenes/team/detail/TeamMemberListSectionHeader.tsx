@@ -26,7 +26,7 @@ export function TeamMemberListSectionHeader({ bucket, label }: TeamMemberListSec
   const sectionInset = edsSceneContentInset(spacing);
   const labelColor = String(colors['text-base-secondary']);
   const leadIcon = teamMemberSectionHeaderIcon(bucket);
-  const iconPx = edsPx(spacing['symbol-xs']);
+  const iconPx = edsPx(spacing['symbol-sm']);
   const labelLineHeight = edsPx(typography['line-height-body-small']);
   const iconLabelGap = teamMemberSectionHeaderIconLabelGap(spacing);
   const iconColorToken = teamMemberSectionHeaderIconColor(bucket);

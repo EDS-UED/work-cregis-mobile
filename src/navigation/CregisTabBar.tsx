@@ -9,12 +9,14 @@ import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { useEdsThemeEpoch } from '@/hooks/EdsThemeEpochContext';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { appLocaleToCregisTabBarLabelLocale } from '@/navigation/cregisTabBarLocale';
 
 /** Android / iOS ≤25 — RN 自定义 tabBar；iOS 26+ 走 `RootTabNavigator` 系统 Tab 条。 */
 export function CregisTabBar({ state, navigation, descriptors }: BottomTabBarProps) {
   const { mode } = useEdsTheme();
+  const themeEpoch = useEdsThemeEpoch();
   const { i18n } = useTranslation();
   const tabBarLocale = appLocaleToCregisTabBarLabelLocale(i18n.language);
   const items = useMemo(
@@ -30,6 +32,7 @@ export function CregisTabBar({ state, navigation, descriptors }: BottomTabBarPro
   return (
     <EgTabBarBottomTabsDock>
       <EgTabBar
+        key={`cregis-tab-bar-${mode}-${themeEpoch}`}
         testID="cregis-tab-bar"
         mode={mode}
         items={items}

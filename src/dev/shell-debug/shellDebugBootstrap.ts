@@ -53,7 +53,7 @@ export function ensureShellDebugBootstrap() {
     {
       id: 'qa:home-empty',
       label: '空页面',
-      description: '待办区空状态 · 标准空页面',
+      description: '待办空状态',
       pageKey: '*',
       apply: () => {
         setHomePreview('empty');
@@ -63,7 +63,7 @@ export function ensureShellDebugBootstrap() {
     {
       id: 'qa:home-init-skeleton',
       label: '初始化',
-      description: '首屏结构骨架 · 资产区与入口占位',
+      description: '首屏骨架',
       pageKey: '*',
       apply: () => {
         setHomePreview('page-skeleton');
@@ -73,7 +73,7 @@ export function ensureShellDebugBootstrap() {
     {
       id: 'qa:home-loading-skeleton',
       label: '加载中',
-      description: '布局已就绪 · 列表区数据骨架',
+      description: '列表骨架',
       pageKey: '*',
       apply: () => {
         setHomePreview('data-skeleton');
@@ -93,8 +93,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-approval-default',
-      label: '待审批·有权限(2)',
-      description: '生产两条待审批 · 当前账号为审批人',
+      label: '审批（有权限·2条）',
+      description: '当前账号可审批',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -104,8 +104,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-approval-denied',
-      label: '待审批·无权限',
-      description: '无审批操作权限 · 不展示待审批数据',
+      label: '审批（无权限）',
+      description: '列表无待审批',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -115,8 +115,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-verify-success',
-      label: '验证后·操作成功',
-      description: '两条待审批 · 验证通过后吐司「操作成功」',
+      label: '审批（验证·成功）',
+      description: '通过后 StatusCard',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -127,8 +127,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-verify-processed',
-      label: '验证后·已处理',
-      description: '两条待审批 · 验证通过后吐司「该交易已被处理」',
+      label: '审批（验证·已处理）',
+      description: '通过后提示已处理',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -139,8 +139,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-default',
-      label: '待签名·默认',
-      description: '有签名权限 · 单签 · 校验全部通过',
+      label: '签名（默认）',
+      description: '单签 · 校验通过',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -150,8 +150,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-denied',
-      label: '待签名·无权限',
-      description: '无签名操作权限 · 不展示待签名数据',
+      label: '签名（无权限）',
+      description: '列表无待签名',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -162,8 +162,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-processed',
-      label: '待签名·已处理',
-      description: '点签名提示「该交易已被处理」并刷新',
+      label: '签名（已处理）',
+      description: '点签名为已处理',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -174,8 +174,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-shard',
-      label: '待签名·未导入分片',
-      description: '点签名弹出分片导入引导',
+      label: '签名（未导入分片）',
+      description: '弹分片引导',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -187,8 +187,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-blacklist',
-      label: '待签名·黑名单',
-      description: '接收方为黑名单 · 弹窗建议驳回',
+      label: '签名（黑名单）',
+      description: '建议驳回',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -199,8 +199,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-balance',
-      label: '待签名·余额不足',
-      description: '点签名提示「余额不足」',
+      label: '签名（余额不足）',
+      description: 'Toast 余额不足',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -211,8 +211,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-quota-team',
-      label: '待签名·额度不足',
-      description: '团队余额不足 · 弹窗「提币额度不足」',
+      label: '签名（额度不足）',
+      description: '弹额度不足',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -227,8 +227,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-quota-fee',
-      label: '待签名·超额服务费',
-      description: '额度不足但团队余额充足 · 可继续发送',
+      label: '签名（超额服务费）',
+      description: '可继续发送',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -244,8 +244,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-multi',
-      label: '待签名·多签',
-      description: '验证通过进入发起人等待页',
+      label: '签名（多签）',
+      description: '进等待页',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -256,8 +256,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-invite-one',
-      label: '多签邀请·1笔',
-      description: '顶部邀请条 · 点击直达邀请详情',
+      label: '签名（邀请·1笔）',
+      description: '条进详情',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -267,8 +267,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-invite-many',
-      label: '多签邀请·多笔',
-      description: '顶部邀请条 · 点击弹出待处理列表',
+      label: '签名（邀请·多笔）',
+      description: '条进列表',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -278,8 +278,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-invite-expired',
-      label: '多签邀请·已过期',
-      description: '点加入提示「邀请已过期」',
+      label: '签名（邀请·过期）',
+      description: '加入已过期',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -289,8 +289,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-member-left',
-      label: '多签·成员离开',
-      description: '等待页弹窗「签名失败」',
+      label: '签名（成员离开）',
+      description: '等待页签名失败',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -302,8 +302,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-sign-network',
-      label: '多签·网络异常',
-      description: '签名页失败后引导切换 MPC 网络',
+      label: '签名（网络异常）',
+      description: '引导切 MPC 网络',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -315,8 +315,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-callback-default',
-      label: '异常回调·默认',
-      description: '可查看 · 可推单/忽略 · Google 验证',
+      label: '回调（默认）',
+      description: '可推单/忽略',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -326,8 +326,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-callback-no-view',
-      label: '异常回调·无查看权限',
-      description: '无项目查看权限 · 异常回调为空',
+      label: '回调（无查看）',
+      description: '列表为空',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();
@@ -338,8 +338,8 @@ export function ensureShellDebugBootstrap() {
     },
     {
       id: 'qa:home-todo-callback-no-operate',
-      label: '异常回调·无操作权限',
-      description: '可查看 · 不显示推单/忽略',
+      label: '回调（无操作）',
+      description: '无推单/忽略',
       pageKey: 'HomeMain',
       apply: () => {
         resetHomeTodoQa();

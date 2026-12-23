@@ -45,7 +45,7 @@ export function AddressBatchScene() {
   const saveLabel = t('home.quickServiceSave');
   const buttonHeight = edsPx(spacing['button-lg']);
   const dockBottom = Math.max(insets.bottom, edsPx(spacing['spacing-5']));
-  const iconPx = edsPx(spacing['symbol-sm']);
+  const iconPx = edsPx(spacing['symbol-md']);
 
   const leave = (commit: boolean) => {
     if (commit) confirm();

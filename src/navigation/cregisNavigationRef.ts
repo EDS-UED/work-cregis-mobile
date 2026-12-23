@@ -14,6 +14,9 @@ let focusedRouteName: string | undefined;
 const routeListeners = new Set<RouteListener>();
 
 export function setCregisFocusedRouteName(name: string | undefined) {
+  if (focusedRouteName === name) {
+    return;
+  }
   focusedRouteName = name;
   routeListeners.forEach((listener) => listener(name));
 }

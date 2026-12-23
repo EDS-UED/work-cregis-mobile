@@ -13,7 +13,7 @@ import { MultiSignTxInfo } from '@/scenes/home/multisign/MultiSignTxInfo';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import {
-  showCregisToast,
+  showCregisStatusCard,
   useHomeMultiSignStore,
   useHomeStore,
   type HomeMultiSignSession,
@@ -57,7 +57,7 @@ export function MultiSignSigningScene() {
         useHomeStore.getState().removeTodoItem(snapshot.todoId);
       }
       clearSession();
-      showCregisToast(t('home.multiSignTxSent'));
+      showCregisStatusCard(t('home.multiSignTxSent'));
       leaveMultiSignToHome(navigation);
     }, 2600);
     return () => {

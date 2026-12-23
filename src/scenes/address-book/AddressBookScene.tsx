@@ -37,7 +37,7 @@ import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { LIST_ROW_CHEVRON_STROKE_TOKEN } from '@/scenes/shared/listDisclosureChevron';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
-import { showCregisToast } from '@/store';
+import { showCregisStatusCard, showCregisToast } from '@/store';
 import { edsCryptoSymbolForCurrency } from '@/utils/edsCryptoSymbol';
 import { edsPx } from '@/utils/edsTheme';
 
@@ -382,7 +382,7 @@ export function AddressBookScene() {
       ]);
       setSection(pending.list);
     }
-    if (notice === 'success') showCregisToast(t('home.addressMfaSuccess'));
+    if (notice === 'success') showCregisStatusCard(t('home.addressMfaSuccess'));
   }, [flowNotice, pendingBatch, t]);
 
   const openEdit = (entry: AddressBookEntry) => {

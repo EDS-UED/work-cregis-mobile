@@ -11,12 +11,7 @@ import { useEgVerifyConfirmFlow } from '@/scenes/shared/useEgVerifyConfirmFlow';
 import { useEgVerifySuccessDismiss } from '@/scenes/shared/useEgVerifySuccessDismiss';
 import { useHomeStore } from '@/store';
 
-function maskSignInEmail(email: string): string {
-  const at = email.indexOf('@');
-  if (at <= 1) return email;
-  const local = email.slice(0, at);
-  return `${local[0]}${'*'.repeat(local.length - 1)}${email.slice(at)}`;
-}
+import { maskEmail } from '@/utils/maskEmail';
 
 /** 注册邮箱验证 · `EgVerifyPage` type `email`。 */
 export function SignInCodeScene() {
@@ -59,7 +54,7 @@ export function SignInCodeScene() {
       failureCount={failureCount}
       value={code}
       onChangeText={setCode}
-      verification={t('welcome.codeBody', { email: maskSignInEmail(email) })}
+      verification={t('welcome.codeBody', { email: maskEmail(email) })}
       onConfirm={handleConfirm}
       onLockedConfirm={() => navigation.goBack()}
       onResend={() => {

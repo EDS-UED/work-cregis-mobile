@@ -18,7 +18,7 @@ import { MultiSignMemberList } from '@/scenes/home/multisign/MultiSignMemberList
 import { MultiSignTxInfo } from '@/scenes/home/multisign/MultiSignTxInfo';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
-import { showCregisToast, useHomeMultiSignStore, useHomeStore } from '@/store';
+import { showCregisStatusCard, useHomeMultiSignStore, useHomeStore } from '@/store';
 import { edsPx } from '@/utils/edsTheme';
 import { mpcNetworkLabel } from '@/utils/mpcNetworkLabel';
 
@@ -48,7 +48,7 @@ export function MultiSignParticipantWaitScene() {
         useHomeStore.getState().removeTodoItem(todoId);
       }
       clearSession();
-      showCregisToast(t('home.multiSignTxSent'));
+      showCregisStatusCard(t('home.multiSignTxSent'));
       leaveMultiSignToHome(navigation);
     }, 4200);
     return () => {

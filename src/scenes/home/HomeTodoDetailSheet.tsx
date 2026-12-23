@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, StyleSheet, View } from 'react-native';
+import { Keyboard, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
 import { EgAvatar } from '@/eds/button-glass';
 import { EgDivider, EgSymbol } from '@/eds/home-ui';
-import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
 import {
   EgEdsAnimaDeformSwap,
   EgSheets,
   useEgSheets,
   useEgSheetsExpandContentActive,
+  type EgSheetsActionsBlankCompensation,
   type EgSheetsDetent,
 } from '@/eds/sheets';
+import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
 import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgLink } from '@/eds/link-button';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
@@ -24,8 +26,11 @@ import { edsCryptoSymbolForCurrency } from '@/utils/edsCryptoSymbol';
 import { edsPx } from '@/utils/edsTheme';
 import { formatMobileDateTime } from '@/utils/formatMobileDateTime';
 import { formatDisplayCryptoAmount } from '@/utils/formatTrimmedAmount';
+import { approvalProgressMemberHidesEmail } from '@/scenes/home/detail-progress/approvalProgressMemberDisplay';
+import { alignApprovalProgressMember } from '@/scenes/home/detail-progress/approvalProgressTeamMember';
 import { maskEmail } from '@/utils/maskEmail';
 
+import { HomeTodoSheetScrollNavTitle } from '@/scenes/home/HomeTodoSheetScrollNavTitle';
 import { HomeTodoApprovalProgressSection } from '@/scenes/home/detail-progress/HomeTodoApprovalProgressTimeline';
 import { resolveHomeTodoDetailProgressSteps } from '@/scenes/home/detail-progress/resolveHomeTodoDetailProgressSteps';
 import type { HomeTodoApprovalAction } from '@/scenes/home/homeTodoApproval';
@@ -191,14 +196,18 @@ function TodoSheetApprovalActions({
 type TodoSheetDetailBodyProps = {
   item: HomeTodoItem;
   sheetContentMarginTop: number;
+  onHeroScrollCollapseY: (scrollY: number) => void;
 };
 
 /**
- * 待办详情 · Hero 固定；字段区 `EgEdsAnimaDeformSwap` + `useEgSheets().expand()`（对齐 Showcase expand 插槽）。
+ * 待办详情 · Hero 固定；展开对齐 Showcase：
+ * `EgEdsAnimaDeformSwap` + `useEgSheetsExpandContentActive` + `flowMeasure="active"`，
+ * adaptive 按摘要测高，large 才能从悬浮收到贴边。
  */
 function TodoSheetDetailBody({
   item,
   sheetContentMarginTop,
+  onHeroScrollCollapseY,
 }: TodoSheetDetailBodyProps) {
   const { t } = useTranslation();
   const { mode, spacing, colors } = useEdsTheme();
@@ -226,6 +235,28 @@ function TodoSheetDetailBody({
   const summaryTimeLabel =
     item.category === 'sign' ? t('home.todoSheetInitiatedAt') : t('home.todoSheetTime');
   const progressSteps = useMemo(() => resolveHomeTodoDetailProgressSteps(item), [item]);
+  const initiatorProfile = useMemo(() => {
+    const email = detail.initiatorEmail.trim();
+    const hideEmail = email.length === 0;
+    return alignApprovalProgressMember(
+      {
+        name: detail.initiatorName,
+        emailMasked: hideEmail ? '' : maskEmail(email),
+        avatarName: detail.initiatorName,
+        colorIndex: detail.initiatorColorIndex,
+        hideEmail,
+      },
+      hideEmail ? { name: detail.initiatorName } : { email, name: detail.initiatorName },
+    );
+  }, [detail.initiatorColorIndex, detail.initiatorEmail, detail.initiatorName]);
+
+  const onHeroLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const { y, height } = event.nativeEvent.layout;
+      onHeroScrollCollapseY(Math.max(0, Math.round(y + height)));
+    },
+    [onHeroScrollCollapseY],
+  );
 
   const styles = StyleSheet.create({
     root: {
@@ -259,10 +290,10 @@ function TodoSheetDetailBody({
       gap: edsPx(spacing['spacing-1']),
       maxWidth: '100%',
     },
-    /** 字段 → 展开 · `db3d268` `viewDetails.marginTop`；展开 → 底栏 · 补足 `actions` 浮层前留白（勿 `actionsBlankCompensation` 压矮 adaptive）。 */
+    /** 字段 → 展开 · `viewDetails.marginTop` = spacing-5；展开 → action · spacing-16（adaptive 总高用 `actionsBlankCompensation` 对齐 DS）。 */
     expandWrap: {
       marginTop: edsPx(spacing['spacing-5']),
-      marginBottom: edsPx(spacing['spacing-5']),
+      marginBottom: edsPx(spacing['spacing-16']),
       alignItems: 'center',
       alignSelf: 'stretch',
     },
@@ -278,18 +309,20 @@ function TodoSheetDetailBody({
       <View style={styles.initiatorValue}>
         <View style={styles.initiatorTop}>
           <EgAvatar
-            name={detail.initiatorName}
+            name={initiatorProfile.avatarName}
             size="xs"
-            colorIndex={detail.initiatorColorIndex}
-            accessibilityLabel={detail.initiatorName}
+            colorIndex={initiatorProfile.colorIndex}
+            accessibilityLabel={initiatorProfile.name}
           />
           <SceneText variant="bodyMedium" numberOfLines={1}>
-            {detail.initiatorName}
+            {initiatorProfile.name}
           </SceneText>
         </View>
-        <SceneText variant="bodySmallSecondary" numberOfLines={1}>
-          {maskEmail(detail.initiatorEmail)}
-        </SceneText>
+        {approvalProgressMemberHidesEmail(initiatorProfile) ? null : (
+          <SceneText variant="bodySmallSecondary" numberOfLines={1}>
+            {initiatorProfile.emailMasked}
+          </SceneText>
+        )}
       </View>
     </DetailFieldRow>
   );
@@ -316,7 +349,7 @@ function TodoSheetDetailBody({
   );
 
   const fullFieldsWithInitiator = (
-    <View style={{ alignSelf: 'stretch' }}>
+    <View style={{ alignSelf: 'stretch' }} testID="home-todo-sheet-full">
       <EgDataList rowGap={edsPx(spacing['spacing-0'])}>
         {initiatorRow}
         <DetailFieldRow label={t('home.todoSheetSender')}>
@@ -326,12 +359,7 @@ function TodoSheetDetailBody({
           <TodoDetailAddressValue address={detail.recipientAddress} />
         </DetailFieldRow>
         <DetailFieldRow label={t('home.todoSheetPayoutWallet')}>
-          <SceneText
-            variant="bodySmallMedium"
-            numberOfLines={2}
-            ellipsizeMode="tail"
-            style={{ textAlign: 'right' }}
-          >
+          <SceneText variant="body" numberOfLines={2} ellipsizeMode="tail" style={{ textAlign: 'right' }}>
             {detail.payoutWalletName}
           </SceneText>
         </DetailFieldRow>
@@ -371,7 +399,7 @@ function TodoSheetDetailBody({
           {quotaAlertText}
         </SceneText>
       ) : null}
-      <View style={styles.hero}>
+      <View style={styles.hero} onLayout={onHeroLayout}>
         <View style={styles.iconBelow}>
           {cryptoSymbol ? (
             <EgSymbol
@@ -409,32 +437,33 @@ function TodoSheetDetailBody({
 
       <EgEdsAnimaDeformSwap
         active={deformActive}
-        from={summaryFieldsWithInitiator}
+        from={
+          <>
+            {summaryFieldsWithInitiator}
+            <View style={styles.expandWrap} testID="home-todo-sheet-expand">
+              <View style={styles.expandRow}>
+                <EgLink
+                  mode={mode}
+                  size="md"
+                  tone="brand"
+                  label={t('home.todoSheetExpand')}
+                  onPress={expand}
+                  accessibilityLabel={t('home.todoSheetExpand')}
+                />
+                <EgSymbol
+                  name="eds-arrow-down-ios"
+                  mode={mode}
+                  size="sm"
+                  strokeColorToken="stroke-color-brand"
+                  accessibilityLabel=""
+                />
+              </View>
+            </View>
+          </>
+        }
         to={fullFieldsWithInitiator}
-        flowMeasure="from"
+        flowMeasure="active"
       />
-
-      {deformActive ? null : (
-        <View style={styles.expandWrap} testID="home-todo-sheet-expand">
-          <View style={styles.expandRow}>
-            <EgLink
-              mode={mode}
-              size="md"
-              tone="brand"
-              label={t('home.todoSheetExpand')}
-              onPress={expand}
-              accessibilityLabel={t('home.todoSheetExpand')}
-            />
-            <EgSymbol
-              name="eds-arrow-down-ios"
-              mode={mode}
-              size="xs"
-              strokeColorToken="stroke-color-brand"
-              accessibilityLabel=""
-            />
-          </View>
-        </View>
-      )}
     </View>
   );
 }
@@ -453,17 +482,20 @@ export function HomeTodoDetailSheet({
   const { mode, spacing } = useEdsTheme();
   const callbackOperable = useHomeStore((state) => state.todoCallbackOperable);
   const [sheetDetent, setSheetDetent] = useState<EgSheetsDetent>('adaptive');
+  const [sheetPresented, setSheetPresented] = useState(visible);
   const lastItemRef = useRef(item);
   if (item) {
     lastItemRef.current = item;
   }
   const shownItem = item ?? lastItemRef.current;
 
-  useEffect(() => {
+  /** 与 Showcase `show()` 相同：再次呈现前回到 adaptive，避免沿用上次 large。 */
+  if (visible !== sheetPresented) {
+    setSheetPresented(visible);
     if (visible) {
       setSheetDetent('adaptive');
     }
-  }, [shownItem?.id, visible]);
+  }
 
   const handleDismiss = useCallback(() => {
     Keyboard.dismiss();
@@ -489,6 +521,7 @@ export function HomeTodoDetailSheet({
     openApprovalVerify('reject');
   }, [openApprovalVerify]);
 
+  /** EgSheets `contentTopInset` 已含顶栏；正文顶距对齐 `db3d268` → `spacing-9`。 */
   const sheetContentMarginTop = useMemo(() => {
     const sheetsChrome = egNavBarScrollContentReserve(
       0,
@@ -554,12 +587,48 @@ export function HomeTodoDetailSheet({
     t,
   ]);
 
+  const heroCollapseScrollY = useSharedValue(0);
+  useEffect(() => {
+    if (visible) {
+      heroCollapseScrollY.value = 0;
+    }
+  }, [heroCollapseScrollY, visible]);
+  const onHeroScrollCollapseY = useCallback(
+    (scrollY: number) => {
+      heroCollapseScrollY.value = scrollY;
+    },
+    [heroCollapseScrollY],
+  );
+
+  const sheetAmountLabel = shownItem
+    ? `${formatDisplayCryptoAmount(shownItem.amount)} ${shownItem.currency}`
+    : '';
+
+  const sheetNavTitle = useMemo(() => {
+    if (!shownItem) {
+      return null;
+    }
+    const symbol = edsCryptoSymbolForCurrency(shownItem.currency);
+    return (
+      <HomeTodoSheetScrollNavTitle
+        amountLabel={sheetAmountLabel}
+        cryptoSymbol={symbol}
+        currency={shownItem.currency}
+        heroCollapseScrollY={heroCollapseScrollY}
+      />
+    );
+  }, [heroCollapseScrollY, sheetAmountLabel, shownItem]);
+
   return (
     <EgSheets
       visible={visible && shownItem != null}
       onDismiss={handleDismiss}
       mode={mode}
       {...cregisEgSheetsScrollEdgeProps}
+      title={sheetAmountLabel}
+      titleContent={sheetNavTitle ?? undefined}
+      titleContentCenter
+      showTitle
       showRight
       dismissible
       detents={['adaptive', 'large']}
@@ -568,12 +637,16 @@ export function HomeTodoDetailSheet({
       onDetentChange={setSheetDetent}
       actions={detailActions}
       showActions={detailActions != null}
+      actionsBlankCompensation={
+        detailActions != null ? ('spacing-14' as EgSheetsActionsBlankCompensation) : undefined
+      }
     >
       {shownItem ? (
         <View style={{ alignSelf: 'stretch' }}>
           <TodoSheetDetailBody
             item={shownItem}
             sheetContentMarginTop={sheetContentMarginTop}
+            onHeroScrollCollapseY={onHeroScrollCollapseY}
           />
         </View>
       ) : null}

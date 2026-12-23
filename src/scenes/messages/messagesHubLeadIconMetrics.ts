@@ -8,9 +8,9 @@ export function messagesHubLeadSlotPx(
   return edsPx(spacing['capsule-md']);
 }
 
-/** 通知前置页（Hub）行首线框图标 · `symbol-sm`（20px）。 */
+/** 通知前置页（Hub）行首线框图标 · `symbol-md`（原 `symbol-sm` 档）。 */
 export function messagesHubLeadSymbolPx(
   spacing: typeof mobileTheme.spacing,
 ): number {
-  return edsPx(spacing['symbol-sm']);
+  return edsPx(spacing['symbol-md']);
 }

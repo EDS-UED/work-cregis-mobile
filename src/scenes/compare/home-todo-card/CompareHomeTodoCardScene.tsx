@@ -107,7 +107,7 @@ function HomeBalanceVisibilityIcon({
   mode: "light" | "dark";
 }) {
   const { spacing } = useEdsTheme();
-  const iconPx = edsPx(spacing["symbol-xs"]);
+  const iconPx = edsPx(spacing["symbol-sm"]);
 
   return (
     <View

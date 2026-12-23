@@ -18,7 +18,7 @@ type MessagesListLeadIconProps = {
   avatarSource?: ImageSourcePropType;
   avatarColorIndex?: number;
   leadSymbol?: string;
-  /** 系统/公告类 · 灰底 + `eds-pentagram`（`symbol-xs` 16px）；未读 · 绿底 + decor 图标。 */
+  /** 系统/公告类 · 灰底 + `eds-pentagram`（`symbol-sm`）；未读 · 绿底 + decor 图标。 */
   leadSystemPlaceholder?: boolean;
   /** 移出团队/钱包 · `status-danger` + `eds-arrow-refuses`。 */
   leadDangerRefuse?: boolean;
@@ -91,8 +91,8 @@ export function MessagesListLeadIcon({
   const isCrypto = isCryptoLead;
   const isDanger = leadDangerRefuse === true;
   const announcementUnread = isSystem && unread === true;
-  const dangerSymbolPx = edsPx(spacing['symbol-xs']);
-  const systemSymbolPx = edsPx(spacing['symbol-xs']);
+  const dangerSymbolPx = edsPx(spacing['symbol-sm']);
+  const systemSymbolPx = edsPx(spacing['symbol-sm']);
 
   const lead = isDanger ? (
     <EgSymbol

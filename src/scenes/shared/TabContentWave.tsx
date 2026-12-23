@@ -3,36 +3,22 @@ import type { ReactNode } from 'react';
 import {
   EgPageContentRevealRow,
   EgPageContentWaveProvider,
-  useEgPageContentWaveOption,
 } from '@/eds/page-content-reveal';
 
 type TabContentWaveScopeProps = {
-  /**
-   * 参与波浪的块数 — 同 `EgPage` `contentWaveBlockCount`。
-   * 子块用 {@link TabContentWaveBlock}（= `EgPageContentRevealRow`）。
-   */
+  /** 参与波浪的 `TabContentWaveBlock` 数量。 */
   blockCount: number;
-  /** 与 `EgPage` `contentWave` 同义；默认读 `egContentWave` / `EgPageContentWaveScopeProvider`。 */
-  contentWave?: boolean;
   children: ReactNode;
 };
 
 /**
- * Tab 根屏内容波浪 — DS `EgPageContentWaveProvider` + `EgPageContentRevealRow`。
- * Tab 切换切回时重播（`blur` · `state.type === 'tab'`）；**不是** EgPage 壳，动效与 EgPage `contentWave` 一致。
+ * Tab 根屏内容波浪 · DS `EgPageContentWaveProvider`（`focus` / `transitionStart` · 行时钟）。
+ * 始终 `enabled`（RN 栈读不到 `egContentWave`，勿单用 `useEgPageContentWaveOption` 作闸）。
  */
-export function TabContentWaveScope({
-  blockCount,
-  contentWave,
-  children,
-}: TabContentWaveScopeProps) {
-  const contentWaveFromOptions = useEgPageContentWaveOption();
-  const waveActive = (contentWave ?? contentWaveFromOptions) && blockCount > 0;
-
-  if (!waveActive) {
+export function TabContentWaveScope({ blockCount, children }: TabContentWaveScopeProps) {
+  if (blockCount < 1) {
     return <>{children}</>;
   }
-
   return (
     <EgPageContentWaveProvider enabled blockCount={blockCount}>
       {children}
@@ -45,7 +31,6 @@ type TabContentWaveBlockProps = {
   children: ReactNode;
 };
 
-/** = `EgPageContentRevealRow` · Tab 根屏内容块索引从 0 递增。 */
 export function TabContentWaveBlock({ index, children }: TabContentWaveBlockProps) {
   return <EgPageContentRevealRow index={index}>{children}</EgPageContentRevealRow>;
 }

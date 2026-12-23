@@ -10,6 +10,7 @@ import type { HomeTodoSignRequest } from '@/scenes/home/HomeTodoDetailSheet';
 import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
 import {
   presentCregisVerify,
+  showCregisStatusCard,
   showCregisToast,
   useHomeMultiSignStore,
   useHomeStore,
@@ -46,7 +47,11 @@ export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoAct
     (item: HomeTodoItem, success: boolean) => {
       useHomeStore.getState().removeTodoItem(item.id);
       closeSheet();
-      showCregisToast(success ? t('home.todoActionSuccess') : t('home.todoAlreadyProcessed'));
+      if (success) {
+        showCregisStatusCard(t('home.todoActionSuccess'));
+      } else {
+        showCregisToast(t('home.todoAlreadyProcessed'));
+      }
     },
     [closeSheet, t],
   );

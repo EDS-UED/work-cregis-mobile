@@ -14,6 +14,7 @@ import {
   transactionRecordsTabScreenOptionsNative,
 } from '@/navigation/homeTabScreenOptions';
 import { walletTabScreenOptionsNative } from '@/navigation/walletTabScreenOptions';
+import { useEdsThemeEpoch } from '@/hooks/EdsThemeEpochContext';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { useTabBarPersistent } from '@/hooks/useTabBarPersistent';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +39,7 @@ const TransactionRecordsStack = tabStackWhenFocused(
 /** iOS 26+ 系统 Tab — 独立文件，Android 不 import（避免 Native Tabs 原生模块在 Expo Go 闪退）。 */
 export function RootTabNavigatorNativeTabs() {
   const { mode } = useEdsTheme();
+  const themeEpoch = useEdsThemeEpoch();
   const { i18n } = useTranslation();
   const tabBarPersistent = useTabBarPersistent();
   const nativeTabScreenOptions = useMemo(
@@ -85,7 +87,10 @@ export function RootTabNavigatorNativeTabs() {
   return (
     <View style={styles.host} onLayout={landscapeLaunchRelayout ? onHostLayout : undefined}>
       <EgPageContentWaveScopeProvider enabled>
-      <NativeTab.Navigator screenOptions={nativeTabScreenOptions}>
+      <NativeTab.Navigator
+        key={`native-tabs-${mode}-${themeEpoch}`}
+        screenOptions={nativeTabScreenOptions}
+      >
         <NativeTab.Screen
           name="Home"
           component={HomeTabHomeStackNavigator}

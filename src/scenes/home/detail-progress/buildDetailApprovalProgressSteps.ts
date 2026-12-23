@@ -5,6 +5,7 @@ import type {
   DetailAutomationSignatureRule,
 } from './detailApprovalProgress.types';
 import { parseSigningThreshold } from './parseSigningThreshold';
+import { approvalProgressMembersAreSamePerson } from './approvalProgressMemberDisplay';
 import {
   formatProgressAtDisplay,
   isProgressStepCompleted,
@@ -32,7 +33,8 @@ function buildWaasInitiatorMember(
   const ip = ipLabel.replace(/^IP\s+/i, '').trim() || '203.0.113.10';
   return {
     name,
-    emailMasked: initiatorMember?.emailMasked ?? '',
+    emailMasked: '',
+    hideEmail: true,
     avatarName: name,
     atDisplay,
     deviceInfo: {
@@ -41,6 +43,35 @@ function buildWaasInitiatorMember(
       ip,
     },
   };
+}
+
+function resolveProgressInitiatorMember(
+  detail: DetailApprovalProgressInput,
+): ApprovalProgressMember | undefined {
+  if (detail.initiatorMember) {
+    return detail.initiatorMember;
+  }
+  if (detail.initiatorKind === 'waas') {
+    const { name } = parseWaasInitiatorDisplay(detail.initiatorDisplay);
+    if (!name) return undefined;
+    return {
+      name,
+      emailMasked: '',
+      avatarName: name,
+      hideEmail: true,
+    };
+  }
+  return undefined;
+}
+
+function excludeInitiatorFromApprovalMembers(
+  members: ApprovalProgressMember[],
+  initiator: ApprovalProgressMember | undefined,
+): ApprovalProgressMember[] {
+  if (!initiator) return members;
+  return members.filter(
+    (member) => !approvalProgressMembersAreSamePerson(member, initiator),
+  );
 }
 
 function resolveInitiatorStepMembers(
@@ -110,30 +141,36 @@ function stripMemberActionFields(member: ApprovalProgressMember): ApprovalProgre
 function resolveApprovalNodeMembers(
   node: DetailApprovalProgressInput['approvalNodes'][number],
   completed: boolean,
+  initiator: ApprovalProgressMember | undefined,
 ): {
   members: ApprovalProgressMember[];
   memberPresentation: 'acted-rows' | 'pending-inline';
 } {
+  const nodeMembers = excludeInitiatorFromApprovalMembers(node.members, initiator);
   if (completed) {
     return {
       members: membersWithActedDeviceInfo(
-        node.members.filter((member) => Boolean(member.atDisplay)),
+        nodeMembers.filter((member) => Boolean(member.atDisplay)),
       ),
       memberPresentation: 'acted-rows',
     };
   }
 
+  const members = nodeMembers.map(stripMemberActionFields);
   return {
-    members: node.members.map(stripMemberActionFields),
-    memberPresentation: 'acted-rows',
+    members,
+    memberPresentation: members.length > 1 ? 'pending-inline' : 'acted-rows',
   };
 }
 
 /** 审批节点 1（APAC）：待审批时多人或签，姓名 / 分隔单行展示。 */
 function resolveFirstApprovalNodePendingInlineMembers(
   node: DetailApprovalProgressInput['approvalNodes'][number],
+  initiator: ApprovalProgressMember | undefined,
 ): ApprovalProgressMember[] {
-  return node.members.map(stripMemberActionFields);
+  return excludeInitiatorFromApprovalMembers(node.members, initiator).map(
+    stripMemberActionFields,
+  );
 }
 
 function applyFirstApprovalNodePendingInlineIfNeeded(
@@ -141,11 +178,12 @@ function applyFirstApprovalNodePendingInlineIfNeeded(
   node: DetailApprovalProgressInput['approvalNodes'][number],
   nodeIndex: number,
   statusLabel: string,
+  initiator: ApprovalProgressMember | undefined,
 ): boolean {
   if (nodeIndex !== 0) return false;
   if (!isInFlightApprovalStatus(statusLabel)) return false;
 
-  step.members = resolveFirstApprovalNodePendingInlineMembers(node);
+  step.members = resolveFirstApprovalNodePendingInlineMembers(node, initiator);
   step.memberPresentation = 'pending-inline';
   return true;
 }
@@ -159,7 +197,8 @@ function normalizeFirstApprovalNodePendingInline(
   if (!step || !node) return;
   if (step.statusLabel !== progressStatusLabelKey('Pending Approval')) return;
 
-  step.members = resolveFirstApprovalNodePendingInlineMembers(node);
+  const initiator = resolveProgressInitiatorMember(detail);
+  step.members = resolveFirstApprovalNodePendingInlineMembers(node, initiator);
   step.memberPresentation = 'pending-inline';
 }
 
@@ -323,7 +362,8 @@ function setApprovalStepPresentation(
   node: DetailApprovalProgressInput['approvalNodes'][number],
   statusLabel: string,
   nodeIndex: number,
-  allowDemoApprovalRemarks = true,
+  allowDemoApprovalRemarks: boolean,
+  initiator: ApprovalProgressMember | undefined,
 ): void {
   const completed = isProgressStepCompleted(statusLabel) || statusLabel === 'Approval Reject';
 
@@ -331,13 +371,22 @@ function setApprovalStepPresentation(
   step.statusTag = resolveProgressStatusTag(statusLabel);
   step.completed = completed;
 
-  if (applyFirstApprovalNodePendingInlineIfNeeded(step, node, nodeIndex, statusLabel)) {
+  if (
+    applyFirstApprovalNodePendingInlineIfNeeded(
+      step,
+      node,
+      nodeIndex,
+      statusLabel,
+      initiator,
+    )
+  ) {
     return;
   }
 
   const { members, memberPresentation } = resolveApprovalNodeMembers(
     node,
     isProgressStepCompleted(statusLabel),
+    initiator,
   );
   step.members = withFirstApprovalNodePassedRemarks(
     nodeIndex,
@@ -402,6 +451,7 @@ function applyAllApprovalNodesPassed(
   detail: DetailApprovalProgressInput,
   allowDemoApprovalRemarks: boolean,
 ): void {
+  const initiator = resolveProgressInitiatorMember(detail);
   for (let index = 0; index < detail.approvalNodes.length; index += 1) {
     const node = detail.approvalNodes[index];
     const step = steps.find((item) => item.key === `approval-${index}`);
@@ -412,6 +462,7 @@ function applyAllApprovalNodesPassed(
       'Approval Passed',
       index,
       allowDemoApprovalRemarks,
+      initiator,
     );
   }
 }
@@ -424,6 +475,7 @@ function applyRecordListStatusPresentation(
 ): void {
   if (!listStatusLabel) return;
 
+  const initiator = resolveProgressInitiatorMember(detail);
   const signatureStep = steps.find((step) => step.key === 'signature');
 
   if (listStatusLabel === 'Approval Passed') {
@@ -444,6 +496,7 @@ function applyRecordListStatusPresentation(
         isRejectNode ? 'Approval Reject' : 'Approval Passed',
         index,
         allowDemoApprovalRemarks,
+        initiator,
       );
     }
     if (signatureStep) clearSignatureStep(signatureStep);
@@ -462,6 +515,7 @@ function applyRecordListStatusPresentation(
         isPendingNode ? 'Pending Approval' : 'Approval Passed',
         index,
         allowDemoApprovalRemarks,
+        initiator,
       );
     }
     if (signatureStep) clearSignatureStep(signatureStep);
@@ -518,6 +572,7 @@ function applyWorkflowProgressPresentation(
   options: BuildDetailApprovalProgressOptions,
 ): void {
   const allowDemoApprovalRemarks = options.allowDemoApprovalRemarks !== false;
+  const initiator = resolveProgressInitiatorMember(detail);
   const inFlightApprovalIndex = findFirstInFlightApprovalIndex(detail);
   const pendingOnUpstreamDemo = options.applyFirstApprovalNodePendingDemo === true;
 
@@ -537,9 +592,14 @@ function applyWorkflowProgressPresentation(
             node,
             index,
             'Pending Approval',
+            initiator,
           )
         ) {
-          const { members, memberPresentation } = resolveApprovalNodeMembers(node, nodePassed);
+          const { members, memberPresentation } = resolveApprovalNodeMembers(
+            node,
+            nodePassed,
+            initiator,
+          );
           step.members = members;
           step.memberPresentation = memberPresentation;
         }
@@ -557,6 +617,7 @@ function applyWorkflowProgressPresentation(
             'Pending Approval',
             inFlightApprovalIndex,
             allowDemoApprovalRemarks,
+            initiator,
           );
         } else {
           inFlightStep.statusLabel = undefined;
@@ -565,6 +626,7 @@ function applyWorkflowProgressPresentation(
           const { members, memberPresentation } = resolveApprovalNodeMembers(
             inFlightNode,
             false,
+            initiator,
           );
           inFlightStep.members = members;
           inFlightStep.memberPresentation = memberPresentation;
@@ -582,6 +644,7 @@ function applyWorkflowProgressPresentation(
           'Pending Approval',
           inFlightApprovalIndex,
           allowDemoApprovalRemarks,
+          initiator,
         );
       }
     }
@@ -636,6 +699,7 @@ export function buildDetailApprovalProgressSteps(
     detail.initiatorAtDisplay,
     detail.appliedAtDisplay,
   );
+  const initiator = resolveProgressInitiatorMember(detail);
 
   const steps: DetailApprovalProgressStep[] = [
     {
@@ -652,7 +716,11 @@ export function buildDetailApprovalProgressSteps(
     const statusLabel = node.statusLabel.trim();
     const completed = isProgressStepCompleted(statusLabel);
     const rejected = statusLabel === 'Approval Reject';
-    const { members, memberPresentation } = resolveApprovalNodeMembers(node, completed);
+    const { members, memberPresentation } = resolveApprovalNodeMembers(
+      node,
+      completed,
+      initiator,
+    );
 
     steps.push({
       key: `approval-${index}`,
