@@ -25,9 +25,8 @@ export function useEgVerifyStackScreenOptions() {
       return {
         ...edsPagePushedScreenOptions,
         ...verifyOptions(props),
-        contentStyle: { backgroundColor: pageBackground },
         cardStyle: { backgroundColor: pageBackground, overflow: 'visible' },
-      } as StackNavigationOptions;
+      } as unknown as StackNavigationOptions;
     },
     [pageBackground, verifyOptions],
   );
