@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Alert, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,8 @@ import {
   scanLayerSurface,
 } from '@/scenes/scan/scanLayers';
 import { useScanTorchAssistant } from '@/scenes/scan/useScanTorchAssistant';
+import { useAddressAddFlow } from '@/scenes/address-book/addressAddFlow';
+import { resolveScannedAddress } from '@/scenes/address-book/scannedAddress';
 
 const VIEWFINDER_WIDTH_RATIO = 0.72;
 /** 取景框相对屏幕垂直居中再上移。 */
@@ -34,17 +36,54 @@ type ScanPageContentProps = {
   contentStyle?: ViewStyle;
   /** page-shot 自带 EDS 顶栏（标题 + 关闭）时传 `false`，避免双栏。 */
   showTopBar?: boolean;
+  /** `address`：新建地址扫到正确地址后返回并回填。缺省与首页扫码一样只展示结果。 */
+  intent?: 'address';
 };
 
 /** 扫码页 · 全屏相机 + 取景磨砂暗角 + 浮层顶栏。 */
-export function ScanPageContent({ contentStyle, showTopBar = true }: ScanPageContentProps) {
+export function ScanPageContent({ contentStyle, showTopBar = true, intent }: ScanPageContentProps) {
   const { t } = useTranslation();
   const { spacing } = useEdsTheme();
   const navigation = useNavigation();
   const colors = useThemeColors();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
   const showOverlayTopBar = showTopBar && !nativeNavBar;
-  const onPickAlbum = useScanAlbumPicker();
+  const scanLockRef = useRef(false);
+  const setScannedAddress = useAddressAddFlow((state) => state.setScannedAddress);
+
+  const releaseScanLock = useCallback(() => {
+    scanLockRef.current = false;
+  }, []);
+
+  const onCode = useCallback(
+    (data: string) => {
+      if (scanLockRef.current) return;
+      scanLockRef.current = true;
+
+      if (intent === 'address') {
+        const token = useAddressAddFlow.getState().token;
+        const resolved = resolveScannedAddress(token?.symbol ?? '', token?.subtitle ?? '', data);
+        if (resolved) {
+          setScannedAddress(resolved);
+          if (navigation.canGoBack()) {
+            navigation.goBack();
+          }
+          return;
+        }
+        Alert.alert(t('home.scan'), t('home.addressEditInvalid'), [
+          { text: t('home.scanAgain'), onPress: releaseScanLock },
+        ]);
+        return;
+      }
+
+      Alert.alert(t('home.scanResultTitle'), data, [
+        { text: t('home.scanAgain'), onPress: releaseScanLock },
+      ]);
+    },
+    [intent, navigation, releaseScanLock, setScannedAddress, t],
+  );
+
+  const onPickAlbum = useScanAlbumPicker(onCode);
   const [permission, requestPermission] = useCameraPermissions();
   const permissionGranted = permission?.granted === true;
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
@@ -82,6 +121,12 @@ export function ScanPageContent({ contentStyle, showTopBar = true }: ScanPageCon
   useLayoutEffect(() => {
     applyNativeHeader();
   }, [applyNativeHeader]);
+
+  useFocusEffect(
+    useCallback(() => {
+      scanLockRef.current = false;
+    }, []),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -135,6 +180,7 @@ export function ScanPageContent({ contentStyle, showTopBar = true }: ScanPageCon
             requestPermission={requestPermission}
             torchEnabled={torchOn}
             onCameraReady={() => setCameraReady(true)}
+            onCode={onCode}
           />
         </GlassBlurBackdrop>
       </View>
@@ -156,7 +202,7 @@ export function ScanPageContent({ contentStyle, showTopBar = true }: ScanPageCon
 
       {showOverlayTopBar ? (
         <View style={styles.topBarHost} collapsable={false} pointerEvents="box-none">
-          <ScanTopBar torchOn={torchOn} onToggleTorch={toggleTorch} />
+          <ScanTopBar torchOn={torchOn} onToggleTorch={toggleTorch} onPickAlbum={onPickAlbum} />
         </View>
       ) : null}
     </View>

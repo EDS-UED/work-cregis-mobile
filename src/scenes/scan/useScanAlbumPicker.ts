@@ -5,7 +5,7 @@ import { scanFromURLAsync } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 
 /** 系统相册选图 · `expo-camera` `scanFromURLAsync` 识 QR。 */
-export function useScanAlbumPicker() {
+export function useScanAlbumPicker(onCode: (data: string) => void) {
   const { t } = useTranslation();
 
   return useCallback(async () => {
@@ -50,9 +50,9 @@ export function useScanAlbumPicker() {
         Alert.alert(t('home.scan'), t('home.scanAlbumNoQr'));
         return;
       }
-      Alert.alert(t('home.scanResultTitle'), data, [{ text: t('home.scanAgain') }]);
+      onCode(data);
     } catch {
       Alert.alert(t('home.scan'), t('home.scanAlbumNoQr'));
     }
-  }, [t]);
+  }, [onCode, t]);
 }

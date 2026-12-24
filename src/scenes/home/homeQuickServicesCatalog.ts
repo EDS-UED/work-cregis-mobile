@@ -99,7 +99,7 @@ export const QUICK_SERVICE_SECTIONS: QuickServiceSection[] = [
       { id: 'log', icon: icon(), labelKey: 'home.quickServiceLog' },
       { id: 'automation', icon: icon(), labelKey: 'home.quickServiceAutomation' },
       { id: 'whitelist', icon: icon('eds-white-list'), labelKey: 'home.whitelist' },
-      { id: 'blacklist', icon: icon(), labelKey: 'home.blacklist' },
+      { id: 'blacklist', icon: icon('eds-black-list'), labelKey: 'home.blacklist' },
     ],
   },
   {

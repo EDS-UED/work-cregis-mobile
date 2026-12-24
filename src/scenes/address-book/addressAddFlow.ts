@@ -22,13 +22,19 @@ type AddressAddFlowState = {
   pending: PendingAddressBatch | null;
   /** 校验通过后，地址簿页展示一次「操作成功」。 */
   notice: 'success' | null;
-  begin: (list: AddressBookList) => void;
+  /** 新建地址扫码成功后，由地址录入页取走并填入。 */
+  scannedAddress: string | null;
+  /** 进入本次添加时，该名单里已经存在的地址。 */
+  knownAddresses: string[];
+  begin: (list: AddressBookList, knownAddresses?: string[]) => void;
   selectToken: (token: AddressTokenChoice) => void;
   addDraft: (alias: string, address: string) => void;
   removeDraft: (id: string) => void;
   confirm: () => void;
   takePending: () => PendingAddressBatch | null;
   takeNotice: () => 'success' | null;
+  setScannedAddress: (address: string) => void;
+  takeScannedAddress: () => string | null;
   cancel: () => void;
 };
 
@@ -38,7 +44,18 @@ export const useAddressAddFlow = create<AddressAddFlowState>((set, get) => ({
   drafts: [],
   pending: null,
   notice: null,
-  begin: (list) => set({ list, token: null, drafts: [], pending: null, notice: null }),
+  scannedAddress: null,
+  knownAddresses: [],
+  begin: (list, knownAddresses = []) =>
+    set({
+      list,
+      token: null,
+      drafts: [],
+      pending: null,
+      notice: null,
+      scannedAddress: null,
+      knownAddresses,
+    }),
   selectToken: (token) => set({ token }),
   addDraft: (alias, address) =>
     set((state) => ({
@@ -64,5 +81,19 @@ export const useAddressAddFlow = create<AddressAddFlowState>((set, get) => ({
     if (notice) set({ notice: null });
     return notice;
   },
-  cancel: () => set({ token: null, drafts: [], pending: null, notice: null }),
+  setScannedAddress: (address) => set({ scannedAddress: address }),
+  takeScannedAddress: () => {
+    const scannedAddress = get().scannedAddress;
+    if (scannedAddress) set({ scannedAddress: null });
+    return scannedAddress;
+  },
+  cancel: () =>
+    set({
+      token: null,
+      drafts: [],
+      pending: null,
+      notice: null,
+      scannedAddress: null,
+      knownAddresses: [],
+    }),
 }));

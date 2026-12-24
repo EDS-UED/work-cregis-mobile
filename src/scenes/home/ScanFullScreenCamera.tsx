@@ -1,5 +1,5 @@
-import { useCallback, useRef } from 'react';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { useCallback } from 'react';
+import { Linking, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   BarcodeScanningResult,
@@ -18,6 +18,7 @@ type ScanFullScreenCameraProps = {
   requestPermission: () => Promise<PermissionResponse>;
   torchEnabled: boolean;
   onCameraReady?: () => void;
+  onCode: (data: string) => void;
 };
 
 /** 全屏相机层 · 铺满扫码页，供 QR 识别（权限态由 `ScanPageContent` 单点持有）。 */
@@ -26,29 +27,21 @@ export function ScanFullScreenCamera({
   requestPermission,
   torchEnabled,
   onCameraReady,
+  onCode,
 }: ScanFullScreenCameraProps) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const { mode, spacing } = useEdsTheme();
-  const scanLockRef = useRef(false);
 
   const onBarcodeScanned = useCallback(
     (result: BarcodeScanningResult) => {
       const data = result.data?.trim();
-      if (!data || scanLockRef.current) {
+      if (!data) {
         return;
       }
-      scanLockRef.current = true;
-      Alert.alert(t('home.scanResultTitle'), data, [
-        {
-          text: t('home.scanAgain'),
-          onPress: () => {
-            scanLockRef.current = false;
-          },
-        },
-      ]);
+      onCode(data);
     },
-    [t],
+    [onCode],
   );
 
   const openSettings = useCallback(() => {

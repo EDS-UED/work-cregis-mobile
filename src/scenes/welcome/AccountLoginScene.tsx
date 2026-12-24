@@ -11,6 +11,7 @@ import { EgAvatar } from '@/eds/button-glass';
 import { EgDataList, EgDataListRow } from '@/eds/data-list';
 import { EgSymbol } from '@/eds/profile-icons';
 import { EgDecorButton } from '@/eds/scene-buttons';
+import { egNavBarScrollContentReserve, shouldUseEgNavBarNativeStack } from '@/eds/nav-bar';
 import { EgSheets } from '@/eds/sheets';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import type { AuthStackParamList } from '@/navigation/types';
@@ -141,6 +142,11 @@ export function AccountLoginScene() {
   const { spacing, colors, typography } = useEdsTheme();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  const nativeNavBar = shouldUseEgNavBarNativeStack();
+  /** iOS 系统栏用 header 高度。Android 顶栏是浮层且 Stack header 隐藏，`useHeaderHeight()` 为 0，须用同一套导航预留。 */
+  const belowNav =
+    (nativeNavBar ? headerHeight : egNavBarScrollContentReserve(insets.top)) +
+    edsNavContentGap(spacing);
   const navigation = useNavigation<NavigationProp<AuthStackParamList>>();
   const enterApp = useAuthStore((state) => state.enterApp);
   const [switchOpen, setSwitchOpen] = useState(false);
@@ -190,7 +196,7 @@ export function AccountLoginScene() {
             bottom: chromeHeight,
             left: 0,
             alignItems: 'center',
-            paddingTop: headerHeight + edsNavContentGap(spacing) + edsPx(spacing['spacing-16']),
+            paddingTop: belowNav + edsPx(spacing['spacing-16']),
           }}
         >
           <View style={{ alignItems: 'center', gap: edsPx(spacing['spacing-5']) }}>

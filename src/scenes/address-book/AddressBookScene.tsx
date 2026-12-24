@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
-import { useNavigation, useRoute, type NavigationProp, type RouteProp } from '@react-navigation/native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+  type NavigationProp,
+  type RouteProp,
+} from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,6 +41,7 @@ import {
 } from '@/scenes/address-book/addressBookMock';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { LIST_ROW_CHEVRON_STROKE_TOKEN } from '@/scenes/shared/listDisclosureChevron';
+import { GoogleAuthCodeDialog } from '@/scenes/welcome/GoogleAuthCodeDialog';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { showCregisStatusCard, showCregisToast } from '@/store';
@@ -343,6 +350,7 @@ export function AddressBookScene() {
   const route = useRoute<RouteProp<HomeStackParamList, 'Whitelist'>>();
   const { mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
   const addLabel = t('home.whitelistAddAddress');
   const addButtonHeight = edsPx(spacing['button-lg']);
@@ -359,6 +367,9 @@ export function AddressBookScene() {
   const [editCurrency, setEditCurrency] = useState('');
   const [editNetwork, setEditNetwork] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [gaDeleteId, setGaDeleteId] = useState<string | null>(null);
+  /** 确认删除后先卸下 Sheet，下一帧再打开 Google 验证码。同一帧 present 第二个 Modal，iOS 不会显示。 */
+  const openGaAfterDelete = useRef<string | null>(null);
 
   useEffect(() => {
     if (route.params?.list) setSection(route.params.list);
@@ -484,20 +495,32 @@ export function AddressBookScene() {
     setFilterPage('fields');
   }, [addressQuery, aliasQuery, tokenNetwork, tokenSymbol]);
 
-  useLayoutEffect(() => {
-    if (!nativeNavBar) return;
-    navigation.setOptions({
-      unstable_headerRightItems: () => [
-        egNavBarNativeStackHeaderGlassItem(<AddressBookFilterButton onPress={openFilter} />),
-      ],
-    });
-  }, [nativeNavBar, navigation, openFilter]);
+  useEffect(() => {
+    if (pendingDeleteId !== null || !openGaAfterDelete.current) return;
+    const id = openGaAfterDelete.current;
+    openGaAfterDelete.current = null;
+    setGaDeleteId(id);
+  }, [pendingDeleteId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!nativeNavBar) return;
+      navigation.setOptions({
+        headerBackVisible: true,
+        unstable_headerLeftItems: () => [],
+        unstable_headerRightItems: () => [
+          egNavBarNativeStackHeaderGlassItem(<AddressBookFilterButton onPress={openFilter} />),
+        ],
+      });
+    }, [nativeNavBar, navigation, openFilter]),
+  );
 
   return (
     <View style={{ flex: 1 }}>
     <SceneScaffold
       title={t('home.whitelist')}
       showNavBack
+      bodyScrollEnabled={sectionEntries.length > 0}
       contentPaddingBottom={addButtonHeight + edsPx(spacing['spacing-5'])}
       overlayNavTrailing={nativeNavBar ? undefined : <AddressBookFilterButton onPress={openFilter} />}
       fixedBottomChrome={
@@ -519,7 +542,10 @@ export function AddressBookScene() {
             figmaType="primary"
             accessibilityLabel={addLabel}
             onPress={() => {
-              begin(section);
+              begin(
+                section,
+                entries.filter((item) => item.list === section).map((item) => item.address),
+              );
               navigation.navigate('AddressTokenSelect');
             }}
             style={{ alignSelf: 'stretch' }}
@@ -581,6 +607,7 @@ export function AddressBookScene() {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
+              width: windowWidth - edsPx(spacing['spacing-5']) * 2,
               gap: edsPx(spacing['spacing-3']),
             }}
           >
@@ -591,7 +618,11 @@ export function AddressBookScene() {
               figmaType="secondary"
               accessibilityLabel={t('home.whitelistFilterReset')}
               onPress={resetFilterDraft}
-              style={{ flex: 1, alignSelf: 'stretch' }}
+              style={{
+                flexGrow: 1,
+                flexBasis: 0,
+                width: (windowWidth - edsPx(spacing['spacing-5']) * 2 - edsPx(spacing['spacing-3'])) / 2,
+              }}
             />
             <EgDecorButton
               label={t('home.whitelistFilterApply')}
@@ -600,7 +631,11 @@ export function AddressBookScene() {
               figmaType="primary"
               accessibilityLabel={t('home.whitelistFilterApply')}
               onPress={applyFilter}
-              style={{ flex: 1, alignSelf: 'stretch' }}
+              style={{
+                flexGrow: 1,
+                flexBasis: 0,
+                width: (windowWidth - edsPx(spacing['spacing-5']) * 2 - edsPx(spacing['spacing-3'])) / 2,
+              }}
             />
           </View>
         }
@@ -744,7 +779,7 @@ export function AddressBookScene() {
             onPress={() => {
               const id = pendingDeleteId;
               if (!id) return;
-              setEntries((current) => current.filter((item) => item.id !== id));
+              openGaAfterDelete.current = id;
               setPendingDeleteId(null);
             }}
             style={{ alignSelf: 'stretch' }}
@@ -765,6 +800,17 @@ export function AddressBookScene() {
         {t('home.addressDeleteTitle')}
       </SceneText>
     </EgSheets>
+    <GoogleAuthCodeDialog
+      visible={gaDeleteId !== null}
+      testID="address-delete-ga"
+      onDismiss={() => setGaDeleteId(null)}
+      onConfirm={() => {
+        const id = gaDeleteId;
+        if (!id) return;
+        setEntries((current) => current.filter((item) => item.id !== id));
+        setGaDeleteId(null);
+      }}
+    />
     </View>
   );
 }

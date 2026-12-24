@@ -1,5 +1,5 @@
 import type { ComponentRef, PropsWithChildren, ReactElement, ReactNode } from 'react';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation } from '@react-navigation/native';
@@ -146,6 +146,12 @@ export function SceneScaffold({
   const pane = useEgSplitPagePane();  const inSplitPane = pane != null;
   const tabBarPersistent = useTabBarPersistent();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  /**
+   * Android 毛玻璃采样源是页壳 Backdrop。搜索条的 BlurView 若画在 Backdrop 里面，
+   * 会去模糊包含自己的那一层，原生绘制递归，Expo Go 直接被系统杀掉，没有红屏。
+   * 所以 overlay 路径把钉住的顶区抬到 Backdrop 外面，和导航栏一样作为兄弟层。
+   */
+  const [pinnedChromeHeight, setPinnedChromeHeight] = useState(0);
   const pageShowsTabBar = !showNavBack || tabBarPersistent;
 
   const tabBarReserve =
@@ -259,6 +265,14 @@ export function SceneScaffold({
           left: 0,
           right: 0,
           zIndex: 10,
+        },
+        /** 钉住的搜索 / 分段。低于导航栏，高于 Backdrop，避免玻璃画进采样源。 */
+        pinnedOverlay: {
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 1,
         },
         navBackground: {
           ...StyleSheet.absoluteFill,
@@ -416,6 +430,7 @@ export function SceneScaffold({
         automaticallyAdjustsScrollIndicatorInsets={false}
         scrollIndicatorInsets={{ top: pane.contentInsets.top, bottom: paneBottomReserve }}
         showsVerticalScrollIndicator={bodyShowsVerticalScrollIndicator ?? true}
+        keyboardShouldPersistTaps="handled"
         {...lockedScrollProps}
         contentContainerStyle={[
           styles.content,
@@ -500,6 +515,7 @@ export function SceneScaffold({
           bounces={nativeScrollLayout.bounces}
           alwaysBounceVertical={nativeScrollLayout.alwaysBounceVertical}
           overScrollMode={nativeScrollLayout.overScrollMode}
+          keyboardShouldPersistTaps="handled"
           {...lockedScrollProps}
           contentContainerStyle={[
             styles.content,
@@ -552,6 +568,7 @@ export function SceneScaffold({
         bounces={nativeScrollLayout.bounces}
         alwaysBounceVertical={nativeScrollLayout.alwaysBounceVertical}
         overScrollMode={nativeScrollLayout.overScrollMode}
+        keyboardShouldPersistTaps="handled"
         {...lockedScrollProps}
         contentContainerStyle={[
           styles.content,
@@ -587,11 +604,25 @@ export function SceneScaffold({
     <EdsGlassScreenShell
       style={pageStyle}
       overlay={
-        <View
-          style={[styles.navOverlayShell, { height: navShellHeight }]}
-          collapsable={false}
-          pointerEvents="box-none"
-        >
+        <>
+          {pinnedChrome ? (
+            <View
+              pointerEvents="box-none"
+              collapsable={false}
+              onLayout={(event) => {
+                const next = event.nativeEvent.layout.height;
+                setPinnedChromeHeight((prev) => (prev === next ? prev : next));
+              }}
+              style={styles.pinnedOverlay}
+            >
+              {pinnedChrome}
+            </View>
+          ) : null}
+          <View
+            style={[styles.navOverlayShell, { height: navShellHeight }]}
+            collapsable={false}
+            pointerEvents="box-none"
+          >
           <EgNavBar
             chromeContext="overlay"
             mode={mode}
@@ -643,11 +674,11 @@ export function SceneScaffold({
             </View>
           ) : null}
         </View>
+        </>
       }
     >
       {pinnedChrome ? (
-        <View style={{ flex: 1, minHeight: 0, backgroundColor: pageBg }}>
-          {pinnedChrome}
+        <View style={{ flex: 1, minHeight: 0, backgroundColor: pageBg }} collapsable={false}>
           <ScrollView
             ref={(node) => onBodyScrollRef?.(node)}
             style={[
@@ -663,11 +694,28 @@ export function SceneScaffold({
             {...lockedScrollProps}
             contentContainerStyle={[
               styles.content,
-              { paddingTop: 0, gap: 0, flexGrow: 1, paddingBottom: pinnedListPaddingBottom },
+              {
+                paddingTop: pinnedChromeHeight || pinnedTopGap,
+                gap: 0,
+                flexGrow: 1,
+                paddingBottom:
+                  pinnedListPaddingBottom +
+                  (fixedBottomChrome ? (contentPaddingBottom ?? 0) + chromeScrollPaddingBottom : 0),
+              },
             ]}
           >
             {body}
           </ScrollView>
+          {fixedBottomChrome ? (
+            <View
+              pointerEvents="box-none"
+              style={[fixedChromeLayerStyle, { zIndex: 2, elevation: 4 }]}
+              collapsable={false}
+            >
+              {bodyScrollOverlay}
+              {fixedBottomChrome}
+            </View>
+          ) : null}
         </View>
       ) : fixedBottomChrome ? (
         <View style={[styles.root, { minHeight: 0 }]} pointerEvents="box-none" collapsable={false}>
@@ -682,6 +730,7 @@ export function SceneScaffold({
             bounces
             alwaysBounceVertical
             overScrollMode="always"
+            keyboardShouldPersistTaps="handled"
             {...lockedScrollProps}
             contentContainerStyle={[
               styles.content,
@@ -727,6 +776,7 @@ export function SceneScaffold({
               bounces={overlayScrollLayout.bounces}
               alwaysBounceVertical={overlayScrollLayout.alwaysBounceVertical}
               overScrollMode={overlayScrollLayout.overScrollMode}
+              keyboardShouldPersistTaps="handled"
               {...lockedScrollProps}
               contentContainerStyle={[
                 styles.content,
@@ -759,6 +809,7 @@ export function SceneScaffold({
             bounces
             alwaysBounceVertical
             overScrollMode="always"
+            keyboardShouldPersistTaps="handled"
             {...lockedScrollProps}
             contentContainerStyle={[
               styles.content,

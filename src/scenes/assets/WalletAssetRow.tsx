@@ -1,14 +1,12 @@
-import {
-  EgDataListAmount,
-  EgDataListAmountSlot,
-} from '@/eds/data-list';
-import { useEdsTheme } from '@/hooks/useEdsTheme';
+import { View } from 'react-native';
+
 import { WalletCryptoListLead } from '@/scenes/assets/WalletCryptoListLead';
 import { TeamCenterDetailDataListRow } from '@/scenes/team/detail/TeamCenterDetailDataListRow';
 import {
   formatWalletAssetQuantityDisplay,
   formatWalletAssetUsdDisplay,
 } from '@/scenes/assets/walletBalanceDisplay';
+import { SceneText } from '@/scenes/shared/SceneText';
 import type { WalletAssetItem } from '@/store/useAssetsStore';
 
 type WalletAssetRowProps = {
@@ -22,7 +20,6 @@ export function WalletAssetRow({
   balanceVisible,
   onPress,
 }: WalletAssetRowProps) {
-  const { mode } = useEdsTheme();
   const amountSegment = formatWalletAssetQuantityDisplay(item, balanceVisible);
   const usdDisplay = formatWalletAssetUsdDisplay(item, balanceVisible);
   const handlePress = onPress ?? (() => undefined);
@@ -35,11 +32,11 @@ export function WalletAssetRow({
       lead={<WalletCryptoListLead currency={item.symbol} />}
       trailing={null}
       amountSlot={
-        <EgDataListAmountSlot>
-          <EgDataListAmount mode={mode} accessibilityLabel={usdDisplay}>
+        <View style={{ justifyContent: 'center' }}>
+          <SceneText variant="bodySemibold" accessibilityLabel={usdDisplay}>
             {usdDisplay}
-          </EgDataListAmount>
-        </EgDataListAmountSlot>
+          </SceneText>
+        </View>
       }
       onPress={handlePress}
     />

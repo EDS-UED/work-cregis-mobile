@@ -1,18 +1,15 @@
 import { useLayoutEffect } from 'react';
 import { Pressable, View } from 'react-native';
-import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import { StackActions, useNavigation, type NavigationProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EgDivider, EgSymbol } from '@/eds/home-ui';
 import { EgTag } from '@/eds/tag';
-import { EgLink } from '@/eds/link-button';
-import {
-  egNavBarNativeStackHeaderGlassItem,
-  shouldUseEgNavBarNativeStack,
-} from '@/eds/nav-bar';
-import { EgDecorButton } from '@/eds/scene-buttons';
+import { shouldUseEgNavBarNativeStack } from '@/eds/nav-bar';
+import { egNavBarNativeStackClearHeaderItems } from '@/navigation/screenOptions/egNavBarNativeStackClearHeaderItems';
+import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import type { HomeStackParamList } from '@/navigation/types';
 import { useAddressAddFlow } from '@/scenes/address-book/addressAddFlow';
@@ -30,7 +27,7 @@ function shortenAddress(address: string): string {
 export function AddressBatchScene() {
   const { t } = useTranslation();
   const navigation = useNavigation<StackNavigationProp<HomeStackParamList>>();
-  const { mode, spacing } = useEdsTheme();
+  const { mode, spacing, colors } = useEdsTheme();
   const insets = useSafeAreaInsets();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
   const list = useAddressAddFlow((state) => state.list);
@@ -50,7 +47,7 @@ export function AddressBatchScene() {
   const leave = (commit: boolean) => {
     if (commit) confirm();
     else cancel();
-    navigation.navigate('Whitelist');
+    navigation.dispatch(StackActions.popTo('Whitelist', undefined, { merge: true }));
   };
 
   const openMfa = () => {
@@ -71,30 +68,9 @@ export function AddressBatchScene() {
     if (!nativeNavBar) return;
     navigation.setOptions({
       headerBackVisible: false,
-      unstable_headerLeftItems: () => [
-        egNavBarNativeStackHeaderGlassItem(
-          <EgLink
-            mode={mode}
-            size="md"
-            label={cancelLabel}
-            accessibilityLabel={cancelLabel}
-            onPress={() => leave(false)}
-          />,
-        ),
-      ],
-      unstable_headerRightItems: () => [
-        egNavBarNativeStackHeaderGlassItem(
-          <EgLink
-            mode={mode}
-            size="md"
-            label={addLabel}
-            accessibilityLabel={addLabel}
-            onPress={() => navigation.push('AddressEntry')}
-          />,
-        ),
-      ],
+      ...egNavBarNativeStackClearHeaderItems({ clearLeft: true }),
     } as Parameters<NavigationProp<HomeStackParamList>['setOptions']>[0]);
-  }, [addLabel, cancelLabel, mode, nativeNavBar, navigation]);
+  }, [nativeNavBar, navigation]);
 
   return (
     <SceneScaffold
@@ -125,18 +101,9 @@ export function AddressBatchScene() {
           ) : null}
         </View>
       )}
-      overlayNavTrailing={
-        nativeNavBar ? undefined : (
-          <EgLink
-            mode={mode}
-            size="md"
-            label={addLabel}
-            accessibilityLabel={addLabel}
-            onPress={() => navigation.push('AddressEntry')}
-          />
-        )
+      contentPaddingBottom={
+        buttonHeight * 2 + edsPx(spacing['spacing-3']) + edsPx(spacing['spacing-5'])
       }
-      contentPaddingBottom={buttonHeight + edsPx(spacing['spacing-5'])}
       fixedBottomChrome={
         <View
           pointerEvents="box-none"
@@ -145,6 +112,7 @@ export function AddressBatchScene() {
             left: 0,
             right: 0,
             bottom: 0,
+            gap: edsPx(spacing['spacing-3']),
             paddingHorizontal: edsPx(spacing['spacing-7']),
             paddingBottom: dockBottom,
           }}
@@ -159,19 +127,23 @@ export function AddressBatchScene() {
             onPress={openMfa}
             style={{ alignSelf: 'stretch' }}
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={cancelLabel}
+            onPress={() => leave(false)}
+            style={{ alignSelf: 'center' }}
+          >
+            <SceneText
+              variant="bodyMediumStrong"
+              style={{ color: String(colors['text-base-secondary']) }}
+            >
+              {cancelLabel}
+            </SceneText>
+          </Pressable>
         </View>
       }
     >
       <View style={{ gap: edsPx(spacing['spacing-3']) }}>
-        {nativeNavBar ? null : (
-          <EgLink
-            mode={mode}
-            size="md"
-            label={cancelLabel}
-            accessibilityLabel={cancelLabel}
-            onPress={() => leave(false)}
-          />
-        )}
         {drafts.map((draft, index) => (
           <View
             key={draft.id}
@@ -213,6 +185,36 @@ export function AddressBatchScene() {
           </View>
         ))}
         {drafts.length === 0 ? null : <EgDivider variant="module" mode={mode} />}
+        <View
+          style={{
+            alignSelf: 'stretch',
+            borderWidth: edsPx(spacing['stroke-sm']),
+            borderColor: String(colors['stroke-color-brand']),
+            borderRadius: edsPx(spacing['radius-full']),
+          }}
+        >
+          <EgOptionButton
+            {...({
+              icon: (
+                <EgSymbol
+                  name="eds-add"
+                  mode={mode}
+                  size="sm"
+                  strokeColorToken="text-brand"
+                  accessibilityLabel=""
+                />
+              ),
+            } as object)}
+            label={addLabel}
+            mode={mode}
+            size="md"
+            figmaType="tertiary"
+            labelStyle="brand"
+            accessibilityLabel={addLabel}
+            onPress={() => navigation.push('AddressEntry')}
+            style={{ alignSelf: 'stretch' }}
+          />
+        </View>
       </View>
     </SceneScaffold>
   );
