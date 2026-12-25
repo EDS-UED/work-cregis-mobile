@@ -1,7 +1,17 @@
-export { EgSheets, SHEETS_MAX_WIDTH } from '@/shims/eds-mobile-sheets';
+export {
+  EgEdsAnimaDeformSwap,
+  EgSheets,
+  egSheetsExpandContentActive,
+  useEgSheets,
+  useEgSheetsExpandContentActive,
+} from '@/shims/eds-mobile-sheets';
+export { SHEETS_MAX_WIDTH } from '@/shims/eds-mobile-sheets';
 export type {
+  EgEdsAnimaDeformSwapFlowMeasure,
+  EgEdsAnimaDeformSwapProps,
   EgNavBarAction,
   EgSheetsActionsBlankCompensation,
+  EgSheetsContextValue,
   EgSheetsDetent,
   EgSheetsProps,
 } from '@/shims/eds-mobile-sheets';

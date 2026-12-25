@@ -389,14 +389,10 @@ export function HomeQuickServicesSheet({
   const browseTitle = t('home.quickServicesTitle');
   const editTitle = t('home.quickServiceEdit');
 
-  if (!visible) {
-    return null;
-  }
-
   return (
     <>
       <EgSheets
-        visible
+        visible={visible}
         onDismiss={handleBrowseDismiss}
         mode={mode}
         detents={['medium', 'large']}
@@ -412,7 +408,7 @@ export function HomeQuickServicesSheet({
         {browseBody}
       </EgSheets>
       <EgSheets
-        visible={editOpen}
+        visible={visible && editOpen}
         onDismiss={handleEditDismiss}
         mode={mode}
         detents={['medium', 'large']}

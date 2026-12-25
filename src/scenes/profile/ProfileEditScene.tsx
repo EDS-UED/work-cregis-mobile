@@ -65,13 +65,9 @@ function NicknameEditSheet({ visible, initialName, onDismiss }: NicknameEditShee
     onDismiss(isNicknameValid(draft) ? draft : null);
   };
 
-  if (!visible) {
-    return null;
-  }
-
   return (
     <EgSheets
-      visible
+      visible={visible}
       onDismiss={closeSheet}
       mode={mode}
       detents={['medium']}
@@ -143,13 +139,9 @@ function AccountConfirmSheet({
 }: AccountConfirmSheetProps) {
   const { mode, spacing } = useEdsTheme();
 
-  if (!visible) {
-    return null;
-  }
-
   return (
     <EgSheets
-      visible
+      visible={visible}
       onDismiss={onDismiss}
       mode={mode}
       detents={['adaptive']}
@@ -303,7 +295,7 @@ export function ProfileEditScene() {
             <EgSymbol
               name="eds-camera-1"
               mode={mode}
-              size="xs"
+              size="sm"
               strokeColorToken="text-base-primary"
               accessibilityLabel=""
             />

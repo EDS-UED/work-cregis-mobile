@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { useIsFocused } from '@react-navigation/native';
 import type { LayoutChangeEvent, ViewStyle } from 'react-native';
 
 type UseEdsMainScrollLayoutOptions = {
-  /** 失焦屏不量 layout — 避免 push 时与下层页抢 JS（`enableFreeze` 补充保险）。 */
+  /**
+   * 是否量 layout。由调用方传入；**不要**在本 hook 里读 `useIsFocused`
+   *（重场景随 Tab 聚焦重渲染会打断内容波浪）。未传则始终测量。
+   */
   layoutActive?: boolean;
   paddingTop: number;
   /** Tab 底距等 · 溢出时进 `contentContainer`；未溢出时用滚动壳 `paddingBottom` 腾出 Tab，不算进可滚高度。 */
@@ -28,8 +30,7 @@ export function useEdsMainScrollLayout({
   contentExtentBottom = 0,
   hysteresisPx = DEFAULT_HYSTERESIS_PX,
 }: UseEdsMainScrollLayoutOptions) {
-  const isFocused = useIsFocused();
-  const measureLayout = layoutActive ?? isFocused;
+  const measureLayout = layoutActive ?? true;
   const [viewportHeight, setViewportHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
   const overflowsRef = useRef(false);

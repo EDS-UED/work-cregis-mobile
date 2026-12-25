@@ -13,11 +13,11 @@ export const ADDRESS_TOKEN_CHOICES: AddressTokenChoice[] = [
   { id: 'usdt', symbol: 'USDT', subtitle: 'USDT', cryptoSymbol: 'eds-usdt-tether usd', multichain: true },
   { id: 'usdc', symbol: 'USDC', subtitle: 'USDC', cryptoSymbol: 'eds-usdc-usdcoin', multichain: true },
   { id: 'eve', symbol: 'EVE', subtitle: 'eve', cryptoSymbol: null, multichain: false },
-  { id: 'eth', symbol: 'ETH', subtitle: 'ETH-S', cryptoSymbol: 'eds-eth-ethereum', multichain: true },
+  { id: 'eth', symbol: 'ETH', subtitle: 'Ethereum', cryptoSymbol: 'eds-eth-ethereum', multichain: true },
   {
     id: 'tbnb',
     symbol: 'TBNB',
-    subtitle: 'BNB-BSC#Testnet',
+    subtitle: 'BNB Smart Chain Testnet',
     cryptoSymbol: 'eds-bnb-binance coin',
     multichain: false,
   },

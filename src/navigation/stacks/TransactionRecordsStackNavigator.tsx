@@ -6,12 +6,11 @@ import { NotificationDiffHubScene } from '@/scenes/notification-diff/Notificatio
 import { useNotificationDiffCategoryScreenOptions } from '@/scenes/notification-diff/useNotificationDiffCategoryScreenOptions';
 import { useNotificationDiffHubScreenOptions } from '@/scenes/notification-diff/useNotificationDiffHubScreenOptions';
 import { useNotificationDiffAnnouncementScreenOptions } from '@/scenes/notification-diff/useNotificationDiffAnnouncementScreenOptions';
+import { CompareHomeLayout39Screen } from '@/scenes/compare/home-layout-39b93a5/CompareHomeLayout39Screen';
+import { useCompareHomeLayout39ScreenOptions } from '@/scenes/compare/home-layout-39b93a5/useCompareHomeLayout39ScreenOptions';
 import { TransactionRecordsScene } from '@/scenes/transaction-records/TransactionRecordsScene';
-import {
-  edsPageRootScreenOptions,
-  edsPageStackNavigatorExtraProps,
-} from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
-import { cregisTabContentWaveScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
+import { edsPageStackNavigatorExtraProps } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
+import { cregisTabRootScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
 import type { TransactionRecordsStackParamList } from '@/navigation/types';
 
@@ -33,6 +32,7 @@ export function TransactionRecordsStackNavigator() {
   const notificationDiffHubOptions = useNotificationDiffHubScreenOptions();
   const notificationDiffCategoryOptions = useNotificationDiffCategoryScreenOptions();
   const notificationDiffAnnouncementOptions = useNotificationDiffAnnouncementScreenOptions();
+  const compareHomeLayout39Options = useCompareHomeLayout39ScreenOptions();
 
   return (
     <Stack.Navigator
@@ -42,7 +42,15 @@ export function TransactionRecordsStackNavigator() {
       <Stack.Screen
         name="TransactionRecordsMain"
         component={TransactionRecordsScene}
-        options={{ ...edsPageRootScreenOptions, ...cregisTabContentWaveScreenOptions }}
+        options={cregisTabRootScreenOptions}
+      />
+      <Stack.Screen
+        name="CompareHomeLayout39"
+        component={CompareHomeLayout39Screen}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...compareHomeLayout39Options(props),
+        })}
       />
       <Stack.Screen
         name="NotificationDiffHub"

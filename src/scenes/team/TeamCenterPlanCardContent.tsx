@@ -140,7 +140,7 @@ export function TeamCenterPlanCardContent({
               <EgSymbol
                 name="eds-arrow-right-mini-ios"
                 mode={mode}
-                size="xs"
+                size="sm"
                 strokeColorToken={LIST_ROW_CHEVRON_STROKE_TOKEN}
                 accessibilityLabel=""
               />

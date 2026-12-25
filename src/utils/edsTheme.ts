@@ -175,6 +175,15 @@ export function createEdsTypographyStyles(
       'weight-regular',
       'text-base-primary',
     ),
+    /** `.typography-detail-strong`（与 `typographyStyles` · `DETAIL_STRONG` 同源） */
+    detailStrong: edsTextStyle(
+      typography,
+      colors,
+      'size-detail',
+      'line-height-detail',
+      'weight-semibold',
+      'text-base-primary',
+    ),
     footnote: edsTextStyle(
       typography,
       colors,

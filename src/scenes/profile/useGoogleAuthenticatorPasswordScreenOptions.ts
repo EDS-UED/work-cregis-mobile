@@ -1,0 +1,1 @@
+export { useEgVerifyStackScreenOptions as useGoogleAuthenticatorPasswordScreenOptions } from '@/scenes/shared/useEgVerifyStackScreenOptions';

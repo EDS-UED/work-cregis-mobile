@@ -13,6 +13,7 @@ export type HomeStackParamList = {
   AccountEmail: undefined;
   ResetAccountEmail: undefined;
   GoogleAuthenticator: undefined;
+  GoogleAuthenticatorPassword: undefined;
   SetTransactionPassword: undefined;
   LoginDevices: undefined;
   MpcNetworkSettings: undefined;
@@ -30,6 +31,11 @@ export type HomeStackParamList = {
   AddressEntry: undefined;
   AddressBatch: undefined;
   Blacklist: { address: string };
+  MultiSignInitiatorWait: undefined;
+  MultiSignInviteDetail: { inviteId: string };
+  MultiSignParticipantWait: undefined;
+  MultiSignMinerFee: undefined;
+  MultiSignSigning: undefined;
 };
 
 export type CollaborationStackParamList = {
@@ -49,6 +55,7 @@ export type AssetsStackParamList = {
 
 export type TransactionRecordsStackParamList = {
   TransactionRecordsMain: undefined;
+  CompareHomeLayout39: undefined;
   NotificationDiffHub: undefined;
   NotificationDiffCategory: { category: MessageCategory };
   NotificationDiffAnnouncement: { id: string };
@@ -69,7 +76,8 @@ export type RootTabParamList = {
   Home: NavigatorScreenParams<HomeStackParamList> | undefined;
   Wallet: NavigatorScreenParams<AssetsStackParamList> | undefined;
   Collaboration: NavigatorScreenParams<CollaborationStackParamList> | undefined;
-  TransactionRecords: NavigatorScreenParams<TransactionRecordsStackParamList> | undefined;
+  /** 与 Home 同栈路由（根屏为冻结「当前版」主页）；通知对比见 `TransactionRecordsStackParamList` 壳栈（未挂 Tab）。 */
+  TransactionRecords: NavigatorScreenParams<HomeStackParamList> | undefined;
 };
 
 export const tabRouteNames: TabRouteName[] = ['Home', 'Wallet', 'Collaboration', 'TransactionRecords'];

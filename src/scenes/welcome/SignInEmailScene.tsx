@@ -10,7 +10,7 @@ import { EgInput } from '@/eds/input';
 import { EgSymbol } from '@/eds/profile-icons';
 import { EgDecorButton } from '@/eds/scene-buttons';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { GoogleAuthCodeDialog } from '@/scenes/welcome/GoogleAuthCodeDialog';
+import { presentCregisLoginGoogleVerify } from '@/scenes/welcome/cregisLoginGoogleVerify';
 import type { AuthStackParamList } from '@/navigation/types';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
@@ -43,7 +43,6 @@ export function SignInEmailScene() {
   const insets = useSafeAreaInsets();
   const { mode, spacing, colors } = useEdsTheme();
   const [email, setEmail] = useState('');
-  const [gaOpen, setGaOpen] = useState(false);
   const setAccountEmail = useHomeStore((state) => state.setAccountEmail);
   const setUserDisplayName = useHomeStore((state) => state.setUserDisplayName);
   const enterApp = useAuthStore((state) => state.enterApp);
@@ -61,7 +60,10 @@ export function SignInEmailScene() {
   const continueFromEmail = () => {
     if (!canContinue) return;
     if (isLogin) {
-      setGaOpen(true);
+      presentCregisLoginGoogleVerify(() => {
+        setAccountEmail(trimmed);
+        enterApp();
+      });
       return;
     }
     setUserDisplayName(nicknameTrimmed);
@@ -191,17 +193,6 @@ export function SignInEmailScene() {
         )}
       </View>
     </SceneScaffold>
-    {isLogin ? (
-      <GoogleAuthCodeDialog
-        visible={gaOpen}
-        onDismiss={() => setGaOpen(false)}
-        onConfirm={() => {
-          setAccountEmail(trimmed);
-          setGaOpen(false);
-          enterApp();
-        }}
-      />
-    ) : null}
     </>
   );
 }

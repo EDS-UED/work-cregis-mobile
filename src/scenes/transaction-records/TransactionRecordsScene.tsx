@@ -34,6 +34,10 @@ export function TransactionRecordsScene({ navigation }: Props) {
     navigation.navigate('NotificationDiffHub');
   }, [navigation]);
 
+  const onPressHomeLayout39 = useCallback(() => {
+    navigation.navigate('CompareHomeLayout39');
+  }, [navigation]);
+
   return (
     <SceneScaffold
       title={t('scenes.transactionRecordsTitle')}
@@ -41,6 +45,15 @@ export function TransactionRecordsScene({ navigation }: Props) {
       tabContentWaveBlockCount={1}
     >
       <View style={styles.list}>
+        <EgDecorButton
+          mode={mode}
+          size="lg"
+          label={t('compare.homeLayout39Entry')}
+          onPress={onPressHomeLayout39}
+          accessibilityLabel={t('compare.homeLayout39Entry')}
+          testID="compare-entry-home-layout-39"
+          style={styles.entryButton}
+        />
         <EgDecorButton
           mode={mode}
           size="lg"

@@ -12,6 +12,7 @@ import {
   useResetAccountEmailScreenOptions,
 } from '@/scenes/profile/useAccountEmailScreenOptions';
 import { useGoogleAuthenticatorScreenOptions } from '@/scenes/profile/useGoogleAuthenticatorScreenOptions';
+import { useGoogleAuthenticatorPasswordScreenOptions } from '@/scenes/profile/useGoogleAuthenticatorPasswordScreenOptions';
 import { useIdentityVerificationScreenOptions } from '@/scenes/profile/useIdentityVerificationScreenOptions';
 import { useLoginDevicesScreenOptions } from '@/scenes/profile/useLoginDevicesScreenOptions';
 import { useMpcNetworkSettingsScreenOptions } from '@/scenes/profile/useMpcNetworkSettingsScreenOptions';
@@ -24,10 +25,13 @@ import {
   useAddressBatchScreenOptions,
   useAddressEntryScreenOptions,
 } from '@/scenes/address-book/useAddressDraftScreenOptions';
+import { useAmlAutoRulesScreenOptions } from '@/scenes/aml/useAmlAutoRulesScreenOptions';
+import { useAmlQueryRecordsScreenOptions } from '@/scenes/aml/useAmlQueryRecordsScreenOptions';
 import { useBlacklistScreenOptions } from '@/scenes/aml/useBlacklistScreenOptions';
 import { useScanScreenOptions } from '@/scenes/scan/useScanScreenOptions';
 import { useTeamCenterDetailScreenOptions } from '@/scenes/team/useTeamCenterDetailScreenOptions';
 import { useTeamCenterScreenOptions } from '@/scenes/team/useTeamCenterScreenOptions';
+import { cregisTabRootScreenOptions } from '@/navigation/screenOptions/cregisTabContentWaveScreenOptions';
 import { edsPageStackNavigatorExtraProps } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
 import type { HomeStackParamList } from '@/navigation/types';
@@ -40,6 +44,7 @@ let identityVerificationScreen: ComponentType<object> | null = null;
 let accountEmailScreen: ComponentType<object> | null = null;
 let resetAccountEmailScreen: ComponentType<object> | null = null;
 let googleAuthenticatorScreen: ComponentType<object> | null = null;
+let googleAuthenticatorPasswordScreen: ComponentType<object> | null = null;
 let setTransactionPasswordScreen: ComponentType<object> | null = null;
 let loginDevicesScreen: ComponentType<object> | null = null;
 let mpcNetworkSettingsScreen: ComponentType<object> | null = null;
@@ -54,6 +59,8 @@ let addressTokenSelectScreen: ComponentType<object> | null = null;
 let addressEntryScreen: ComponentType<object> | null = null;
 let addressBatchScreen: ComponentType<object> | null = null;
 let blacklistScreen: ComponentType<object> | null = null;
+let amlAutoRulesScreen: ComponentType<object> | null = null;
+let amlQueryRecordsScreen: ComponentType<object> | null = null;
 
 function PersonalCenterRoute(props: object) {
   if (!personalCenterScreen) {
@@ -106,6 +113,15 @@ function GoogleAuthenticatorRoute(props: object) {
       .GoogleAuthenticatorScene as ComponentType<object>;
   }
   const Screen = googleAuthenticatorScreen;
+  return <Screen {...props} />;
+}
+
+function GoogleAuthenticatorPasswordRoute(props: object) {
+  if (!googleAuthenticatorPasswordScreen) {
+    googleAuthenticatorPasswordScreen = require('@/scenes/profile/GoogleAuthenticatorPasswordScene')
+      .GoogleAuthenticatorPasswordScene as ComponentType<object>;
+  }
+  const Screen = googleAuthenticatorPasswordScreen;
   return <Screen {...props} />;
 }
 
@@ -232,6 +248,24 @@ function BlacklistRoute(props: object) {
   return <Screen {...props} />;
 }
 
+function AmlAutoRulesRoute(props: object) {
+  if (!amlAutoRulesScreen) {
+    amlAutoRulesScreen = require('@/scenes/aml/AmlAutoRulesScene')
+      .AmlAutoRulesScene as ComponentType<object>;
+  }
+  const Screen = amlAutoRulesScreen;
+  return <Screen {...props} />;
+}
+
+function AmlQueryRecordsRoute(props: object) {
+  if (!amlQueryRecordsScreen) {
+    amlQueryRecordsScreen = require('@/scenes/aml/AmlQueryRecordsScene')
+      .AmlQueryRecordsScene as ComponentType<object>;
+  }
+  const Screen = amlQueryRecordsScreen;
+  return <Screen {...props} />;
+}
+
 export function HomeStackNavigator() {
   const personalCenterOptions = usePersonalCenterScreenOptions();
   const profileEditOptions = useProfileEditScreenOptions();
@@ -239,6 +273,7 @@ export function HomeStackNavigator() {
   const accountEmailOptions = useAccountEmailScreenOptions();
   const resetAccountEmailOptions = useResetAccountEmailScreenOptions();
   const googleAuthenticatorOptions = useGoogleAuthenticatorScreenOptions();
+  const googleAuthenticatorPasswordOptions = useGoogleAuthenticatorPasswordScreenOptions();
   const setTransactionPasswordOptions = useSetTransactionPasswordScreenOptions();
   const loginDevicesOptions = useLoginDevicesScreenOptions();
   const mpcNetworkSettingsOptions = useMpcNetworkSettingsScreenOptions();
@@ -249,6 +284,8 @@ export function HomeStackNavigator() {
   const messagesCategoryOptions = useMessagesCategoryScreenOptions();
   const announcementDetailOptions = useAnnouncementDetailScreenOptions();
   const scanOptions = useScanScreenOptions();
+  const amlAutoRulesOptions = useAmlAutoRulesScreenOptions();
+  const amlQueryRecordsOptions = useAmlQueryRecordsScreenOptions();
   const addressBookOptions = useAddressBookScreenOptions();
   const addressTokenSelectOptions = useAddressTokenSelectScreenOptions();
   const addressEntryOptions = useAddressEntryScreenOptions();
@@ -261,7 +298,11 @@ export function HomeStackNavigator() {
       {...edsPageStackNavigatorExtraProps()}
       screenOptions={screenOptions}
     >
-      <Stack.Screen name="HomeMain" component={HomeMainScreen} />
+      <Stack.Screen
+        name="HomeMain"
+        component={HomeMainScreen}
+        options={cregisTabRootScreenOptions}
+      />
       <Stack.Screen
         name="PersonalCenter"
         component={PersonalCenterRoute}
@@ -308,6 +349,14 @@ export function HomeStackNavigator() {
         options={(props) => ({
           ...screenOptions(props),
           ...googleAuthenticatorOptions,
+        })}
+      />
+      <Stack.Screen
+        name="GoogleAuthenticatorPassword"
+        component={GoogleAuthenticatorPasswordRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...googleAuthenticatorPasswordOptions(props),
         })}
       />
       <Stack.Screen
@@ -391,6 +440,22 @@ export function HomeStackNavigator() {
         })}
       />
       <Stack.Screen
+        name="AmlAutoRules"
+        component={AmlAutoRulesRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...amlAutoRulesOptions,
+        })}
+      />
+      <Stack.Screen
+        name="AmlQueryRecords"
+        component={AmlQueryRecordsRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...amlQueryRecordsOptions(props),
+        })}
+      />
+      <Stack.Screen
         name="Whitelist"
         component={AddressBookRoute}
         options={(props) => ({
@@ -423,6 +488,41 @@ export function HomeStackNavigator() {
         })}
       />
       <Stack.Screen name="Blacklist" component={BlacklistRoute} options={blacklistOptions} />
+      <Stack.Screen
+        name="MultiSignInitiatorWait"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignInitiatorWaitScene').MultiSignInitiatorWaitScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignInviteDetail"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignInviteDetailScene').MultiSignInviteDetailScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignParticipantWait"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignParticipantWaitScene').MultiSignParticipantWaitScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignMinerFee"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignMinerFeeScene').MultiSignMinerFeeScene
+        }
+        options={screenOptions}
+      />
+      <Stack.Screen
+        name="MultiSignSigning"
+        getComponent={() =>
+          require('@/scenes/home/multisign/MultiSignSigningScene').MultiSignSigningScene
+        }
+        options={screenOptions}
+      />
     </Stack.Navigator>
   );
 }

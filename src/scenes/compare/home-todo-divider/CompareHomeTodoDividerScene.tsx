@@ -56,6 +56,7 @@ import {
   edsSceneContentInset,
 } from "@/utils/edsTheme";
 import { edsCryptoSymbolForCurrency } from "@/utils/edsCryptoSymbol";
+import { formatMobileListMdHm } from "@/utils/formatMobileDateTime";
 import { overlayNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
 import { EG_SCROLL_INDICATOR_HIDDEN } from "@/eds/scroll-indicator";
 
@@ -106,7 +107,7 @@ function HomeBalanceVisibilityIcon({
   mode: "light" | "dark";
 }) {
   const { spacing } = useEdsTheme();
-  const iconPx = edsPx(spacing["symbol-xs"]);
+  const iconPx = edsPx(spacing["symbol-sm"]);
 
   return (
     <View
@@ -357,7 +358,7 @@ function HomeTodoRow({
           ellipsizeMode="tail"
         />
         <SceneText variant="bodySmallSecondary" style={{ textAlign: "left" }}>
-          {item.timestamp}
+          {formatMobileListMdHm(item.detail.occurredAt || item.timestamp)}
         </SceneText>
       </View>
     </EgDataListRow>

@@ -1,3 +1,5 @@
+import { formatDisplayAmountsInText } from '@/utils/formatTrimmedAmount';
+
 /** 通知模板实例 · 来自通知模板表，占位符已填入示例值。 */
 export type NotificationLocaleCopy = {
   title: string;
@@ -17,17 +19,16 @@ export function resolveNotificationCopy(
   copy: NotificationExample['copy'],
   language: string,
 ): NotificationLocaleCopy {
-  if (language === 'en-US' || language.startsWith('en')) {
-    return copy['en-US'];
-  }
-  if (
-    language === 'zh-TW' ||
-    language === 'zh-Hant' ||
-    language.startsWith('zh-TW')
-  ) {
-    return copy['zh-TW'];
-  }
-  return copy['zh-CN'];
+  const resolved =
+    language === 'en-US' || language.startsWith('en')
+      ? copy['en-US']
+      : language === 'zh-TW' || language === 'zh-Hant' || language.startsWith('zh-TW')
+        ? copy['zh-TW']
+        : copy['zh-CN'];
+  return {
+    title: formatDisplayAmountsInText(resolved.title),
+    body: formatDisplayAmountsInText(resolved.body),
+  };
 }
 
 export const NOTIFICATION_EXAMPLES: readonly NotificationExample[] = [

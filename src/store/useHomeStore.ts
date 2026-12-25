@@ -9,6 +9,8 @@ import {
   DEFAULT_QUICK_ENTRY_IDS,
   type QuickServiceId,
 } from '@/scenes/home/homeQuickServicesCatalog';
+import type { DetailApprovalProgressInput } from '@/scenes/home/detail-progress/detailApprovalProgress.types';
+import { homeTodoFilterCounts } from '@/scenes/home/homeTodoVisibility';
 
 export type TeamPlanTier = 'basic' | 'advanced' | 'business' | 'enterprise';
 
@@ -28,11 +30,20 @@ export type HomeTodoSheetDetail = {
   initiatorName: string;
   initiatorEmail: string;
   initiatorColorIndex: number;
+  senderAddress: string;
   recipientAddress: string;
+  payoutWalletName: string;
+  memo: string | null;
   businessType: HomeTodoSheetBusinessType;
   occurredAt: string;
   remark: string | null;
 };
+
+export type HomeTodoApprovalStatus = 'pending' | 'processed';
+
+export type HomeTodoQuotaAlert = 'none' | 'near' | 'over';
+export type HomeTodoQuotaCheck = 'ok' | 'team-balance-insufficient' | 'overage-fee';
+export type HomeTodoWalletSignMode = 'single' | 'multi';
 
 export type HomeTodoItem = {
   id: string;
@@ -45,6 +56,25 @@ export type HomeTodoItem = {
   descriptionRest: string;
   timestamp: string;
   detail: HomeTodoSheetDetail;
+  /** 待审批 · 当前登录用户须为审批人邮箱才展示。 */
+  approverEmail?: string;
+  approvalStatus?: HomeTodoApprovalStatus;
+  /** 待签名 · 空则未指定签名人。 */
+  signerEmail?: string | null;
+  signStatus?: HomeTodoApprovalStatus;
+  quotaAlert?: HomeTodoQuotaAlert;
+  quotaCheck?: HomeTodoQuotaCheck;
+  remainingQuotaUsd?: string;
+  overageFeeUsd?: string;
+  walletSignMode?: HomeTodoWalletSignMode;
+  signThresholdM?: number;
+  signThresholdN?: number;
+  shardImported?: boolean;
+  recipientBlacklisted?: boolean;
+  addressBalanceSufficient?: boolean;
+  callbackUrl?: string;
+  /** 审批进度数据源 · 缺省时按 category 走 Desktop 同源 seed。 */
+  detailProgressInput?: DetailApprovalProgressInput;
 };
 
 /** 与首页顶栏 `companyName` 一致 · 切换列表默认第 2 项。 */
@@ -126,6 +156,25 @@ type HomeState = {
   todoFilter: HomeTodoFilter;
   filterCounts: Record<HomeTodoFilter, number>;
   todoItems: HomeTodoItem[];
+  /** 是否具备待审批通过/驳回权限；无权限则不展示待审批数据。 */
+  todoApprovalOperable: boolean;
+  setTodoApprovalOperable: (operable: boolean) => void;
+  /** 是否具备签名操作权限；无权限则不展示待签名数据。 */
+  todoSignOperable: boolean;
+  setTodoSignOperable: (operable: boolean) => void;
+  /** 是否具备项目查看权限；无权限则异常回调为空。 */
+  todoCallbackViewable: boolean;
+  setTodoCallbackViewable: (viewable: boolean) => void;
+  /** 是否具备回调处理权限；无权限则不展示推单/忽略。 */
+  todoCallbackOperable: boolean;
+  setTodoCallbackOperable: (operable: boolean) => void;
+  /** 当前设备是否已导入钱包分片。 */
+  walletShardImported: boolean;
+  setWalletShardImported: (imported: boolean) => void;
+  markTodoProcessed: (id: string) => void;
+  removeTodoItem: (id: string) => void;
+  resetTodoItemsSeed: () => void;
+  resetTodoPermissions: () => void;
   /** 首页快捷入口（最多 7）· 与服务 Sheet 同步。 */
   quickEntryIds: QuickServiceId[];
   setQuickEntryIds: (ids: QuickServiceId[]) => void;
@@ -158,7 +207,10 @@ const todoDetailTemplates: HomeTodoSheetDetail[] = [
     initiatorName: 'Campos',
     initiatorEmail: 'bosscao@gmail.com',
     initiatorColorIndex: 0,
-    recipientAddress: '0x3328309c493309c49ab12cd8e',
+    senderAddress: '0x8f1c9034a12b90de44fa21ab56cd7890ef123456',
+    recipientAddress: '0x3328309c493309c49ab12cd8e5f6a7b8c9d0e1f2',
+    payoutWalletName: 'Pixel Studio Pr.',
+    memo: null,
     businessType: 'paymentRequest',
     occurredAt: '2027/11/28 13:23:45',
     remark: null,
@@ -167,16 +219,22 @@ const todoDetailTemplates: HomeTodoSheetDetail[] = [
     initiatorName: 'Alex Mah.',
     initiatorEmail: 'alex.mah@quant.inc',
     initiatorColorIndex: 0,
-    recipientAddress: '0x91f2b8e44a0c12df9e8b01',
+    senderAddress: '0x7a3f2b8e44a0c12df9e8b01c3d4e5f60718293ab',
+    recipientAddress: '0x91f2b8e44a0c12df9e8b01fedcba9876543210ab',
+    payoutWalletName: 'Northwind Treasury',
+    memo: null,
     businessType: 'paymentRequest',
     occurredAt: '2027/06/08 16:07:00',
     remark: null,
   },
   {
     initiatorName: 'Project Name',
-    initiatorEmail: 'ops@quant.inc',
+    initiatorEmail: '',
     initiatorColorIndex: 0,
-    recipientAddress: '0xac1200ff3311bb2200ee99',
+    senderAddress: '0xac1200ff3311bb22009988776655443322110099',
+    recipientAddress: '0xdeadbeefcafebabe112233445566778899aabbcc',
+    payoutWalletName: 'Test',
+    memo: 'SETTLE-0627',
     businessType: 'withdrawal',
     occurredAt: '2027/06/08 16:07:00',
     remark: '月末结算',
@@ -209,40 +267,147 @@ function mockTodoCurrencyForSeq(seq: number): string {
   return order[(seq - 1) % order.length]!;
 }
 
+const DEFAULT_ACCOUNT_EMAIL = 'testo@gmail.com';
+
+function buildApprovalTodoItems(): HomeTodoItem[] {
+  return [
+    {
+      id: 'todo-approval-1',
+      category: 'approval',
+      amount: '0.8420',
+      currency: 'AAVE',
+      descriptionHighlight: 'Campos',
+      descriptionRest: ' 发起付款申请',
+      timestamp: '11/28 13:23',
+      detail: todoDetailTemplates[0]!,
+      approverEmail: DEFAULT_ACCOUNT_EMAIL,
+      approvalStatus: 'pending',
+    },
+    {
+      id: 'todo-approval-2',
+      category: 'approval',
+      amount: '0.2841',
+      currency: 'ZEC',
+      descriptionHighlight: 'Maya Chen',
+      descriptionRest: ' 发起付款申请',
+      timestamp: '06/07 09:15',
+      detail: todoDetailTemplates[2]!,
+      approverEmail: DEFAULT_ACCOUNT_EMAIL,
+      approvalStatus: 'pending',
+    },
+    {
+      id: 'todo-approval-3',
+      category: 'approval',
+      amount: '2.000000078',
+      currency: 'HYPE',
+      descriptionHighlight: 'Alex Mah.',
+      descriptionRest: ' 发起付款申请',
+      timestamp: '06/08 16:07',
+      detail: todoDetailTemplates[1]!,
+      approverEmail: DEFAULT_ACCOUNT_EMAIL,
+      approvalStatus: 'pending',
+    },
+  ];
+}
+
+function buildErrorCallbackTodoItems(): HomeTodoItem[] {
+  return [
+    {
+      id: 'todo-error-callback-1',
+      category: 'errorCallback',
+      amount: '1,240.50',
+      currency: 'TRX',
+      descriptionHighlight: 'Campos',
+      descriptionRest: ' 发起付款申请',
+      timestamp: '11/28 13:23',
+      detail: todoDetailTemplates[0]!,
+      callbackUrl: 'https://api.quant.inc/callback/payout',
+    },
+    {
+      id: 'todo-error-callback-2',
+      category: 'errorCallback',
+      amount: '8,502.003',
+      currency: 'XLM',
+      descriptionHighlight: 'Alex Mah.',
+      descriptionRest: ' 发起付款申请',
+      timestamp: '06/08 16:07',
+      detail: todoDetailTemplates[1]!,
+      callbackUrl: 'https://api.quant.inc/callback/settle',
+    },
+  ];
+}
+
+function buildSignTodoItems(): HomeTodoItem[] {
+  return [
+    {
+      id: 'todo-sign-1',
+      category: 'sign',
+      amount: '1.0035',
+      currency: 'USDT',
+      descriptionHighlight: 'Campos',
+      descriptionRest: ' 发起付款申请',
+      timestamp: '11/28 13:23',
+      detail: todoDetailTemplates[0]!,
+      signerEmail: DEFAULT_ACCOUNT_EMAIL,
+      signStatus: 'pending',
+      quotaAlert: 'none',
+      quotaCheck: 'ok',
+      remainingQuotaUsd: '12,800.00',
+      overageFeeUsd: '0',
+      walletSignMode: 'single',
+      shardImported: true,
+      recipientBlacklisted: false,
+      addressBalanceSufficient: true,
+    },
+    {
+      id: 'todo-sign-2',
+      category: 'sign',
+      amount: '5,087.005',
+      currency: 'AVAX',
+      descriptionHighlight: 'Name',
+      descriptionRest: ' 发起提现',
+      timestamp: '06/08 16:07',
+      detail: todoDetailTemplates[2]!,
+      signerEmail: null,
+      signStatus: 'pending',
+      quotaAlert: 'near',
+      quotaCheck: 'ok',
+      remainingQuotaUsd: '820.00',
+      overageFeeUsd: '0',
+      walletSignMode: 'single',
+      shardImported: true,
+      recipientBlacklisted: false,
+      addressBalanceSufficient: true,
+    },
+  ];
+}
+
 function buildInitialTodoItems(): HomeTodoItem[] {
-  const counts: Record<HomeTodoFilter, number> = {
-    approval: 0,
-    sign: 32,
-    errorCallback: 8,
-  };
-  const items: HomeTodoItem[] = [];
-  let seq = 1;
-  for (const category of ['approval', 'sign', 'errorCallback'] as const) {
-    const total = counts[category];
-    for (let i = 0; i < total; i += 1) {
-      const template = todoTemplates[(seq - 1) % todoTemplates.length]!;
-      const templateIndex = (seq - 1) % todoTemplates.length;
-      items.push({
-        ...template,
-        currency: mockTodoCurrencyForSeq(seq),
-        detail: todoDetailTemplates[templateIndex]!,
-        id: `todo-${seq}`,
-        category,
-      });
-      seq += 1;
-    }
-  }
-  return items;
+  return [
+    ...buildApprovalTodoItems(),
+    ...buildSignTodoItems(),
+    ...buildErrorCallbackTodoItems(),
+  ];
 }
 
 const initialTodoItems = buildInitialTodoItems();
 
-function todoFilterCounts(items: HomeTodoItem[]): Record<HomeTodoFilter, number> {
-  return {
-    approval: items.filter((item) => item.category === 'approval').length,
-    sign: items.filter((item) => item.category === 'sign').length,
-    errorCallback: items.filter((item) => item.category === 'errorCallback').length,
-  };
+function syncTodoFilterCounts(
+  items: HomeTodoItem[],
+  state: Pick<
+    HomeState,
+    | 'todoApprovalOperable'
+    | 'todoSignOperable'
+    | 'todoCallbackViewable'
+    | 'accountEmail'
+  >,
+): Record<HomeTodoFilter, number> {
+  return homeTodoFilterCounts(items, {
+    approvalOperable: state.todoApprovalOperable,
+    signOperable: state.todoSignOperable,
+    callbackViewable: state.todoCallbackViewable,
+    accountEmail: state.accountEmail,
+  });
 }
 
 const defaultTeam =
@@ -294,15 +459,20 @@ export const useHomeStore = create<HomeState>((set, get) => ({
   teamGasBalanceFiat: '($145.20)',
   userDisplayName: 'Alex Mah.',
   setUserDisplayName: (userDisplayName) => set({ userDisplayName }),
-  accountEmail: 'testo@gmail.com',
-  setAccountEmail: (accountEmail) => set({ accountEmail }),
+  accountEmail: DEFAULT_ACCOUNT_EMAIL,
+  setAccountEmail: (accountEmail) =>
+    set((state) => ({
+      accountEmail,
+      filterCounts: syncTodoFilterCounts(state.todoItems, { ...state, accountEmail }),
+    })),
   switchLoginAccount: ({ name, email, avatarColorIndex }) =>
-    set({
+    set((state) => ({
       userDisplayName: name,
       accountEmail: email,
       userAvatarUri: null,
       userAvatarColorIndex: avatarColorIndex,
-    }),
+      filterCounts: syncTodoFilterCounts(state.todoItems, { ...state, accountEmail: email }),
+    })),
   transactionPasswordSet: false,
   setTransactionPasswordSet: (transactionPasswordSet) => set({ transactionPasswordSet }),
   transactionPasswordStrength: 'strong',
@@ -320,8 +490,86 @@ export const useHomeStore = create<HomeState>((set, get) => ({
   totalBalanceDisplay: '$730,650.83',
   balanceVisible: true,
   todoFilter: 'approval',
-  filterCounts: todoFilterCounts(initialTodoItems),
+  todoApprovalOperable: true,
+  setTodoApprovalOperable: (todoApprovalOperable) =>
+    set((state) => ({
+      todoApprovalOperable,
+      filterCounts: syncTodoFilterCounts(state.todoItems, { ...state, todoApprovalOperable }),
+    })),
+  todoSignOperable: true,
+  setTodoSignOperable: (todoSignOperable) =>
+    set((state) => ({
+      todoSignOperable,
+      filterCounts: syncTodoFilterCounts(state.todoItems, { ...state, todoSignOperable }),
+    })),
+  todoCallbackViewable: true,
+  setTodoCallbackViewable: (todoCallbackViewable) =>
+    set((state) => ({
+      todoCallbackViewable,
+      filterCounts: syncTodoFilterCounts(state.todoItems, { ...state, todoCallbackViewable }),
+    })),
+  todoCallbackOperable: true,
+  setTodoCallbackOperable: (todoCallbackOperable) => set({ todoCallbackOperable }),
+  walletShardImported: true,
+  setWalletShardImported: (walletShardImported) =>
+    set((state) => ({
+      walletShardImported,
+      todoItems: walletShardImported
+        ? state.todoItems.map((item) =>
+            item.category === 'sign' ? { ...item, shardImported: true } : item,
+          )
+        : state.todoItems,
+    })),
   todoItems: initialTodoItems,
+  filterCounts: syncTodoFilterCounts(initialTodoItems, {
+    todoApprovalOperable: true,
+    todoSignOperable: true,
+    todoCallbackViewable: true,
+    accountEmail: DEFAULT_ACCOUNT_EMAIL,
+  }),
+  markTodoProcessed: (id) =>
+    set((state) => {
+      const todoItems = state.todoItems.map((item) =>
+        item.id === id
+          ? { ...item, approvalStatus: 'processed' as const, signStatus: 'processed' as const }
+          : item,
+      );
+      return {
+        todoItems,
+        filterCounts: syncTodoFilterCounts(todoItems, state),
+      };
+    }),
+  removeTodoItem: (id) =>
+    set((state) => {
+      const todoItems = state.todoItems.filter((item) => item.id !== id);
+      return {
+        todoItems,
+        filterCounts: syncTodoFilterCounts(todoItems, state),
+      };
+    }),
+  resetTodoItemsSeed: () =>
+    set((state) => {
+      const todoItems = buildInitialTodoItems();
+      return {
+        todoItems,
+        todoFilter: 'approval',
+        filterCounts: syncTodoFilterCounts(todoItems, state),
+      };
+    }),
+  resetTodoPermissions: () =>
+    set((state) => ({
+      todoApprovalOperable: true,
+      todoSignOperable: true,
+      todoCallbackViewable: true,
+      todoCallbackOperable: true,
+      walletShardImported: true,
+      filterCounts: syncTodoFilterCounts(state.todoItems, {
+        ...state,
+        todoApprovalOperable: true,
+        todoSignOperable: true,
+        todoCallbackViewable: true,
+      }),
+    })),
   quickEntryIds: [...DEFAULT_QUICK_ENTRY_IDS],
   setQuickEntryIds: (quickEntryIds) =>
     set({ quickEntryIds: quickEntryIds.slice(0, 7) }),

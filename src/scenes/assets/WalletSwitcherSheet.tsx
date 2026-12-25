@@ -95,13 +95,9 @@ export function WalletSwitcherSheet({ visible, onDismiss }: WalletSwitcherSheetP
     [balanceListGap, cardGap],
   );
 
-  if (!visible) {
-    return null;
-  }
-
   return (
     <EgSheets
-      visible
+      visible={visible}
       onDismiss={onDismiss}
       mode={mode}
       detents={['adaptive', 'large']}
