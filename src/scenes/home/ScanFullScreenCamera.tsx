@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   BarcodeScanningResult,
@@ -7,6 +7,7 @@ import {
   type PermissionResponse,
 } from 'expo-camera';
 
+import { EgDecorButton } from '@/eds/scene-buttons';
 import { useThemeColors } from '@/hooks/useEffectiveTheme';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { SceneText } from '@/scenes/shared/SceneText';
@@ -28,7 +29,7 @@ export function ScanFullScreenCamera({
 }: ScanFullScreenCameraProps) {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const { spacing } = useEdsTheme();
+  const { mode, spacing } = useEdsTheme();
   const scanLockRef = useRef(false);
 
   const onBarcodeScanned = useCallback(
@@ -67,36 +68,38 @@ export function ScanFullScreenCamera({
   if (!permission.granted) {
     const canAskAgain = permission.canAskAgain !== false;
     return (
-      <View style={[styles.fill, styles.permission, { backgroundColor: fallbackBg }]}>
+      <View
+        style={[
+          styles.fill,
+          styles.permission,
+          {
+            backgroundColor: fallbackBg,
+            paddingHorizontal: edsPx(spacing['spacing-6']),
+            gap: edsPx(spacing['spacing-4']),
+          },
+        ]}
+      >
         <SceneText variant="bodySmallSecondary" style={{ textAlign: 'center' }}>
           {t('home.scanPermissionMessage')}
         </SceneText>
         {canAskAgain ? (
-          <Pressable
-            accessibilityRole="button"
+          <EgDecorButton
+            label={t('home.scanGrantPermission')}
+            mode={mode}
+            size="md"
+            figmaType="primary"
+            accessibilityLabel={t('home.scanGrantPermission')}
             onPress={() => void requestPermission()}
-            style={{
-              paddingHorizontal: edsPx(spacing['spacing-4']),
-              paddingVertical: edsPx(spacing['spacing-2']),
-              borderRadius: edsPx(spacing['radius-md']),
-              backgroundColor: String(colors['material-card-deep']),
-            }}
-          >
-            <SceneText variant="bodySemibold">{t('home.scanGrantPermission')}</SceneText>
-          </Pressable>
+          />
         ) : (
-          <Pressable
-            accessibilityRole="button"
+          <EgDecorButton
+            label={t('home.scanOpenSettings')}
+            mode={mode}
+            size="md"
+            figmaType="primary"
+            accessibilityLabel={t('home.scanOpenSettings')}
             onPress={openSettings}
-            style={{
-              paddingHorizontal: edsPx(spacing['spacing-4']),
-              paddingVertical: edsPx(spacing['spacing-2']),
-              borderRadius: edsPx(spacing['radius-md']),
-              backgroundColor: String(colors['material-card-deep']),
-            }}
-          >
-            <SceneText variant="bodySemibold">{t('home.scanOpenSettings')}</SceneText>
-          </Pressable>
+          />
         )}
       </View>
     );
@@ -121,7 +124,5 @@ const styles = StyleSheet.create({
   permission: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
-    gap: 16,
   },
 });

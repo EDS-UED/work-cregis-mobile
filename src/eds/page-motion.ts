@@ -1,5 +1,6 @@
 export {
   EgEdsAnimaPage,
+  EgEdsAnimaOverlayModal,
   createEgEdsAnimaPageNavigator,
   shouldUseEgEdsAnimaNativePage,
   type EgEdsAnimaPageDirection,

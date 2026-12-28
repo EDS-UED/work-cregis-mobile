@@ -1,6 +1,7 @@
 import type { ComponentRef, PropsWithChildren, ReactElement, ReactNode } from 'react';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useHeaderHeight } from '@react-navigation/elements';
 import { useNavigation } from '@react-navigation/native';
 import {
   EgNavBar,
@@ -30,6 +31,7 @@ import {
 import { egNavBarNativeStackClearHeaderItems } from '@/navigation/screenOptions/egNavBarNativeStackClearHeaderItems';
 import { EdsGlassScreenShell } from '@/scenes/shared/EdsGlassScreenShell';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { useMultiSignInviteBannerReserve } from '@/scenes/shared/useMultiSignInviteBannerReserve';
 import {
   TabContentWaveBlock,
   TabContentWaveScope,
@@ -82,8 +84,18 @@ type SceneScaffoldProps = PropsWithChildren<{
   bodyScrollOverlay?: ReactNode;
   /** 正文 `ScrollView` ref（与 {@link bodyScrollOverlay} 联动）。 */
   onBodyScrollRef?: (ref: ComponentRef<typeof ScrollView> | null) => void;
-  /** Tab 根屏 · 切换 Tab 时内容波浪（单块包整段正文）。 */
+  /**
+   * Tab 根屏 · 切换 Tab 时内容波浪（单块包整段正文）。
+   * 同 `EgPage` `contentWaveBlockCount`（须 > 0 且栈 `egContentWave` / 根 Tab `EgPageContentWaveScopeProvider`）。
+   */
   tabContentWaveBlockCount?: number;
+  /** {@link tabContentWaveBlockCount} 别名 · 与 EgPage 命名一致。 */
+  contentWaveBlockCount?: number;
+  /**
+   * 钉在正文顶部（分段、搜索）· 不随列表滚走。仅 AML 等内页使用；
+   * 实现对齐 jojo `pinnedHeader`，其余壳层仍走 yang 默认（`useCregisNavBarScroll` 等）。
+   */
+  pinnedHeader?: ReactNode;
 }>;
 
 export function SceneScaffold({
@@ -105,10 +117,14 @@ export function SceneScaffold({
   bodyScrollOverlay,
   onBodyScrollRef,
   tabContentWaveBlockCount,
+  contentWaveBlockCount,
+  pinnedHeader,
   children,
 }: SceneScaffoldProps) {
+  const resolvedContentWaveBlocks = contentWaveBlockCount ?? tabContentWaveBlockCount;
   const { colors, mode, spacing } = useEdsTheme();
   const navigation = useNavigation();
+  const nativeHeaderHeight = useHeaderHeight();
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
@@ -144,9 +160,10 @@ export function SceneScaffold({
   const resolvedNavToContentGap = navToContentGap ?? navContentGap;
   const backLabel = t('common.back');
 
-  const nativeScrollPaddingTop = resolvedNavToContentGap;
+  const inviteBannerReserve = useMultiSignInviteBannerReserve();
+  const nativeScrollPaddingTop = resolvedNavToContentGap + inviteBannerReserve;
   const nativeScrollPaddingBottom = tabBarReserve;
-  const overlayScrollPaddingTop = topReserve + resolvedNavToContentGap;
+  const overlayScrollPaddingTop = topReserve + resolvedNavToContentGap + inviteBannerReserve;
   const overlayScrollPaddingBottom = overlayBottomReserve;
 
   const registerPaneNavBar = useCregisSplitNavBarRegistry();
@@ -332,8 +349,8 @@ export function SceneScaffold({
   );
 
   const body =
-    tabContentWaveBlockCount != null && tabContentWaveBlockCount > 0 ? (
-      <TabContentWaveScope blockCount={tabContentWaveBlockCount}>
+    resolvedContentWaveBlocks != null && resolvedContentWaveBlocks > 0 ? (
+      <TabContentWaveScope blockCount={resolvedContentWaveBlocks}>
         <TabContentWaveBlock index={0}>{bodyCore}</TabContentWaveBlock>
       </TabContentWaveScope>
     ) : (
@@ -346,6 +363,30 @@ export function SceneScaffold({
       : nativeScrollPaddingBottom > 0
         ? nativeScrollPaddingBottom
         : 0) + chromeScrollPaddingBottom;
+
+  const contentPadH = contentPaddingHorizontal ?? edsSceneContentInset(spacing);
+  const pinnedTopGap = overlayNav
+    ? overlayScrollPaddingTop
+    : nativeHeaderHeight + resolvedNavToContentGap + inviteBannerReserve;
+  const pinnedListPaddingBottom = overlayNav
+    ? overlayScrollPaddingBottom
+    : insets.bottom + (contentPaddingBottom ?? edsSceneContentInset(spacing));
+  const pinnedChrome = pinnedHeader ? (
+    <View
+      style={[
+        {
+          backgroundColor: pageBg,
+          paddingTop: pinnedTopGap,
+          paddingHorizontal: contentPadH,
+          paddingBottom: edsPx(spacing['spacing-3']),
+          zIndex: 2,
+        },
+        sideInsets,
+      ]}
+    >
+      {pinnedHeader}
+    </View>
+  ) : null;
 
   if (pane) {
     const paneBottomReserve = overlayNav
@@ -361,7 +402,7 @@ export function SceneScaffold({
           fixedBottomChrome ? { gap: 0 } : null,
           {
             flexGrow: 1,
-            paddingTop: pane.contentInsets.top + resolvedNavToContentGap,
+            paddingTop: pane.contentInsets.top + resolvedNavToContentGap + inviteBannerReserve,
             paddingBottom:
               paneBottomReserve +
               (fixedBottomChrome ? 0 : (contentPaddingBottom ?? sceneContentPaddingBottom)) +
@@ -387,6 +428,38 @@ export function SceneScaffold({
   }
 
   if (!overlayNav) {
+    if (pinnedChrome) {
+      return (
+        <View style={[styles.root, { backgroundColor: pageBg }]} collapsable={false}>
+          {pinnedChrome}
+          <ScrollView
+            ref={(node) => onBodyScrollRef?.(node)}
+            style={[
+              nativeNavScrollSurfaceStyle(colors),
+              { flex: 1, backgroundColor: pageBg },
+              sideInsets,
+            ]}
+            contentInsetAdjustmentBehavior="never"
+            onScroll={onScroll}
+            scrollEventThrottle={scrollEventThrottle}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[
+              styles.content,
+              { paddingTop: 0, gap: 0, flexGrow: 1, paddingBottom: pinnedListPaddingBottom },
+            ]}
+            {...EG_SCROLL_INDICATOR_HIDDEN}
+          >
+            {body}
+          </ScrollView>
+          {fixedBottomChrome ? (
+            <View pointerEvents="box-none" style={fixedChromeLayerStyle} collapsable={false}>
+              {bodyScrollOverlay}
+              {fixedBottomChrome}
+            </View>
+          ) : null}
+        </View>
+      );
+    }
   if (fixedBottomChrome) {
     return (
       <View style={styles.root} pointerEvents="box-none" collapsable={false}>
@@ -549,7 +622,30 @@ export function SceneScaffold({
         </View>
       }
     >
-      {fixedBottomChrome ? (
+      {pinnedChrome ? (
+        <View style={{ flex: 1, minHeight: 0, backgroundColor: pageBg }}>
+          {pinnedChrome}
+          <ScrollView
+            ref={(node) => onBodyScrollRef?.(node)}
+            style={[
+              overlayNavScrollSurfaceStyle(),
+              { flex: 1, backgroundColor: pageBg },
+              sideInsets,
+            ]}
+            nestedScrollEnabled
+            onScroll={onScroll}
+            scrollEventThrottle={scrollEventThrottle}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={[
+              styles.content,
+              { paddingTop: 0, gap: 0, flexGrow: 1, paddingBottom: pinnedListPaddingBottom },
+            ]}
+            {...EG_SCROLL_INDICATOR_HIDDEN}
+          >
+            {body}
+          </ScrollView>
+        </View>
+      ) : fixedBottomChrome ? (
         <View style={[styles.root, { minHeight: 0 }]} pointerEvents="box-none" collapsable={false}>
           <ScrollView
             ref={(node) => onBodyScrollRef?.(node)}

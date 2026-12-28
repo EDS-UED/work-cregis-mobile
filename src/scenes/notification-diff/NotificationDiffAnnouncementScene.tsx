@@ -8,6 +8,8 @@ import { findAnnouncement } from '@/scenes/notification-diff/announcements';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
+import { formatMobileDatesInText } from '@/utils/formatMobileDateTime';
+import { formatAnnouncementBodyText } from '@/utils/zhHantToHans';
 
 type NotificationDiffAnnouncementSceneProps = {
   route: RouteProp<TransactionRecordsStackParamList, 'NotificationDiffAnnouncement'>;
@@ -44,20 +46,20 @@ export function NotificationDiffAnnouncementScene({
             if (block.type === 'heading') {
               return (
                 <SceneText key={`${block.type}-${index}`} variant="bodyMediumStrong">
-                  {block.text}
+                  {formatMobileDatesInText(formatAnnouncementBodyText(block.text, i18n.language))}
                 </SceneText>
               );
             }
             if (block.type === 'bullet') {
               return (
                 <SceneText key={`${block.type}-${index}`} variant="body">
-                  {`· ${block.text}`}
+                  {`· ${formatMobileDatesInText(formatAnnouncementBodyText(block.text, i18n.language))}`}
                 </SceneText>
               );
             }
             return (
               <SceneText key={`${block.type}-${index}`} variant="body">
-                {block.text}
+                {formatMobileDatesInText(formatAnnouncementBodyText(block.text, i18n.language))}
               </SceneText>
             );
           })}

@@ -10,11 +10,11 @@ type MessagesListSectionHeaderProps = {
   label: string;
 };
 
-/** 通知 DL · 分组标题行：`eds-calendar`（`symbol-xs` 16px）+ `typography-body-small-heavy`。 */
+/** 通知 DL · 分组标题行：`eds-calendar`（`symbol-sm` · 原 `symbol-xs` 档）+ `typography-body-small-heavy`。 */
 export function WalletMessagesListSectionHeader({ label }: MessagesListSectionHeaderProps) {
   const { mode, spacing, colors, typography } = useEdsTheme();
   const sectionInset = edsSceneContentInset(spacing);
-  const calendarPx = edsPx(spacing['symbol-xs']);
+  const calendarPx = edsPx(spacing['symbol-sm']);
   const labelLineHeight = edsPx(typography['line-height-body-small']);
   const labelColor = String(colors['text-base-secondary']);
 

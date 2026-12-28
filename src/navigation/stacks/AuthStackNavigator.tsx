@@ -8,6 +8,7 @@ import { SignInEmailScene } from '@/scenes/welcome/SignInEmailScene';
 
 import { createCregisPageStackNavigator } from '@/navigation/createCregisPageStackNavigator';
 import { useCregisStackScreenOptions } from '@/navigation/screenOptions/useCregisStackScreenOptions';
+import { useEgVerifyStackScreenOptions } from '@/scenes/shared/useEgVerifyStackScreenOptions';
 import type { AuthStackParamList } from '@/navigation/types';
 import { useAuthStore } from '@/store';
 
@@ -16,6 +17,7 @@ const Stack = createCregisPageStackNavigator<AuthStackParamList>();
 /** 未登录：欢迎或已有账户登录 → 邮箱 → 验证码 → 下载验证器 → 密钥 → 身份验证。 */
 export function AuthStackNavigator() {
   const screenOptions = useCregisStackScreenOptions();
+  const verifyScreenOptions = useEgVerifyStackScreenOptions();
   const signedOutEntry = useAuthStore((state) => state.signedOutEntry);
 
   return (
@@ -60,7 +62,7 @@ export function AuthStackNavigator() {
         component={SignInCodeScene}
         options={(props) => ({
           ...screenOptions(props),
-          title: '',
+          ...verifyScreenOptions(props),
         })}
       />
       <Stack.Screen

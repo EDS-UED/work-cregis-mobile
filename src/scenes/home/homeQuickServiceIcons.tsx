@@ -11,6 +11,8 @@ type QuickServiceIconProps = {
   icon: string;
   mode: 'light' | 'dark';
   size?: 'md' | 'lg';
+  /** 主页横滑卡片 · `stroke-decor`。 */
+  homeQuickEntryDecor?: boolean;
 };
 
 /** 首页圆底 / Sheet / 编辑格 · 与目录 `icon` 一致（默认五角星）。 */
@@ -18,8 +20,20 @@ export function QuickServiceHomeIcon({
   icon,
   mode,
   size = 'md',
+  homeQuickEntryDecor = false,
 }: QuickServiceIconProps): ReactNode {
   const asset = icon || QUICK_SERVICE_DEFAULT_ICON;
+  if (homeQuickEntryDecor) {
+    return (
+      <EgSymbol
+        name={asset}
+        mode={mode}
+        size={size}
+        strokeColorToken="stroke-decor"
+        accessibilityLabel=""
+      />
+    );
+  }
   return (
     <EgSymbol name={asset} mode={mode} size={size} fillTone="primary" accessibilityLabel="" />
   );

@@ -138,13 +138,9 @@ export function TeamSwitcherSheet({ visible, onDismiss }: TeamSwitcherSheetProps
     [setTeamSwitcherOrder],
   );
 
-  if (!visible) {
-    return null;
-  }
-
   return (
     <EgSheets
-      visible
+      visible={visible}
       onDismiss={onDismiss}
       mode={mode}
       detents={['adaptive', 'large']}

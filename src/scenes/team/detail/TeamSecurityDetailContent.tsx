@@ -41,8 +41,8 @@ function SecurityStatusIcon({
     <EgSymbol
       name={settled ? 'eds-enable-fill' : 'eds-warning-fill'}
       mode={mode}
-      size="xs"
-      displayPx={edsPx(spacing['symbol-xs'])}
+      size="sm"
+      displayPx={edsPx(spacing['symbol-sm'])}
       fillTone="primary"
       strokeColorToken={settled ? 'status-success' : 'status-danger'}
       accessibilityLabel={label}

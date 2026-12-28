@@ -22,12 +22,12 @@ export function egDataListGraphicSlotPx(
   return edsPx(spacing[GRAPHIC_SLOT_SPACING_KEY[size]]);
 }
 
-/** 图形 `icon` 类型 · 槽内 `EgSymbol` 默认字阶 · `md` → `symbol-md`（22px）。 */
+/** 图形 `icon` 类型 · 槽内 `EgSymbol` 字阶 · `sm`/`md` → `symbol-md`。 */
 export function egDataListGraphicIconSymbolPx(
   spacing: typeof mobileTheme.spacing,
   size: EgDataListGraphicSize = 'md',
 ): number {
-  if (size === 'sm') return edsPx(spacing['symbol-sm']);
+  if (size === 'sm') return edsPx(spacing['symbol-md']);
   if (size === 'lg' || size === 'xl') return edsPx(spacing['symbol-lg']);
   return edsPx(spacing['symbol-md']);
 }

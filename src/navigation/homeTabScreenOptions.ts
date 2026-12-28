@@ -1,19 +1,30 @@
 import {
-  getFocusedRouteNameFromRoute,
   type NavigationState,
   type ParamListBase,
   type RouteProp,
 } from '@react-navigation/native';
 
-import type { HomeStackParamList } from '@/navigation/types';
+import {
+  getFocusedRouteForTab,
+  resolveTabBarStyleForTabScreen,
+  shouldHideTabBarForActiveTab,
+} from '@/navigation/tabBarVisibility';
 
-export const TAB_BAR_HIDDEN_HOME_STACK_ROUTES = new Set<keyof HomeStackParamList>([
+export {
+  getHomeStackFocusedRouteName,
+  shouldHideTabBarForHomeStackRoute,
+} from '@/navigation/tabBarVisibility';
+
+/** 文档 / 栈登记用：非 `HomeMain` 的 Home 栈路由均需隐藏 Tab（手机竖屏）。 */
+export const TAB_BAR_HIDDEN_HOME_STACK_ROUTES = new Set<string>([
+  'AssetDistribution',
   'PersonalCenter',
   'ProfileEdit',
   'IdentityVerification',
   'AccountEmail',
   'ResetAccountEmail',
   'GoogleAuthenticator',
+  'GoogleAuthenticatorPassword',
   'SetTransactionPassword',
   'LoginDevices',
   'MpcNetworkSettings',
@@ -22,11 +33,21 @@ export const TAB_BAR_HIDDEN_HOME_STACK_ROUTES = new Set<keyof HomeStackParamList
   'TeamCenterDetail',
   'Messages',
   'MessagesCategory',
+  'MessagesAnnouncement',
   'Scan',
+  'AmlAutoRules',
+  'AmlQueryRecords',
+  'Whitelist',
+  'AddressTokenSelect',
+  'AddressEntry',
+  'AddressBatch',
+  'Blacklist',
+  'MultiSignInitiatorWait',
+  'MultiSignInviteDetail',
+  'MultiSignParticipantWait',
+  'MultiSignMinerFee',
+  'MultiSignSigning',
 ]);
-
-/** 折叠屏 / 平板常驻 Tab 时仍隐藏（全屏相机）。 */
-const TAB_BAR_ALWAYS_HIDDEN_HOME_STACK_ROUTES = new Set<keyof HomeStackParamList>(['Scan']);
 
 export const CREGIS_RN_TAB_BAR_STYLE = {
   position: 'absolute' as const,
@@ -37,37 +58,14 @@ export const CREGIS_RN_TAB_BAR_STYLE = {
 
 export type HomeTabBarStyle = typeof CREGIS_RN_TAB_BAR_STYLE | { display: 'none' };
 
-export function getHomeStackFocusedRouteName(
-  tabState: NavigationState | undefined,
-): keyof HomeStackParamList | 'HomeMain' {
-  const homeRoute = tabState?.routes.find((route) => route.name === 'Home');
-  if (!homeRoute) {
-    return 'HomeMain';
-  }
-  return (getFocusedRouteNameFromRoute(homeRoute) ?? 'HomeMain') as
-    | keyof HomeStackParamList
-    | 'HomeMain';
-}
-
-/** `tabBarPersistent`（折叠屏 / 平板）时内页不隐藏，仅全屏相机等例外。 */
-export function shouldHideTabBarForHomeStackRoute(
-  routeName: string,
-  tabBarPersistent = false,
-): boolean {
-  const route = routeName as keyof HomeStackParamList;
-  if (TAB_BAR_ALWAYS_HIDDEN_HOME_STACK_ROUTES.has(route)) return true;
-  return !tabBarPersistent && TAB_BAR_HIDDEN_HOME_STACK_ROUTES.has(route);
-}
-
-/** 按 Home 栈顶路由同步底部 Tab 显隐（供 `useHideTabBarForInnerPage` blur 等）。 */
+/** 按当前 Tab 栈顶路由同步底部 Tab 显隐（供 `useHideTabBarForInnerPage` blur 等）。 */
 export function applyHomeTabBarStyleForTabState(
   setOptions: (options: { tabBarStyle?: HomeTabBarStyle }) => void,
   tabState: NavigationState | undefined,
   visibleStyle: HomeTabBarStyle | undefined = CREGIS_RN_TAB_BAR_STYLE,
   tabBarPersistent = false,
 ) {
-  const focused = getHomeStackFocusedRouteName(tabState);
-  if (shouldHideTabBarForHomeStackRoute(focused, tabBarPersistent)) {
+  if (shouldHideTabBarForActiveTab(tabState, tabBarPersistent)) {
     setOptions({ tabBarStyle: { display: 'none' } });
     return;
   }
@@ -79,14 +77,15 @@ export function resolveHomeTabBarStyle(
   visibleStyle?: HomeTabBarStyle,
   tabBarPersistent = false,
 ): HomeTabBarStyle | undefined {
-  const focused = getFocusedRouteNameFromRoute(route) ?? 'HomeMain';
-  if (shouldHideTabBarForHomeStackRoute(focused, tabBarPersistent)) {
-    return { display: 'none' };
-  }
-  return visibleStyle;
+  return resolveTabBarStyleForTabScreen(
+    'Home',
+    route,
+    visibleStyle,
+    tabBarPersistent,
+  ) as HomeTabBarStyle | undefined;
 }
 
-/** Home 栈内页（含通知）— 按当前栈顶路由隐藏底部 Tab。 */
+/** Home Tab — 手机仅 `HomeMain` 展示 TabBar。 */
 export function homeTabScreenOptions(tabBarPersistent: boolean) {
   return ({ route }: { route: RouteProp<ParamListBase, string> }) => ({
     tabBarStyle: resolveHomeTabBarStyle(route, CREGIS_RN_TAB_BAR_STYLE, tabBarPersistent),
@@ -99,4 +98,33 @@ export function homeTabScreenOptionsNative(tabBarPersistent: boolean) {
     const style = resolveHomeTabBarStyle(route, undefined, tabBarPersistent);
     return style ? { tabBarStyle: style } : {};
   };
+}
+
+/** 交易记录 Tab · 与 Home 同栈 — 复用同一根屏判定。 */
+export function transactionRecordsTabScreenOptions(tabBarPersistent: boolean) {
+  return ({ route }: { route: RouteProp<ParamListBase, string> }) => ({
+    tabBarStyle: resolveTabBarStyleForTabScreen(
+      'TransactionRecords',
+      route,
+      CREGIS_RN_TAB_BAR_STYLE,
+      tabBarPersistent,
+    ) as HomeTabBarStyle,
+  });
+}
+
+export function transactionRecordsTabScreenOptionsNative(tabBarPersistent: boolean) {
+  return ({ route }: { route: RouteProp<ParamListBase, string> }) => {
+    const style = resolveTabBarStyleForTabScreen(
+      'TransactionRecords',
+      route,
+      undefined,
+      tabBarPersistent,
+    );
+    return style ? { tabBarStyle: style } : {};
+  };
+}
+
+/** 供诊断：当前 Home Tab 栈顶名 */
+export function getHomeTabFocusedRouteName(tabState: NavigationState | undefined): string {
+  return getFocusedRouteForTab(tabState, 'Home');
 }

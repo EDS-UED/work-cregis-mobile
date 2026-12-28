@@ -100,13 +100,79 @@ function memberActiveAt(index: number, tags: Exclude<TeamMemberTag, null>[]): bo
   return index % 4 !== 2;
 }
 
+/** 中文等无 ASCII 本地段 · 罗马字邮箱（与成员管理 / 审批进度脱敏首字母一致）。 */
+const TEAM_MEMBER_EMAIL_LOCAL_BY_NAME: Readonly<Record<string, string>> = {
+  荀彧: 'xunyu',
+  大锤: 'dachui',
+  布丸: 'buwan',
+  孟获: 'menghuo',
+  陈星河: 'chenxinghe',
+  高原: 'gaoyuan',
+  苏眠: 'sumian',
+  顾清欢: 'guqinghuan',
+  林霁: 'linji',
+  霍言: 'huoyan',
+  白微: 'baiwei',
+  夏知遥: 'xiazhy',
+  方予安: 'fangyuan',
+  沈念: 'shennian',
+  唐粟: 'tangsui',
+};
+
+const TEAM_MEMBER_EMAIL_DOMAINS = [
+  'x.com',
+  'qq.com',
+  '163.com',
+  'gmail.com',
+  'hotmail.com',
+  'yandex.com',
+] as const;
+
 function memberEmailAt(index: number, name: string): string {
-  const slug = name
+  const trimmedName = name.trim();
+  const domain = TEAM_MEMBER_EMAIL_DOMAINS[index % TEAM_MEMBER_EMAIL_DOMAINS.length];
+  const mappedLocal = TEAM_MEMBER_EMAIL_LOCAL_BY_NAME[trimmedName];
+  if (mappedLocal) {
+    return `${mappedLocal}@${domain}`;
+  }
+  const slug = trimmedName
     .toLowerCase()
     .replace(/[^\w]+/g, '.')
-    .replace(/^\.|\.$/g, '');
-  const domains = ['x.com', 'qq.com', '163.com', 'gmail.com', 'hotmail.com', 'yandex.com'] as const;
-  return `${slug || 'member'}.${index}@${domains[index % domains.length]}`;
+    .replace(/^\.+|\.+$/g, '')
+    .replace(/\.+/g, '.');
+  if (slug.length > 0) {
+    return `${slug}.${index}@${domain}`;
+  }
+  const prefix = String.fromCharCode(97 + (index % 26));
+  return `${prefix}user${index}@${domain}`;
+}
+
+export function teamMemberListVisualIndex(row: TeamMemberRow): number {
+  const index = TEAM_MEMBER_ROWS.findIndex((entry) => entry.id === row.id);
+  return index >= 0 ? index : 0;
+}
+
+/** 与成员管理列表 `MemberAvatarLead` 同色规则。 */
+export function teamMemberAvatarColorIndex(row: TeamMemberRow): number {
+  return teamMemberDisplayColorIndex(teamMemberListVisualIndex(row), row.colorIndex);
+}
+
+export function findTeamMemberRow(query: {
+  email?: string;
+  name?: string;
+}): TeamMemberRow | undefined {
+  const email = query.email?.trim().toLowerCase();
+  if (email) {
+    const byEmail = TEAM_MEMBER_ROWS.find(
+      (row) => row.email.trim().toLowerCase() === email,
+    );
+    if (byEmail) return byEmail;
+  }
+  const name = query.name?.trim();
+  if (name) {
+    return TEAM_MEMBER_ROWS.find((row) => row.name.trim() === name);
+  }
+  return undefined;
 }
 
 export const TEAM_MEMBER_ROWS: TeamMemberRow[] = TEAM_MEMBER_NAME_POOL.map((name, index) => {

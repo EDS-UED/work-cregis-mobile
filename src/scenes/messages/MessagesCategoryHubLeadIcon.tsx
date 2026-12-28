@@ -28,7 +28,7 @@ type MessagesCategoryHubLeadIconProps = {
   category: MessageCategory;
 };
 
-/** 通知前置 · `capsule-md` + Palette Hue 底 + 线框 · `symbol-sm` · 白描边（五色头像）。 */
+/** 通知前置 · `capsule-md` + Palette Hue 底 + 线框 · `symbol-md` · 白描边（五色头像）。 */
 export function MessagesCategoryHubLeadIcon({
   category,
 }: MessagesCategoryHubLeadIconProps) {

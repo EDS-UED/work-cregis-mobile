@@ -4,7 +4,6 @@ import { useNavigation, useRoute, type NavigationProp, type RouteProp } from '@r
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FullWindowOverlay } from 'react-native-screens';
 
 import { EgButtonGlass } from '@/eds/button-glass';
 import { EgDataList, EgDataListPrimaryRow, EgDataListRow } from '@/eds/data-list';
@@ -26,7 +25,6 @@ import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPre
 import { useAddressAddFlow } from '@/scenes/address-book/addressAddFlow';
 import { addressLooksValid } from '@/scenes/address-book/addressEdit';
 import { AddressEditSheet } from '@/scenes/address-book/AddressEditSheet';
-import { AddressFlowNotice } from '@/scenes/address-book/AddressFlowNotice';
 import type { AddressTokenChoice } from '@/scenes/address-book/addressTokenChoices';
 import {
   ADDRESS_BOOK_TOKEN_OPTIONS,
@@ -39,6 +37,7 @@ import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { LIST_ROW_CHEVRON_STROKE_TOKEN } from '@/scenes/shared/listDisclosureChevron';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { showCregisStatusCard, showCregisToast } from '@/store';
 import { edsCryptoSymbolForCurrency } from '@/utils/edsCryptoSymbol';
 import { edsPx } from '@/utils/edsTheme';
 
@@ -353,17 +352,12 @@ export function AddressBookScene() {
   const begin = useAddressAddFlow((state) => state.begin);
   const pendingBatch = useAddressAddFlow((state) => state.pending);
   const flowNotice = useAddressAddFlow((state) => state.notice);
-  const [successVisible, setSuccessVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pickingToken, setPickingToken] = useState(false);
   const [editAlias, setEditAlias] = useState('');
   const [editAddress, setEditAddress] = useState('');
   const [editCurrency, setEditCurrency] = useState('');
   const [editNetwork, setEditNetwork] = useState('');
-  const [invalidTick, setInvalidTick] = useState(0);
-  const [invalidVisible, setInvalidVisible] = useState(false);
-  const [copiedTick, setCopiedTick] = useState(0);
-  const [copiedVisible, setCopiedVisible] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -388,28 +382,8 @@ export function AddressBookScene() {
       ]);
       setSection(pending.list);
     }
-    if (notice === 'success') setSuccessVisible(true);
-  }, [flowNotice, pendingBatch]);
-
-  useEffect(() => {
-    if (!successVisible) return;
-    const timer = setTimeout(() => setSuccessVisible(false), 2000);
-    return () => clearTimeout(timer);
-  }, [successVisible]);
-
-  useEffect(() => {
-    if (invalidTick === 0) return;
-    setInvalidVisible(true);
-    const timer = setTimeout(() => setInvalidVisible(false), 2000);
-    return () => clearTimeout(timer);
-  }, [invalidTick]);
-
-  useEffect(() => {
-    if (copiedTick === 0) return;
-    setCopiedVisible(true);
-    const timer = setTimeout(() => setCopiedVisible(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copiedTick]);
+    if (notice === 'success') showCregisStatusCard(t('home.addressMfaSuccess'));
+  }, [flowNotice, pendingBatch, t]);
 
   const openEdit = (entry: AddressBookEntry) => {
     setEditingId(entry.id);
@@ -428,7 +402,7 @@ export function AddressBookScene() {
   const confirmEdit = () => {
     if (!editingId) return;
     if (!addressLooksValid(editCurrency, editNetwork, editAddress)) {
-      setInvalidTick((current) => current + 1);
+      showCregisToast(t('home.addressEditInvalid'));
       return;
     }
     const alias = editAlias.trim();
@@ -575,16 +549,15 @@ export function AddressBookScene() {
                 entry={entry}
                 onDelete={() => setPendingDeleteId(entry.id)}
                 onEdit={() => openEdit(entry)}
-                onCopied={() => setCopiedTick((current) => current + 1)}
+                onCopied={() => showCregisToast(t('home.addressCopied'))}
               />
               {index < visible.length - 1 ? <EgDivider variant="module" mode={mode} /> : null}
             </View>
           ))}
         </EgDataList>
       )}
-      {filterVisible ? (
       <EgSheets
-        visible
+        visible={filterVisible}
         onDismiss={closeFilter}
         mode={mode}
         detents={['large']}
@@ -733,7 +706,6 @@ export function AddressBookScene() {
           </EgDataList>
         ) : null}
       </EgSheets>
-      ) : null}
     </SceneScaffold>
     <AddressEditSheet
       visible={editingId !== null}
@@ -749,9 +721,8 @@ export function AddressBookScene() {
       onBackToken={() => setPickingToken(false)}
       onSelectToken={selectEditToken}
     />
-    {pendingDeleteId !== null ? (
     <EgSheets
-      visible
+      visible={pendingDeleteId !== null}
       onDismiss={() => setPendingDeleteId(null)}
       mode={mode}
       detents={['adaptive']}
@@ -794,59 +765,6 @@ export function AddressBookScene() {
         {t('home.addressDeleteTitle')}
       </SceneText>
     </EgSheets>
-    ) : null}
-    {copiedVisible ? (
-      <FullWindowOverlay>
-        <View
-          pointerEvents="box-none"
-          style={{
-            position: 'absolute',
-            top: insets.top,
-            left: 0,
-            right: 0,
-            alignItems: 'center',
-          }}
-        >
-          <View pointerEvents="none">
-            <AddressFlowNotice kind="pill" label={t('home.addressCopied')} />
-          </View>
-        </View>
-      </FullWindowOverlay>
-    ) : null}
-    {invalidVisible && editingId !== null ? (
-      <FullWindowOverlay>
-        <View
-          pointerEvents="box-none"
-          style={{
-            position: 'absolute',
-            top: insets.top,
-            left: 0,
-            right: 0,
-            alignItems: 'center',
-          }}
-        >
-          <View pointerEvents="none">
-            <AddressFlowNotice kind="pill" label={t('home.addressEditInvalid')} />
-          </View>
-        </View>
-      </FullWindowOverlay>
-    ) : null}
-    {successVisible ? (
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: 0,
-          bottom: 0,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <AddressFlowNotice kind="hud" label={t('home.addressMfaSuccess')} />
-      </View>
-    ) : null}
     </View>
   );
 }

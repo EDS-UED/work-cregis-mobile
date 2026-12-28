@@ -8,6 +8,7 @@ import {
 } from '@/scenes/notification-diff/messagesMock';
 import { resolveNotificationCopy } from '@/scenes/notification-diff/notificationExamples';
 import { resolveTeamActivityCopy } from '@/scenes/messages/messagesTeamActivityCopy';
+import { formatDisplayCryptoAmount } from '@/utils/formatTrimmedAmount';
 
 /** 前置页五类顺序（与 Tab 旧序不同）。 */
 export const MESSAGE_HUB_CATEGORY_ORDER: MessageCategory[] = [
@@ -81,7 +82,7 @@ export function formatCategoryHubSubtitleSegments(
         tx.direction === 'receive' ? t('messages.txReceive') : t('messages.txSend');
       return {
         segmentA: action,
-        segmentB: ` ${tx.amount} ${tx.currency}`,
+        segmentB: ` ${formatDisplayCryptoAmount(tx.amount)} ${tx.currency}`,
         boldSegmentA: true,
       };
     }
@@ -92,7 +93,7 @@ export function formatCategoryHubSubtitleSegments(
       }
       return {
         segmentA: collab.memberName,
-        segmentB: ` ${t('messages.collabPaymentRequest')} ${collab.amount} ${collab.currency}`,
+        segmentB: ` ${t('messages.collabPaymentRequest')} ${formatDisplayCryptoAmount(collab.amount)} ${collab.currency}`,
         boldSegmentA: true,
       };
     }

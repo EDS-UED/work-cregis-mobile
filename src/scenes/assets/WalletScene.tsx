@@ -17,6 +17,7 @@ import { WalletAssetRow } from '@/scenes/assets/WalletAssetRow';
 import { EdsGlassScreenShell } from '@/scenes/shared/EdsGlassScreenShell';
 import { TabContentWaveBlock, TabContentWaveScope } from '@/scenes/shared/TabContentWave';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { useMultiSignInviteBannerReserve } from '@/scenes/shared/useMultiSignInviteBannerReserve';
 import { BalanceHeroBlock } from '@/scenes/shared/BalanceHeroBlock';
 import { EgDataList } from '@/eds/data-list';
 import {
@@ -82,7 +83,8 @@ export function WalletScene({ onOpenWalletSwitcher }: WalletSceneProps) {
     formatWalletBalanceDisplay(0);
   const balanceText = balanceVisible ? activeWalletBalance : '**********';
   const topReserve = homeScrollTopReserve(insets.top, navContentGap);
-  const scrollPaddingTop = nativeNavBar ? navContentGap : topReserve;
+  const inviteBannerReserve = useMultiSignInviteBannerReserve();
+  const scrollPaddingTop = (nativeNavBar ? navContentGap : topReserve) + inviteBannerReserve;
   const scrollPaddingBottom = tabBarReserve;
   const scrollLayout = useEdsMainScrollLayout({
     layoutActive: nativeNavBar,

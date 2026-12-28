@@ -119,11 +119,11 @@ export function teamSubscriptionSupportBannerRadius(
   return edsPx(spacing['radius-md']);
 }
 
-/** 客户经理条 · 主文案前图标 · `symbol-xs`（16px）。 */
+/** 客户经理条 · 主文案前图标 · `symbol-sm`（原 `symbol-xs` 档）。 */
 export function teamSubscriptionSupportBannerTitleIconSize(
   spacing: typeof mobileTheme.spacing,
 ): number {
-  return edsPx(spacing['symbol-xs']);
+  return edsPx(spacing['symbol-sm']);
 }
 
 /** 客户经理条 · 图标与主文案间距 · `spacing-1`（4px）。 */

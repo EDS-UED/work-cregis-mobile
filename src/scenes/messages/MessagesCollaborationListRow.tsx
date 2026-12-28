@@ -1,13 +1,13 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { useEdsTypography } from '@/hooks/useEdsTypography';
 import type { MessageCollaborationMock } from '@/scenes/messages/messagesCollaborationMock';
 import { EgDataListPrimaryText, EgDataListReddot, EgDataListRow } from '@/eds/data-list';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
+import { formatDisplayCryptoAmount } from '@/utils/formatTrimmedAmount';
 
 type MessagesCollaborationListRowProps = {
   collab: MessageCollaborationMock;
@@ -24,12 +24,12 @@ export function MessagesCollaborationListRow({
   onPress,
 }: MessagesCollaborationListRowProps) {
   const { t } = useTranslation();
-  const text = useEdsTypography();
   const { mode, spacing, colors } = useEdsTheme();
   const layout = getDataListRowLayout(spacing);
   const mediaGap = edsPx(spacing['spacing-3']);
   const secondaryColor = String(colors['text-base-secondary']);
-  const amountA11y = `${collab.amount} ${collab.currency}`;
+  const amountLabel = formatDisplayCryptoAmount(collab.amount);
+  const amountA11y = `${amountLabel} ${collab.currency}`;
 
   return (
     <EgDataListRow
@@ -58,7 +58,7 @@ export function MessagesCollaborationListRow({
               gap: edsPx(spacing['spacing-2']),
             }}
           >
-            <SceneText variant="bodySemibold">{collab.amount}</SceneText>
+            <SceneText variant="bodySemibold">{amountLabel}</SceneText>
             <SceneText variant="bodySemibold">{collab.currency}</SceneText>
           </View>
           <SceneText variant="bodySmallTertiary">{timeLabel}</SceneText>
@@ -71,14 +71,15 @@ export function MessagesCollaborationListRow({
             alignSelf: 'stretch',
           }}
         >
-          <Text
-            style={[text.bodySmallSecondary, { color: secondaryColor, flex: 1, minWidth: 0 }]}
+          <SceneText
+            variant="bodySmallSecondary"
+            style={{ color: secondaryColor, flex: 1, minWidth: 0 }}
             numberOfLines={2}
             ellipsizeMode="tail"
           >
-            <Text style={text.bodySmallStrong}>{collab.memberName}</Text>
+            <SceneText variant="bodySmallStrong">{collab.memberName}</SceneText>
             {` ${t('messages.collabPaymentRequest')}`}
-          </Text>
+          </SceneText>
           {unread ? (
             <EgDataListReddot mode={mode} accessibilityLabel={t('messages.unreadBadge')} />
           ) : null}

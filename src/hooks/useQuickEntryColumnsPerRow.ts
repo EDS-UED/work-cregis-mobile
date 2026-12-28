@@ -6,8 +6,8 @@ import { isTabBarPersistentWindow } from '@/hooks/useTabBarPersistent';
 
 /** 手机竖屏 · 主页快捷入口行 / 服务 Sheet 宫格基准列数。 */
 export const QUICK_ENTRY_COLUMNS_PORTRAIT = 4;
-/** 折叠屏 · **主页**快捷入口每行（7 入口 + More 同一行）。 */
-export const HOME_QUICK_ENTRY_COLUMNS_FOLDABLE = 8;
+/** 折叠屏 · 主页快捷入口每行 4 等分（与竖屏一致，宽屏铺满）。 */
+export const HOME_QUICK_ENTRY_COLUMNS_FOLDABLE = 4;
 /** 折叠屏 · Services Sheet / 编辑置顶格每行 5 等分。 */
 export const QUICK_ENTRY_GRID_COLUMNS_FOLDABLE = 5;
 

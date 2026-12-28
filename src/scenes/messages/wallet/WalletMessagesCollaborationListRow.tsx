@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { MessageCollaborationMock } from '@/scenes/messages/messagesCollaborationMock';
 import { MessagesDataListRow } from '@/scenes/messages/MessagesDataListRow';
 import { MessagesListLeadIcon } from '@/scenes/messages/MessagesListLeadIcon';
+import { formatDisplayCryptoAmount } from '@/utils/formatTrimmedAmount';
 
 type MessagesCollaborationListRowProps = {
   collab: MessageCollaborationMock;
@@ -19,12 +20,13 @@ export function MessagesCollaborationListRow({
   onPress,
 }: MessagesCollaborationListRowProps) {
   const { t } = useTranslation();
-  const amountA11y = `${collab.amount} ${collab.currency}`;
+  const amountLabel = formatDisplayCryptoAmount(collab.amount);
+  const amountA11y = `${amountLabel} ${collab.currency}`;
 
   return (
     <MessagesDataListRow
       accessibilityLabel={amountA11y}
-      primary={`${collab.amount} ${collab.currency}`}
+      primary={`${amountLabel} ${collab.currency}`}
       timeLabel={timeLabel}
       subSegmentA={collab.memberName}
       subSegmentB={` ${t('messages.collabPaymentRequest')}`}

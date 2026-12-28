@@ -14,7 +14,7 @@ import { edsPageCardBackground, edsPx, edsSceneContentInset } from '@/utils/edsT
 
 import cregisMark from '../../../assets/cregis-mark.png';
 
-const ABOUT_VERSION = 'Version 3.9.0';
+const ABOUT_VERSION = '3.9.0';
 const OFFICIAL_SITE_URL = 'https://www.cregis.com/';
 const TERMS_URL =
   'https://support.cregis.com/cregis-wallet-guide/zh-cn/resources/tiao-kuan-yu-xi-ze/cregis-standard-terms-of-service';
@@ -55,7 +55,9 @@ export function AboutScene() {
             }}
           />
           <SceneText variant="title">Cregis</SceneText>
-          <SceneText variant="bodySmallSecondary">{ABOUT_VERSION}</SceneText>
+          <SceneText variant="bodySmallSecondary">
+            {t('profile.aboutVersion', { version: ABOUT_VERSION })}
+          </SceneText>
         </View>
 
         <PersonalCenterSettingsGroup marginBottom={0}>

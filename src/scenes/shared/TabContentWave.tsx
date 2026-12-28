@@ -12,7 +12,7 @@ type TabContentWaveScopeProps = {
 };
 
 /**
- * Tab 根屏内容波浪 · DS `EgPageContentWaveProvider`（`focus` / `transitionStart` · 280ms `withDelay` 后起 linear 行时钟）。
+ * Tab 根屏内容波浪 · DS `EgPageContentWaveProvider`（`focus` / `transitionStart` · 行时钟）。
  * 始终 `enabled`（RN 栈读不到 `egContentWave`，勿单用 `useEgPageContentWaveOption` 作闸）。
  */
 export function TabContentWaveScope({ blockCount, children }: TabContentWaveScopeProps) {

@@ -1,11 +1,16 @@
 import { useMemo, type ComponentType } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { EgPageContentWaveScopeProvider } from '@/eds/page-content-reveal';
 import { CregisTabBar } from '@/navigation/CregisTabBar';
-import { homeTabScreenOptions } from '@/navigation/homeTabScreenOptions';
+import { collaborationTabScreenOptions } from '@/navigation/collaborationTabScreenOptions';
+import {
+  homeTabScreenOptions,
+  transactionRecordsTabScreenOptions,
+} from '@/navigation/homeTabScreenOptions';
 import { walletTabScreenOptions } from '@/navigation/walletTabScreenOptions';
 import { useTabBarPersistent } from '@/hooks/useTabBarPersistent';
 import { shouldUseNativeRootTabBar } from '@/navigation/nativeEdsRuntime';
-import { HomeStackNavigator } from '@/navigation/stacks/HomeStackNavigator';
+import { HomeTabHomeStackNavigator } from '@/navigation/HomeTabHomeStackNavigator';
 import type { RootTabParamList } from '@/navigation/types';
 import { useThemeColors } from '@/hooks/useEffectiveTheme';
 import { tabStackWhenFocused } from '@/navigation/tabStackWhenFocused';
@@ -24,8 +29,8 @@ const CollaborationStack = tabStackWhenFocused(
 );
 const TransactionRecordsStack = tabStackWhenFocused(
   () =>
-    require('@/navigation/stacks/TransactionRecordsStackNavigator')
-      .TransactionRecordsStackNavigator as ComponentType<object>,
+    require('@/navigation/TransactionRecordsHomeStackNavigator')
+      .TransactionRecordsHomeStackNavigator as ComponentType<object>,
 );
 
 function RootTabNavigatorRn() {
@@ -33,38 +38,52 @@ function RootTabNavigatorRn() {
   const tabBarPersistent = useTabBarPersistent();
   const homeOptions = useMemo(() => homeTabScreenOptions(tabBarPersistent), [tabBarPersistent]);
   const walletOptions = useMemo(() => walletTabScreenOptions(tabBarPersistent), [tabBarPersistent]);
+  const collaborationOptions = useMemo(
+    () => collaborationTabScreenOptions(tabBarPersistent),
+    [tabBarPersistent],
+  );
+  const transactionRecordsOptions = useMemo(
+    () => transactionRecordsTabScreenOptions(tabBarPersistent),
+    [tabBarPersistent],
+  );
 
   return (
-    <Tab.Navigator
-      tabBar={(props) => <CregisTabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor: edsPageBackground(colors) },
-        tabBarStyle: {
-          position: 'absolute',
-          backgroundColor: 'transparent',
-          borderTopWidth: 0,
-          elevation: 0,
-        },
-      }}
-    >
-      <Tab.Screen
-        name="Home"
-        component={HomeStackNavigator}
-        options={homeOptions}
-      />
-      <Tab.Screen
-        name="Wallet"
-        component={WalletStack}
-        options={(props) => ({ lazy: true, ...walletOptions(props) })}
-      />
-      <Tab.Screen name="Collaboration" component={CollaborationStack} options={{ lazy: true }} />
-      <Tab.Screen
-        name="TransactionRecords"
-        component={TransactionRecordsStack}
-        options={{ lazy: true }}
-      />
-    </Tab.Navigator>
+    <EgPageContentWaveScopeProvider enabled>
+      <Tab.Navigator
+        tabBar={(props) => <CregisTabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: edsPageBackground(colors) },
+          tabBarStyle: {
+            position: 'absolute',
+            backgroundColor: 'transparent',
+            borderTopWidth: 0,
+            elevation: 0,
+          },
+        }}
+      >
+        <Tab.Screen
+          name="Home"
+          component={HomeTabHomeStackNavigator}
+          options={homeOptions}
+        />
+        <Tab.Screen
+          name="Wallet"
+          component={WalletStack}
+          options={(props) => ({ lazy: true, ...walletOptions(props) })}
+        />
+        <Tab.Screen
+          name="Collaboration"
+          component={CollaborationStack}
+          options={(props) => ({ lazy: true, ...collaborationOptions(props) })}
+        />
+        <Tab.Screen
+          name="TransactionRecords"
+          component={TransactionRecordsStack}
+          options={(props) => ({ lazy: true, ...transactionRecordsOptions(props) })}
+        />
+      </Tab.Navigator>
+    </EgPageContentWaveScopeProvider>
   );
 }
 

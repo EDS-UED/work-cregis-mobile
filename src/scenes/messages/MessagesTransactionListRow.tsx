@@ -1,14 +1,14 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { useEdsTypography } from '@/hooks/useEdsTypography';
 import { formatMessageAddressShort } from '@/scenes/messages/messagesFormat';
 import type { MessageTransactionMock } from '@/scenes/messages/messagesMock';
 import { EgDataListPrimaryText, EgDataListReddot, EgDataListRow } from '@/eds/data-list';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
+import { formatDisplayCryptoAmount } from '@/utils/formatTrimmedAmount';
 
 type MessagesTransactionListRowProps = {
   tx: MessageTransactionMock;
@@ -25,42 +25,44 @@ export function MessagesTransactionListRow({
   onPress,
 }: MessagesTransactionListRowProps) {
   const { t } = useTranslation();
-  const text = useEdsTypography();
   const { mode, spacing, colors } = useEdsTheme();
   const layout = getDataListRowLayout(spacing);
   const mediaGap = edsPx(spacing['spacing-3']);
   const secondaryColor = String(colors['text-base-secondary']);
-  const amountA11y = `${tx.amount} ${tx.currency}`;
+  const amountLabel = formatDisplayCryptoAmount(tx.amount);
+  const amountA11y = `${amountLabel} ${tx.currency}`;
 
   const subtitle =
     tx.direction === 'send' ? (
-      <Text
-        style={[text.bodySmallSecondary, { color: secondaryColor }]}
+      <SceneText
+        variant="bodySmallSecondary"
+        style={{ color: secondaryColor }}
         numberOfLines={2}
         ellipsizeMode="tail"
       >
-        <Text style={[text.bodySmallMedium, { color: secondaryColor }]}>
+        <SceneText variant="bodySmallMedium" style={{ color: secondaryColor }}>
           {t('messages.txSend')}
-        </Text>
+        </SceneText>
         {` ${t('messages.txSendRoute', {
           from: formatMessageAddressShort(tx.addressFrom ?? ''),
           to: formatMessageAddressShort(tx.addressTo ?? ''),
         })}`}
-      </Text>
+      </SceneText>
     ) : (
-      <Text
-        style={[text.bodySmallSecondary, { color: secondaryColor }]}
+      <SceneText
+        variant="bodySmallSecondary"
+        style={{ color: secondaryColor }}
         numberOfLines={2}
         ellipsizeMode="tail"
       >
-        <Text style={[text.bodySmallMedium, { color: secondaryColor }]}>
+        <SceneText variant="bodySmallMedium" style={{ color: secondaryColor }}>
           {t('messages.txReceive')}
-        </Text>
+        </SceneText>
         {` ${t('messages.txReceiveDetail', {
           walletName: tx.walletName ?? '',
           address: formatMessageAddressShort(tx.walletAddress ?? ''),
         })}`}
-      </Text>
+      </SceneText>
     );
 
   return (
@@ -90,7 +92,7 @@ export function MessagesTransactionListRow({
               gap: edsPx(spacing['spacing-2']),
             }}
           >
-            <SceneText variant="bodySemibold">{tx.amount}</SceneText>
+            <SceneText variant="bodySemibold">{amountLabel}</SceneText>
             <SceneText variant="bodySemibold">{tx.currency}</SceneText>
           </View>
           <SceneText variant="bodySmallTertiary">{timeLabel}</SceneText>
