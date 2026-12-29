@@ -8,24 +8,12 @@ export function walletSwitcherSheetBalanceListGap(
   return edsPx(spacing['spacing-6']);
 }
 
-/** 钱包切换卡 · 间距 · `spacing-4`（16px）。 */
-export function walletSwitcherCardGap(spacing: typeof mobileTheme.spacing): number {
-  return edsPx(spacing['spacing-4']);
-}
-
-/** 钱包切换卡 · 内边距左右 · `spacing-5`（20px）。 */
-export function walletSwitcherCardPaddingHorizontal(
-  spacing: typeof mobileTheme.spacing,
-): number {
-  return edsPx(spacing['spacing-5']);
-}
-
-/** 钱包切换卡 · 内边距上下 · `spacing-4`（16px）。 */
-export function walletSwitcherCardPaddingVertical(
-  spacing: typeof mobileTheme.spacing,
-): number {
-  return edsPx(spacing['spacing-4']);
-}
+export {
+  sheetChooserCardGap as walletSwitcherCardGap,
+  sheetChooserCardPaddingHorizontal as walletSwitcherCardPaddingHorizontal,
+  sheetChooserCardPaddingVertical as walletSwitcherCardPaddingVertical,
+  SHEET_CHOOSER_ACTIONS_BLANK_COMPENSATION as walletSwitcherActionsBlankCompensation,
+} from '@/scenes/shared/sheetChooserCardLayout';
 
 /** 切换卡 · `eds-wallet` ↔ 钱包名称 · `spacing-1-5`（6px）。 */
 export function walletSwitcherCardTitleIconNameGap(

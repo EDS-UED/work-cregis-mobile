@@ -6,7 +6,7 @@ export function shellDebugNavigateToHomeMain() {
     if (!shellDebugNavigationRef.isReady()) {
       return false;
     }
-    shellDebugNavigationRef.navigate('Home', { screen: 'HomeMain' });
+    shellDebugNavigationRef.navigate('Home', { screen: 'HomeMain', pop: true });
     return true;
   };
   if (go()) {

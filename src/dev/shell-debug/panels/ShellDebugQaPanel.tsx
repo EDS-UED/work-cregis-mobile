@@ -1,7 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
-import { readShellDebugRouteName } from '@/dev/shell-debug/shellDebugNavigation';
+import {
+  readShellDebugPageKey,
+  SHELL_DEBUG_HOME_TODO_PAGE_LABEL_KEYS,
+} from '@/dev/shell-debug/shellDebugNavigation';
 import { useShellDebugSheetItemOuterMarginStyle } from '@/dev/shell-debug/panels/shellDebugSheetItemOuterMargin';
 import {
   listShellDebugBusinessScenariosForRoute,
@@ -39,7 +43,10 @@ export function ShellDebugQaPanel() {
   const visible = useShellDebugToolStore((state) => state.activePanel === 'qa');
   const closePanel = useShellDebugToolStore((state) => state.closePanel);
   const [scopeId, setScopeId] = useState<QaScopeId>('business');
-  const routeName = useMemo(() => readShellDebugRouteName(), [visible]);
+  const { t } = useTranslation();
+  const routeName = useMemo(() => readShellDebugPageKey(), [visible]);
+  const pageLabelKey = SHELL_DEBUG_HOME_TODO_PAGE_LABEL_KEYS[routeName];
+  const pageLabel = pageLabelKey ? t(pageLabelKey) : routeName;
 
   const commonScenarios = useMemo(() => listShellDebugCommonScenarios(), [visible]);
   const businessScenarios = useMemo(
@@ -74,7 +81,7 @@ export function ShellDebugQaPanel() {
       mode={mode}
       detents={['medium', 'large']}
       initialDetent="medium"
-      title={`QA · ${routeName}`}
+      title={`QA · ${pageLabel}`}
       showTitle
       showRight
       dismissible

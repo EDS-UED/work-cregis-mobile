@@ -45,6 +45,24 @@ export type HomeTodoQuotaAlert = 'none' | 'near' | 'over';
 export type HomeTodoQuotaCheck = 'ok' | 'team-balance-insufficient' | 'overage-fee';
 export type HomeTodoWalletSignMode = 'single' | 'multi';
 
+/** 待签名 · 矿工费网络 Mock（单签 Sheet 二级页 / 多签栈页共用单位）。 */
+export type HomeTodoMinerFeeNetwork =
+  | 'evm'
+  | 'bitcoin'
+  | 'tron'
+  | 'ton'
+  | 'xrp-stellar';
+
+/** 矿工费异常态 · 默认无，由 QA 场景写入。 */
+export type HomeTodoMinerFeeAnomaly =
+  | 'evm-gas-insufficient'
+  | 'evm-sponsored-disabled'
+  | 'tron-recipient-inactive'
+  | 'tron-team-balance-insufficient';
+
+/** 接收方异常态 · 黑名单沿用 `recipientBlacklisted`。 */
+export type HomeTodoReceiverAnomaly = 'danger' | 'inactive' | 'trustline-missing';
+
 export type HomeTodoItem = {
   id: string;
   category: HomeTodoFilter;
@@ -69,8 +87,13 @@ export type HomeTodoItem = {
   walletSignMode?: HomeTodoWalletSignMode;
   signThresholdM?: number;
   signThresholdN?: number;
+  minerFeeNetwork?: HomeTodoMinerFeeNetwork;
+  /** 矿工费模拟单位 · 如 ETH / BTC / TRX / TON / XLM。 */
+  minerFeeSymbol?: string;
+  minerFeeAnomaly?: HomeTodoMinerFeeAnomaly;
   shardImported?: boolean;
   recipientBlacklisted?: boolean;
+  receiverAnomaly?: HomeTodoReceiverAnomaly;
   addressBalanceSufficient?: boolean;
   callbackUrl?: string;
   /** 审批进度数据源 · 缺省时按 category 走 Desktop 同源 seed。 */
@@ -282,6 +305,9 @@ function buildApprovalTodoItems(): HomeTodoItem[] {
       detail: todoDetailTemplates[0]!,
       approverEmail: DEFAULT_ACCOUNT_EMAIL,
       approvalStatus: 'pending',
+      walletSignMode: 'multi',
+      signThresholdM: 2,
+      signThresholdN: 3,
     },
     {
       id: 'todo-approval-2',
@@ -337,48 +363,110 @@ function buildErrorCallbackTodoItems(): HomeTodoItem[] {
   ];
 }
 
+function signTodoSeedBase(
+  partial: Pick<HomeTodoItem, 'id'> &
+    Partial<
+      Pick<
+        HomeTodoItem,
+        | 'amount'
+        | 'descriptionHighlight'
+        | 'descriptionRest'
+        | 'timestamp'
+        | 'signerEmail'
+        | 'quotaAlert'
+        | 'walletSignMode'
+        | 'signThresholdM'
+        | 'signThresholdN'
+        | 'minerFeeNetwork'
+        | 'minerFeeSymbol'
+      >
+    > & { detailIndex: number; currency: string },
+): HomeTodoItem {
+  const template = todoTemplates[partial.detailIndex % todoTemplates.length]!;
+  const detail = todoDetailTemplates[partial.detailIndex % todoDetailTemplates.length]!;
+  return {
+    id: partial.id,
+    category: 'sign',
+    amount: partial.amount ?? template.amount,
+    currency: partial.currency,
+    descriptionHighlight: partial.descriptionHighlight ?? template.descriptionHighlight,
+    descriptionRest: partial.descriptionRest ?? template.descriptionRest,
+    timestamp: partial.timestamp ?? template.timestamp,
+    detail,
+    signerEmail: partial.signerEmail ?? DEFAULT_ACCOUNT_EMAIL,
+    signStatus: 'pending',
+    quotaAlert: partial.quotaAlert ?? 'none',
+    quotaCheck: 'ok',
+    remainingQuotaUsd: '12,800.00',
+    overageFeeUsd: '0',
+    walletSignMode: partial.walletSignMode ?? 'single',
+    signThresholdM: partial.signThresholdM,
+    signThresholdN: partial.signThresholdN,
+    minerFeeNetwork: partial.minerFeeNetwork ?? 'evm',
+    minerFeeSymbol: partial.minerFeeSymbol ?? 'ETH',
+    shardImported: true,
+    recipientBlacklisted: false,
+    addressBalanceSufficient: true,
+  };
+}
+
 function buildSignTodoItems(): HomeTodoItem[] {
   return [
-    {
+    signTodoSeedBase({
       id: 'todo-sign-1',
-      category: 'sign',
-      amount: '1.0035',
-      currency: 'USDT',
-      descriptionHighlight: 'Campos',
-      descriptionRest: ' 发起付款申请',
-      timestamp: '11/28 13:23',
-      detail: todoDetailTemplates[0]!,
-      signerEmail: DEFAULT_ACCOUNT_EMAIL,
-      signStatus: 'pending',
-      quotaAlert: 'none',
-      quotaCheck: 'ok',
-      remainingQuotaUsd: '12,800.00',
-      overageFeeUsd: '0',
-      walletSignMode: 'single',
-      shardImported: true,
-      recipientBlacklisted: false,
-      addressBalanceSufficient: true,
-    },
-    {
+      currency: 'USDC',
+      amount: '100.5',
+      detailIndex: 0,
+      walletSignMode: 'multi',
+      signThresholdM: 2,
+      signThresholdN: 3,
+      minerFeeNetwork: 'evm',
+      minerFeeSymbol: 'ETH',
+    }),
+    signTodoSeedBase({
       id: 'todo-sign-2',
-      category: 'sign',
-      amount: '5,087.005',
-      currency: 'AVAX',
-      descriptionHighlight: 'Name',
-      descriptionRest: ' 发起提现',
-      timestamp: '06/08 16:07',
-      detail: todoDetailTemplates[2]!,
+      currency: 'AAVE',
+      amount: '2.08',
+      detailIndex: 1,
       signerEmail: null,
-      signStatus: 'pending',
       quotaAlert: 'near',
-      quotaCheck: 'ok',
-      remainingQuotaUsd: '820.00',
-      overageFeeUsd: '0',
-      walletSignMode: 'single',
-      shardImported: true,
-      recipientBlacklisted: false,
-      addressBalanceSufficient: true,
-    },
+      minerFeeNetwork: 'evm',
+      minerFeeSymbol: 'ETH',
+    }),
+    signTodoSeedBase({
+      id: 'todo-sign-3',
+      currency: 'BTC',
+      amount: '23.000000012',
+      detailIndex: 2,
+      signerEmail: null,
+      minerFeeNetwork: 'bitcoin',
+      minerFeeSymbol: 'BTC',
+    }),
+    signTodoSeedBase({
+      id: 'todo-sign-4',
+      currency: 'TON',
+      amount: '12.5',
+      detailIndex: 0,
+      minerFeeNetwork: 'ton',
+      minerFeeSymbol: 'TON',
+    }),
+    signTodoSeedBase({
+      id: 'todo-sign-5',
+      currency: 'JST',
+      amount: '1,480.25',
+      detailIndex: 1,
+      signerEmail: null,
+      minerFeeNetwork: 'tron',
+      minerFeeSymbol: 'TRX',
+    }),
+    signTodoSeedBase({
+      id: 'todo-sign-6',
+      currency: 'XLM',
+      amount: '15.11',
+      detailIndex: 2,
+      minerFeeNetwork: 'xrp-stellar',
+      minerFeeSymbol: 'XLM',
+    }),
   ];
 }
 

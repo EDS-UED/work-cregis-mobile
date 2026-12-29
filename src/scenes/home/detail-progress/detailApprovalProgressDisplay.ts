@@ -1,9 +1,17 @@
+import { formatMobileDateTime } from '@/utils/formatMobileDateTime';
+
 import type { ProgressStatusTag } from './detailApprovalProgress.types';
 
+/** 审批进度时间 · `UTC±…` 前缀剥掉后统一 `yyyy/MM/dd HH:mm:ss`（§4.4）。 */
 export function formatProgressAtDisplay(raw: string, fallback = ''): string {
-  const utcMatch = raw.match(/^UTC[+-]\d{2}:\d{2}\s+(.+)$/);
-  if (utcMatch) return utcMatch[1]!;
-  return raw.trim() || fallback;
+  const trimmed = raw.trim();
+  const utcMatch = trimmed.match(/^UTC[+-]\d{2}:\d{2}\s+(.+)$/);
+  const body = (utcMatch ? utcMatch[1]! : trimmed).trim();
+  const source = body || fallback.trim();
+  if (!source) {
+    return '';
+  }
+  return formatMobileDateTime(source);
 }
 
 export function progressStatusLabelKey(statusLabel: string): string {

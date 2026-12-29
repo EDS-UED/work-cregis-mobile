@@ -60,6 +60,41 @@ const MD_HM_DASH = /^(\d{1,2})-(\d{1,2})\s+(\d{1,2}:\d{2})(?::\d{2})?$/;
 const YMD_HM =
   /^(\d{4})[./-](\d{1,2})[./-](\d{1,2})\s+(\d{1,2}:\d{2})(?::\d{2})?$/;
 
+const HM_ONLY = /^(\d{1,2}:\d{2})(?::\d{2})?$/;
+
+function sliceMobileListHm(timePart: string): string {
+  const match = HM_ONLY.exec(timePart.trim());
+  if (match) {
+    return match[1]!;
+  }
+  return timePart.trim().slice(0, 5);
+}
+
+/** 列表行时刻 · 仅 `HH:mm`（无日期 · 无秒）。 */
+export function formatMobileListHm(value: string): string {
+  const trimmed = value.trim();
+  const slashOnly = MD_HM_SLASH.exec(trimmed);
+  if (slashOnly) {
+    return sliceMobileListHm(slashOnly[3]!);
+  }
+  const dashOnly = MD_HM_DASH.exec(trimmed);
+  if (dashOnly) {
+    return sliceMobileListHm(dashOnly[3]!);
+  }
+  const full = YMD_HM.exec(trimmed);
+  if (full) {
+    return sliceMobileListHm(full[4]!);
+  }
+  const match = YMD_TIME.exec(trimmed);
+  if (match) {
+    return sliceMobileListHm(match[4]!);
+  }
+  if (HM_ONLY.test(trimmed)) {
+    return sliceMobileListHm(trimmed);
+  }
+  return trimmed;
+}
+
 /** 列表行短时刻 · `MM/dd HH:mm`（月日斜杠 · 无年 · 无秒）。 */
 export function formatMobileListMdHm(value: string): string {
   const trimmed = value.trim();

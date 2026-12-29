@@ -1,13 +1,15 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StackNavigationProp } from '@react-navigation/stack';
 
 import type { HomeStackParamList } from '@/navigation/types';
 import { resolveHomeTodoApprovalActionResult } from '@/scenes/home/homeTodoApproval';
+import { buildHomeTodoInitiatorMultiSignSession } from '@/scenes/home/homeTodoMultiSignSession';
 import { isHomeTodoProcessed, resolveHomeTodoSignGate } from '@/scenes/home/homeTodoSign';
 import type { HomeTodoApprovalVerifyRequest } from '@/scenes/home/HomeTodoDetailSheet';
 import type { HomeTodoSignRequest } from '@/scenes/home/HomeTodoDetailSheet';
 import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
+import { deferEgSheetsHandoff } from '@/scenes/shared/deferEgSheetsHandoff';
 import {
   presentCregisVerify,
   showCregisStatusCard,
@@ -26,6 +28,7 @@ function formatHomeTodoQuotaUsd(value: string): string {
 type ConfirmKind =
   | 'shard'
   | 'blacklist'
+  | 'receiver-anomaly'
   | 'quota-team'
   | 'quota-fee'
   | 'callback-ignore'
@@ -34,13 +37,23 @@ type ConfirmKind =
 type UseHomeTodoActionFlowArgs = {
   navigation: StackNavigationProp<HomeStackParamList>;
   closeSheet: () => void;
+  /** 单签 · 点「签名」后 Sheet 叠矿工费下级页。 */
+  onOpenSingleSignMinerFee?: (item: HomeTodoItem) => void;
 };
 
-export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoActionFlowArgs) {
+export function useHomeTodoActionFlow({
+  navigation,
+  closeSheet,
+  onOpenSingleSignMinerFee,
+}: UseHomeTodoActionFlowArgs) {
   const { t } = useTranslation();
   const [confirmKind, setConfirmKind] = useState<ConfirmKind>(null);
   const [pendingItem, setPendingItem] = useState<HomeTodoItem | null>(null);
   const [pushSheetVisible, setPushSheetVisible] = useState(false);
+  const receiverRiskAckIdRef = useRef<string | null>(null);
+  const afterConfirmDismissRef = useRef<(() => void) | null>(null);
+  const cancelHandoffRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelHandoffRef.current?.(), []);
   const [quotaCopy, setQuotaCopy] = useState({ remainingUsd: '0', feeUsd: '0' });
 
   const finishTodo = useCallback(
@@ -99,50 +112,34 @@ export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoAct
 
   const continueSignAfterQuota = useCallback(
     (item: HomeTodoItem) => {
-      const gate = resolveHomeTodoSignGate({ ...item, quotaCheck: 'ok' });
+      const gate = resolveHomeTodoSignGate(
+        { ...item, quotaCheck: 'ok' },
+        { receiverRiskAcknowledged: receiverRiskAckIdRef.current === item.id },
+      );
       if (gate.kind === 'verify-multi') {
         startTradePassword(item, () => {
-          const detail = item.detail;
-          useHomeMultiSignStore.getState().startInitiatorSession({
-            todoId: item.id,
-            role: 'initiator',
-            status: 'waiting',
-            requiredCount: item.signThresholdM ?? 2,
-            joinedCount: 1,
-            thresholdM: item.signThresholdM ?? 2,
-            thresholdN: item.signThresholdN ?? 3,
-            amount: item.amount,
-            currency: item.currency,
-            businessType: detail.businessType,
-            initiatorName: detail.initiatorName,
-            senderAddress: detail.senderAddress,
-            recipientAddress: detail.recipientAddress,
-            minerFee: '0.002 ETH',
-            mpcNetwork: 'asia-east',
-            members: [
-              {
-                name: useHomeStore.getState().userDisplayName,
-                email: useHomeStore.getState().accountEmail,
-                colorIndex: useHomeStore.getState().userAvatarColorIndex,
-                joined: true,
-              },
-              { name: 'Campos', email: 'bosscao@gmail.com', colorIndex: 0, joined: false },
-              { name: 'Maya Chen', email: 'maya.chen@quant.inc', colorIndex: 2, joined: false },
-            ],
-          });
+          useHomeMultiSignStore
+            .getState()
+            .startInitiatorSession(buildHomeTodoInitiatorMultiSignSession(item));
           closeSheet();
           navigation.navigate('MultiSignInitiatorWait');
         });
         return;
       }
+      if (onOpenSingleSignMinerFee) {
+        onOpenSingleSignMinerFee(item);
+        return;
+      }
       startTradePassword(item, () => finishTodo(item, true));
     },
-    [closeSheet, finishTodo, navigation, startTradePassword],
+    [closeSheet, finishTodo, navigation, onOpenSingleSignMinerFee, startTradePassword],
   );
 
   const runSignGate = useCallback(
     (item: HomeTodoItem) => {
-      const gate = resolveHomeTodoSignGate(item);
+      const gate = resolveHomeTodoSignGate(item, {
+        receiverRiskAcknowledged: receiverRiskAckIdRef.current === item.id,
+      });
       setPendingItem(item);
       if (gate.kind === 'processed') {
         refreshProcessed(item);
@@ -154,6 +151,10 @@ export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoAct
       }
       if (gate.kind === 'blacklist') {
         setConfirmKind('blacklist');
+        return;
+      }
+      if (gate.kind === 'receiver-anomaly') {
+        setConfirmKind('receiver-anomaly');
         return;
       }
       if (gate.kind === 'balance') {
@@ -198,6 +199,9 @@ export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoAct
   const requestSignAction = useCallback(
     (request: HomeTodoSignRequest) => {
       const { item, action } = request;
+      if (cancelHandoffRef.current) {
+        return;
+      }
       if (action === 'reject') {
         if (isHomeTodoProcessed(item, useHomeStore.getState().todoItems)) {
           refreshProcessed(item);
@@ -223,6 +227,21 @@ export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoAct
 
   const dismissConfirm = useCallback(() => {
     setConfirmKind(null);
+    const next = afterConfirmDismissRef.current;
+    afterConfirmDismissRef.current = null;
+    if (next) {
+      cancelHandoffRef.current?.();
+      cancelHandoffRef.current = deferEgSheetsHandoff(() => {
+        cancelHandoffRef.current = null;
+        next();
+      });
+    }
+  }, []);
+
+  /** 确认 Sheet 出场落定后再继续，避免下一层 Sheet 叠在正在收起的确认层上。 */
+  const continueAfterConfirm = useCallback((next: () => void) => {
+    afterConfirmDismissRef.current = next;
+    setConfirmKind(null);
   }, []);
 
   const confirmPrimary = useCallback(() => {
@@ -235,7 +254,7 @@ export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoAct
       useHomeStore.getState().setWalletShardImported(true);
       const fresh =
         useHomeStore.getState().todoItems.find((entry) => entry.id === item.id) ?? item;
-      runSignGate(fresh);
+      continueAfterConfirm(() => runSignGate(fresh));
       return;
     }
     if (confirmKind === 'quota-team' || confirmKind === 'quota-fee') {
@@ -246,15 +265,33 @@ export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoAct
     if (confirmKind === 'callback-ignore') {
       startGoogleVerify(item);
     }
-  }, [closeSheet, confirmKind, navigation, pendingItem, runSignGate, startGoogleVerify]);
+  }, [closeSheet, confirmKind, continueAfterConfirm, navigation, pendingItem, runSignGate, startGoogleVerify]);
 
   const confirmContinueSend = useCallback(() => {
     const item = pendingItem;
-    setConfirmKind(null);
-    if (item) {
-      continueSignAfterQuota(item);
+    if (!item) {
+      setConfirmKind(null);
+      return;
     }
-  }, [continueSignAfterQuota, pendingItem]);
+    continueAfterConfirm(() => continueSignAfterQuota(item));
+  }, [continueAfterConfirm, continueSignAfterQuota, pendingItem]);
+
+  const confirmReceiverRisk = useCallback(() => {
+    const item = pendingItem;
+    if (!item) {
+      setConfirmKind(null);
+      return;
+    }
+    receiverRiskAckIdRef.current = item.id;
+    continueAfterConfirm(() => runSignGate(item));
+  }, [continueAfterConfirm, pendingItem, runSignGate]);
+
+  const confirmSingleSignMinerFee = useCallback(
+    (item: HomeTodoItem) => {
+      startTradePassword(item, () => finishTodo(item, true));
+    },
+    [finishTodo, startTradePassword],
+  );
 
   const confirmPush = useCallback(
     (_url: string) => {
@@ -267,7 +304,17 @@ export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoAct
     [pendingItem, startGoogleVerify],
   );
 
+  const resetFlow = useCallback(() => {
+    receiverRiskAckIdRef.current = null;
+    afterConfirmDismissRef.current = null;
+    cancelHandoffRef.current?.();
+    cancelHandoffRef.current = null;
+    setConfirmKind(null);
+    setPushSheetVisible(false);
+  }, []);
+
   return {
+    resetFlow,
     confirmKind,
     pendingItem,
     pushSheetVisible,
@@ -279,6 +326,8 @@ export function useHomeTodoActionFlow({ navigation, closeSheet }: UseHomeTodoAct
     dismissConfirm,
     confirmPrimary,
     confirmContinueSend,
+    confirmReceiverRisk,
+    confirmSingleSignMinerFee,
     confirmPush,
     dismissPush: () => setPushSheetVisible(false),
   };

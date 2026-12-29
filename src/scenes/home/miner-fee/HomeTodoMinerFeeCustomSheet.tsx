@@ -1,0 +1,307 @@
+import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { Keyboard, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
+import { EgInput, EgSheetInputGroup, type EgSheetInputBinding } from '@/eds/input';
+import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
+import { EgSheets } from '@/eds/sheets';
+import { EgTab } from '@/eds/tab';
+import { useEdsTheme } from '@/hooks/useEdsTheme';
+import {
+  useEgSheetsKeyboardAvoidance,
+  type EgSheetsFieldNode,
+} from '@/hooks/useEgSheetsKeyboardAvoidance';
+import {
+  buildHomeTodoMinerFeeCustomQuote,
+  formatHomeTodoMinerFeeQuoteLine,
+  isHomeTodoMinerFeeCustomDraftValid,
+  sanitizeHomeTodoMinerFeeInput,
+  type HomeTodoMinerFeeCustomDraft,
+  type HomeTodoMinerFeeCustomMode,
+} from '@/scenes/home/homeTodoMinerFee';
+import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
+import { SceneText } from '@/scenes/shared/SceneText';
+import type { HomeTodoItem } from '@/store';
+import { edsPx } from '@/utils/edsTheme';
+
+const ACTION_CELL = { flex: 1, minWidth: 0 } as const;
+const ACTION_BUTTON = { alignSelf: 'stretch', width: '100%' } as const;
+
+type CustomField = Exclude<keyof HomeTodoMinerFeeCustomDraft, 'mode'>;
+
+const FIELDS: Record<CustomField, { labelKey: string; unit: string }> = {
+  feeRate: { labelKey: 'home.minerFeeFeeRate', unit: 'sats/vB' },
+  maxFee: { labelKey: 'home.minerFeeMaxFee', unit: 'GWEI' },
+  maxPriorityFee: { labelKey: 'home.minerFeeMaxPriorityFee', unit: 'GWEI' },
+  gasPrice: { labelKey: 'home.minerFeeGasPrice', unit: 'GWEI' },
+  gasLimit: { labelKey: 'home.minerFeeGasLimit', unit: 'GAS' },
+};
+
+const MODE_FIELDS: Record<HomeTodoMinerFeeCustomMode, readonly CustomField[]> = {
+  advanced: ['maxFee', 'maxPriorityFee', 'gasLimit'],
+  normal: ['gasPrice', 'gasLimit'],
+};
+
+type CustomFormContextValue = {
+  form: HomeTodoMinerFeeCustomDraft;
+  visible: boolean;
+  autoFocus: boolean;
+  onChange: (field: CustomField, value: string) => void;
+  onFieldFocus: (node: EgSheetsFieldNode | null) => void;
+};
+
+const CustomFormContext = createContext<CustomFormContextValue | null>(null);
+
+function CustomFieldInput({
+  field,
+  value,
+  binding,
+  onChange,
+  onFieldFocus,
+}: {
+  field: CustomField;
+  value: string;
+  binding: EgSheetInputBinding;
+  onChange: (field: CustomField, value: string) => void;
+  onFieldFocus: (node: EgSheetsFieldNode | null) => void;
+}) {
+  const { t } = useTranslation();
+  const { mode, spacing } = useEdsTheme();
+  const label = t(FIELDS[field].labelKey);
+  const containerRef = useRef<EgSheetsFieldNode>(null);
+
+  return (
+    <View ref={containerRef} collapsable={false} style={{ gap: edsPx(spacing['spacing-2']) }}>
+      <SceneText variant="bodyMediumStrong">{label}</SceneText>
+      <EgInput
+        {...binding}
+        mode={mode}
+        value={value}
+        placeholder="0"
+        keyboardType="decimal-pad"
+        showClear={false}
+        showUnit
+        unit={FIELDS[field].unit}
+        accessibilityLabel={label}
+        onFocus={() => onFieldFocus(containerRef.current)}
+        onChangeText={(next) => onChange(field, sanitizeHomeTodoMinerFeeInput(next))}
+        testID={`home-todo-miner-fee-input-${field}`}
+      />
+    </View>
+  );
+}
+
+/** `EgTab` 只在切换 Tab 时换正文，输入值经 context 实时下发。 */
+function CustomFields({ fields }: { fields: readonly CustomField[] }) {
+  const { mode, spacing } = useEdsTheme();
+  const context = useContext(CustomFormContext);
+  if (!context) {
+    return null;
+  }
+  const { form, visible, autoFocus, onChange, onFieldFocus } = context;
+  return (
+    <EgSheetInputGroup
+      fields={fields}
+      mode={mode}
+      active={visible}
+      autoFocus={autoFocus}
+      style={{ alignSelf: 'stretch', gap: edsPx(spacing['spacing-4']) }}
+      testID="home-todo-miner-fee-input-control"
+    >
+      {(field, binding) => (
+        <CustomFieldInput
+          key={field}
+          field={field}
+          value={form[field]}
+          binding={binding}
+          onChange={onChange}
+          onFieldFocus={onFieldFocus}
+        />
+      )}
+    </EgSheetInputGroup>
+  );
+}
+
+function CustomSheetBody({
+  visible,
+  item,
+  form,
+  setForm,
+  onChange,
+}: {
+  visible: boolean;
+  item: HomeTodoItem;
+  form: HomeTodoMinerFeeCustomDraft;
+  setForm: (update: (current: HomeTodoMinerFeeCustomDraft) => HomeTodoMinerFeeCustomDraft) => void;
+  onChange: (field: CustomField, value: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { mode, spacing } = useEdsTheme();
+  const { keyboardInset, onFieldFocus } = useEgSheetsKeyboardAvoidance(visible);
+  const [entered, setEntered] = useState(false);
+  if (!visible && entered) {
+    setEntered(false);
+  }
+  const handleFieldFocus = useCallback(
+    (node: EgSheetsFieldNode | null) => {
+      setEntered(true);
+      onFieldFocus(node);
+    },
+    [onFieldFocus],
+  );
+  return (
+    <CustomFormContext.Provider
+      value={{
+        form,
+        visible,
+        autoFocus: visible && !entered,
+        onChange,
+        onFieldFocus: handleFieldFocus,
+      }}
+    >
+      <View
+        style={{
+          alignSelf: 'stretch',
+          gap: edsPx(spacing['spacing-4']),
+          paddingBottom: keyboardInset,
+        }}
+      >
+        {item.minerFeeNetwork === 'bitcoin' ? (
+          <CustomFields fields={['feeRate']} />
+        ) : (
+          <EgTab
+            mode={mode}
+            items={[
+              { id: 'advanced', label: t('home.minerFeeAdvancedMode') },
+              { id: 'normal', label: t('home.minerFeeNormalMode') },
+            ]}
+            selectedId={form.mode}
+            onSelect={(id) =>
+              setForm((current) => ({ ...current, mode: id as HomeTodoMinerFeeCustomMode }))
+            }
+            accessibilityLabel={t('home.customize')}
+          >
+            <CustomFields key={form.mode} fields={MODE_FIELDS[form.mode]} />
+          </EgTab>
+        )}
+        <View style={{ gap: edsPx(spacing['spacing-1']) }}>
+          <SceneText variant="bodySmallSecondary">{t('home.minerFeePreview')}</SceneText>
+          <SceneText variant="bodyMediumStrong">
+            {formatHomeTodoMinerFeeQuoteLine(buildHomeTodoMinerFeeCustomQuote(item, form))}
+          </SceneText>
+        </View>
+      </View>
+    </CustomFormContext.Provider>
+  );
+}
+
+/** 矿工费 · 自定义下级 Sheet。 */
+export function HomeTodoMinerFeeCustomSheet({
+  visible,
+  item,
+  draft,
+  onSave,
+  onDismiss,
+}: {
+  visible: boolean;
+  item: HomeTodoItem;
+  draft: HomeTodoMinerFeeCustomDraft;
+  onSave: (draft: HomeTodoMinerFeeCustomDraft) => void;
+  onDismiss: () => void;
+}) {
+  const { t } = useTranslation();
+  const { mode, spacing } = useEdsTheme();
+  const [form, setForm] = useState(draft);
+  const [presented, setPresented] = useState(visible);
+  if (visible !== presented) {
+    setPresented(visible);
+    if (visible) {
+      setForm(draft);
+    }
+  }
+
+  const [closing, setClosing] = useState(false);
+  if (!visible && closing) {
+    setClosing(false);
+  }
+  const shown = visible && !closing;
+
+  const handleDismiss = useCallback(() => {
+    Keyboard.dismiss();
+    onDismiss();
+  }, [onDismiss]);
+  const handleCancel = useCallback(() => {
+    Keyboard.dismiss();
+    setClosing(true);
+  }, []);
+
+  const handleSave = useCallback(
+    (next: HomeTodoMinerFeeCustomDraft) => {
+      Keyboard.dismiss();
+      onSave(next);
+    },
+    [onSave],
+  );
+
+  const onChangeField = useCallback((field: CustomField, value: string) => {
+    setForm((current) => ({ ...current, [field]: value }));
+  }, []);
+
+  return (
+    <EgSheets
+      visible={shown}
+      onDismiss={handleDismiss}
+      onBack={handleCancel}
+      mode={mode}
+      {...cregisEgSheetsScrollEdgeProps}
+      title={t('home.customize')}
+      showTitle
+      showRight={false}
+      detents={['large']}
+      initialDetent="large"
+      dismissible
+      testID="home-todo-miner-fee-custom-sheet"
+      actions={
+        <View
+          style={{
+            flexDirection: 'row',
+            alignSelf: 'stretch',
+            width: '100%',
+            gap: edsPx(spacing['spacing-2']),
+          }}
+        >
+          <View style={ACTION_CELL}>
+            <EgOptionButton
+              label={t('home.todoConfirmCancel')}
+              mode={mode}
+              size="lg"
+              figmaType="primary"
+              onPress={handleCancel}
+              style={ACTION_BUTTON}
+            />
+          </View>
+          <View style={ACTION_CELL}>
+            <EgDecorButton
+              label={t('home.quickServiceSave')}
+              mode={mode}
+              size="lg"
+              figmaType="primary"
+              disabled={!isHomeTodoMinerFeeCustomDraftValid(item, form)}
+              onPress={() => handleSave(form)}
+              style={ACTION_BUTTON}
+              testID="home-todo-miner-fee-custom-save"
+            />
+          </View>
+        </View>
+      }
+    >
+      <CustomSheetBody
+        visible={shown}
+        item={item}
+        form={form}
+        setForm={setForm}
+        onChange={onChangeField}
+      />
+    </EgSheets>
+  );
+}

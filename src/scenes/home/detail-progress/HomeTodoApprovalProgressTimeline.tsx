@@ -12,6 +12,7 @@ import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { useEdsTypography } from '@/hooks/useEdsTypography';
 import type { ApprovalProgressMember } from '@/scenes/home/detail-progress/approvalProgressMember.types';
 import { approvalProgressMemberCaption } from '@/scenes/home/detail-progress/approvalProgressMemberDisplay';
+import { formatProgressAtDisplay } from '@/scenes/home/detail-progress/detailApprovalProgressDisplay';
 import type { DetailApprovalProgressStep } from '@/scenes/home/detail-progress/detailApprovalProgress.types';
 import { resolveDetailApprovalProgressMarkerVisual } from '@/scenes/home/detail-progress/resolveDetailApprovalProgressMarkerVisual';
 import { SceneText } from '@/scenes/shared/SceneText';
@@ -298,7 +299,7 @@ function StepLead({
             borderRadius: edsPx(spacing['radius-full']),
             backgroundColor: String(
               colors[
-                visual === 'processing' ? 'status-warning-weaken' : 'material-brand-weaken'
+                visual === 'processing' ? 'status-warning-mild' : 'material-brand-weaken'
               ],
             ),
             overflow: visual === 'processing' ? 'hidden' : undefined,
@@ -456,7 +457,7 @@ export function HomeTodoApprovalProgressTimeline({
                 </SceneText>
                 {shouldShowStepAtDisplay(step) ? (
                   <SceneText variant="bodySmallSecondary" style={{ flexShrink: 0 }}>
-                    {step.atDisplay}
+                    {formatProgressAtDisplay(step.atDisplay)}
                   </SceneText>
                 ) : null}
               </View>

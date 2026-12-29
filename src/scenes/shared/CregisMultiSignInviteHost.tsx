@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { isShellDebugEnabled } from '@/dev/shell-debug/shellDebugEnabled';
+import { useShellDebugQaHomeTodoStore } from '@/dev/shell-debug/useShellDebugQaHomeTodoStore';
 import { EgAvatar } from '@/eds/button-glass';
 import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
 import { EgDecorButton } from '@/eds/scene-buttons';
@@ -44,6 +46,22 @@ export function CregisMultiSignInviteHost() {
       setListVisible(true);
     }
   }, [invites, openInvite]);
+
+  const qaPendingInviteOpen = useShellDebugQaHomeTodoStore((state) => state.pendingInviteOpen);
+  useEffect(() => {
+    if (!isShellDebugEnabled() || !qaPendingInviteOpen) {
+      return;
+    }
+    useShellDebugQaHomeTodoStore.getState().setPendingInviteOpen(false);
+    onBannerPress();
+  }, [onBannerPress, qaPendingInviteOpen]);
+
+  const qaTargetPending = useShellDebugQaHomeTodoStore((state) => state.pendingTarget != null);
+  useEffect(() => {
+    if (invites.length === 0 || (isShellDebugEnabled() && qaTargetPending)) {
+      setListVisible(false);
+    }
+  }, [invites.length, qaTargetPending]);
 
   const bannerLabel = useMemo(
     () => t('home.multiSignInviteBanner', { count: invites.length }),

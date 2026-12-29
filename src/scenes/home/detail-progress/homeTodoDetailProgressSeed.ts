@@ -62,7 +62,7 @@ function initiatorFromDetail(detail: HomeTodoSheetDetail): ApprovalProgressMembe
     detail.initiatorName,
     detail.initiatorEmail,
     detail.initiatorName,
-    '2027-12-23 02:23:00',
+    '2027/12/23 02:23:00',
   );
   if (base.colorIndex != null) {
     return base;
@@ -79,21 +79,21 @@ export function buildSigningTodoDetailProgressInput(
   const financeApprover = memberFromTeamIndex(DEMO_TEAM_MEMBER_INDEX.chenXinghe);
 
   return {
-    appliedAtDisplay: '2027-12-23 02:23:00',
+    appliedAtDisplay: '2027/12/23 02:23:00',
     initiatorKind: 'member',
     initiatorDisplay: approvalProgressInitiatorDisplay(initiator),
-    initiatorAtDisplay: '2027-12-23 02:23:00',
+    initiatorAtDisplay: '2027/12/23 02:23:00',
     initiatorMember: initiator,
     approvalNodes: [
       {
         title: 'Approval action',
         subtitle: 'APAC Business Group',
         statusLabel: 'Approval Passed',
-        atDisplay: '2027-12-23 10:23:00',
+        atDisplay: '2027/12/23 10:23:00',
         members: [
           {
             ...apacApprover,
-            atDisplay: '2027-12-23 10:23:00',
+            atDisplay: '2027/12/23 10:23:00',
             deviceInfo: DEFAULT_DEVICE_INFO,
           },
           memberFromTeamIndex(DEMO_TEAM_MEMBER_INDEX.daChui),
@@ -105,11 +105,11 @@ export function buildSigningTodoDetailProgressInput(
         title: 'Approval action',
         subtitle: 'Finance Department',
         statusLabel: 'Approval Passed',
-        atDisplay: '2027-12-23 10:25:00',
+        atDisplay: '2027/12/23 10:25:00',
         members: [
           {
             ...financeApprover,
-            atDisplay: '2027-12-23 10:25:00',
+            atDisplay: '2027/12/23 10:25:00',
             deviceInfo: DEFAULT_DEVICE_INFO,
           },
         ],
@@ -132,21 +132,21 @@ export function buildApprovalTodoDetailProgressInput(
   const financePendingB = memberFromTeamIndex(DEMO_TEAM_MEMBER_INDEX.suMian);
 
   return {
-    appliedAtDisplay: '2027-12-23 02:23:00',
+    appliedAtDisplay: '2027/12/23 02:23:00',
     initiatorKind: 'member',
     initiatorDisplay: approvalProgressInitiatorDisplay(initiator),
-    initiatorAtDisplay: '2027-12-23 02:23:00',
+    initiatorAtDisplay: '2027/12/23 02:23:00',
     initiatorMember: initiator,
     approvalNodes: [
       {
         title: 'Approval action',
         subtitle: 'APAC Business Group',
         statusLabel: 'Approval Passed',
-        atDisplay: '2027-12-23 10:23:00',
+        atDisplay: '2027/12/23 10:23:00',
         members: [
           {
             ...apacApprover,
-            atDisplay: '2027-12-23 10:23:00',
+            atDisplay: '2027/12/23 10:23:00',
             deviceInfo: DEFAULT_DEVICE_INFO,
           },
           memberFromTeamIndex(DEMO_TEAM_MEMBER_INDEX.daChui),
