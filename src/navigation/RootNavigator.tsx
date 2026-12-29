@@ -1,5 +1,5 @@
 import { CommonActions, NavigationContainer } from '@react-navigation/native';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { GlassBlurScope } from '@/eds/glass';
 
@@ -19,6 +19,15 @@ export function RootNavigator() {
   const mode = useEffectiveThemeMode();
   const themeEpoch = useEdsThemeEpoch();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const [onHomepage, setOnHomepage] = useState(false);
+
+  const syncFocusedRoute = useCallback(() => {
+    const routeName = cregisNavigationRef.getCurrentRoute()?.name;
+    const rootState = cregisNavigationRef.getRootState();
+    const tabName = rootState?.routes[rootState.index]?.name;
+    setCregisFocusedRouteName(routeName);
+    setOnHomepage(tabName === 'Home' && routeName === 'HomeMain');
+  }, []);
 
   const returnHome = useCallback(() => {
     if (!cregisNavigationRef.isReady()) {
@@ -38,16 +47,14 @@ export function RootNavigator() {
         key={isAuthenticated ? 'app' : 'auth'}
         ref={cregisNavigationRef}
         theme={createEdsNavigationTheme(mode)}
-        onReady={() => setCregisFocusedRouteName(cregisNavigationRef.getCurrentRoute()?.name)}
-        onStateChange={() =>
-          setCregisFocusedRouteName(cregisNavigationRef.getCurrentRoute()?.name)
-        }
+        onReady={syncFocusedRoute}
+        onStateChange={syncFocusedRoute}
       >
         <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
         {isAuthenticated ? (
           <>
             <RootTabNavigator />
-            <SystemMessageSheet onReturnHome={returnHome} />
+            <SystemMessageSheet onHomepage={onHomepage} onReturnHome={returnHome} />
           </>
         ) : (
           <AuthStackNavigator />

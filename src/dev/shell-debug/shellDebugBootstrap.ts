@@ -2,6 +2,8 @@ import { DevSettings } from 'react-native';
 
 import { registerShellDebugScenarios } from '@/dev/shell-debug/shellDebugScenarioRegistry';
 import { shellDebugNavigateToHomeMain } from '@/dev/shell-debug/shellDebugNavigateToHome';
+import { useShellDebugQaAddressBookStore } from '@/dev/shell-debug/useShellDebugQaAddressBookStore';
+import { useShellDebugQaAmlStore } from '@/dev/shell-debug/useShellDebugQaAmlStore';
 import { useShellDebugQaHomePreviewStore } from '@/dev/shell-debug/useShellDebugQaHomePreviewStore';
 import { useShellDebugQaHomeTodoStore } from '@/dev/shell-debug/useShellDebugQaHomeTodoStore';
 import { useHomeMultiSignStore, useHomeStore, type HomeTodoItem } from '@/store';
@@ -88,7 +90,54 @@ export function ensureShellDebugBootstrap() {
       apply: () => {
         useShellDebugQaHomePreviewStore.getState().clear();
         useShellDebugQaHomeTodoStore.getState().clear();
+        useShellDebugQaAmlStore.getState().clear();
+        useShellDebugQaAddressBookStore.getState().clear();
         DevSettings.reload();
+      },
+    },
+    {
+      id: 'qa:address-book-empty',
+      label: '空畫面',
+      description: '白名单 / 黑名单空状态',
+      pageKey: 'Whitelist',
+      apply: () => {
+        useShellDebugQaAddressBookStore.getState().showEmpty();
+      },
+    },
+    {
+      id: 'qa:aml-empty-home',
+      label: '空數據',
+      description: 'AML 列表空状态',
+      pageKey: 'HomeMain',
+      apply: () => {
+        useShellDebugQaAmlStore.getState().setEmpty(true);
+      },
+    },
+    {
+      id: 'qa:aml-empty-team',
+      label: '空數據',
+      description: 'AML 列表空状态',
+      pageKey: 'TeamCenter',
+      apply: () => {
+        useShellDebugQaAmlStore.getState().setEmpty(true);
+      },
+    },
+    {
+      id: 'qa:aml-empty-query-records',
+      label: '空數據',
+      description: 'AML 列表空状态',
+      pageKey: 'AmlQueryRecords',
+      apply: () => {
+        useShellDebugQaAmlStore.getState().setEmpty(true);
+      },
+    },
+    {
+      id: 'qa:aml-empty-auto-rules',
+      label: '空數據',
+      description: 'AML 列表空状态',
+      pageKey: 'AmlAutoRules',
+      apply: () => {
+        useShellDebugQaAmlStore.getState().setEmpty(true);
       },
     },
     {

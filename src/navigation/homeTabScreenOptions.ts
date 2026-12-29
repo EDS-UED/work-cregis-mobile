@@ -37,6 +37,7 @@ export const TAB_BAR_HIDDEN_HOME_STACK_ROUTES = new Set<string>([
   'Scan',
   'AmlAutoRules',
   'AmlQueryRecords',
+  'AmlManualQuery',
   'Whitelist',
   'AddressTokenSelect',
   'AddressEntry',

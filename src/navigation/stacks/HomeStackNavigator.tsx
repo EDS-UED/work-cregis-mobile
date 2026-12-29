@@ -27,6 +27,7 @@ import {
   useAddressEntryScreenOptions,
 } from '@/scenes/address-book/useAddressDraftScreenOptions';
 import { useAmlAutoRulesScreenOptions } from '@/scenes/aml/useAmlAutoRulesScreenOptions';
+import { useAmlManualQueryScreenOptions } from '@/scenes/aml/useAmlManualQueryScreenOptions';
 import { useAmlQueryRecordsScreenOptions } from '@/scenes/aml/useAmlQueryRecordsScreenOptions';
 import { useBlacklistScreenOptions } from '@/scenes/aml/useBlacklistScreenOptions';
 import { useScanScreenOptions } from '@/scenes/scan/useScanScreenOptions';
@@ -56,6 +57,7 @@ let messagesHubScreen: ComponentType<object> | null = null;
 let scanScreen: ComponentType<object> | null = null;
 let amlAutoRulesScreen: ComponentType<object> | null = null;
 let amlQueryRecordsScreen: ComponentType<object> | null = null;
+let amlManualQueryScreen: ComponentType<object> | null = null;
 let addressBookScreen: ComponentType<object> | null = null;
 let addressTokenSelectScreen: ComponentType<object> | null = null;
 let addressEntryScreen: ComponentType<object> | null = null;
@@ -209,8 +211,8 @@ function AnnouncementDetailRoute(props: object) {
 
 function AmlAutoRulesRoute(props: object) {
   if (!amlAutoRulesScreen) {
-    amlAutoRulesScreen = require('@/scenes/aml/AmlAutoRulesScene')
-      .AmlAutoRulesScene as ComponentType<object>;
+    amlAutoRulesScreen = require('@/scenes/aml/AmlTabWorkspace')
+      .AmlAutoRulesRouteScene as ComponentType<object>;
   }
   const Screen = amlAutoRulesScreen;
   return <Screen {...props} />;
@@ -218,10 +220,19 @@ function AmlAutoRulesRoute(props: object) {
 
 function AmlQueryRecordsRoute(props: object) {
   if (!amlQueryRecordsScreen) {
-    amlQueryRecordsScreen = require('@/scenes/aml/AmlQueryRecordsScene')
-      .AmlQueryRecordsScene as ComponentType<object>;
+    amlQueryRecordsScreen = require('@/scenes/aml/AmlTabWorkspace')
+      .AmlQueryRecordsRouteScene as ComponentType<object>;
   }
   const Screen = amlQueryRecordsScreen;
+  return <Screen {...props} />;
+}
+
+function AmlManualQueryRoute(props: object) {
+  if (!amlManualQueryScreen) {
+    amlManualQueryScreen = require('@/scenes/aml/AmlManualQueryScene')
+      .AmlManualQueryScene as ComponentType<object>;
+  }
+  const Screen = amlManualQueryScreen;
   return <Screen {...props} />;
 }
 
@@ -296,6 +307,7 @@ export function HomeStackNavigator() {
   const scanOptions = useScanScreenOptions();
   const amlAutoRulesOptions = useAmlAutoRulesScreenOptions();
   const amlQueryRecordsOptions = useAmlQueryRecordsScreenOptions();
+  const amlManualQueryOptions = useAmlManualQueryScreenOptions();
   const addressBookOptions = useAddressBookScreenOptions();
   const addressTokenSelectOptions = useAddressTokenSelectScreenOptions();
   const addressEntryOptions = useAddressEntryScreenOptions();
@@ -473,6 +485,14 @@ export function HomeStackNavigator() {
         options={(props) => ({
           ...screenOptions(props),
           ...amlQueryRecordsOptions(props),
+        })}
+      />
+      <Stack.Screen
+        name="AmlManualQuery"
+        component={AmlManualQueryRoute}
+        options={(props) => ({
+          ...screenOptions(props),
+          ...amlManualQueryOptions,
         })}
       />
       <Stack.Screen

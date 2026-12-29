@@ -23,12 +23,21 @@ export type AmlQueryRecord = {
   manualReview: boolean;
   /** 有人工审核时，列表显示这一档。 */
   reviewedRating?: AmlRiskRating;
+  /** 已处理的记录在风险评级筛选中归入「已处理」。 */
+  handled?: boolean;
 };
 
 /** 列表最终评级 · 有人工审核时用审核后的评级。 */
 export function amlQueryDisplayedRisk(record: AmlQueryRecord): AmlRiskRating {
   if (record.manualReview && record.reviewedRating) return record.reviewedRating;
   return record.riskRating;
+}
+
+export type AmlRiskFilter = AmlRiskRating | 'handled';
+
+/** 风险评级筛选归类。 */
+export function amlQueryRiskFilter(record: AmlQueryRecord): AmlRiskFilter {
+  return record.handled ? 'handled' : amlQueryDisplayedRisk(record);
 }
 
 /** 查询记录样例 · 地址看网络，交易看币种；部分记录的审核评级与机审不同。 */
@@ -168,6 +177,7 @@ export const AML_QUERY_RECORDS: AmlQueryRecord[] = [
     riskRating: 'medium',
     manualReview: true,
     reviewedRating: 'medium',
+    handled: true,
   },
   {
     id: 'aml-8',

@@ -10,10 +10,9 @@ import { useIsCregisSplitPrimaryPane } from '@/scenes/shared/CregisSplitPage';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { TeamCenterDetailBody } from '@/scenes/team/detail/TeamCenterDetailBody';
 import { TeamMemberManagementScene } from '@/scenes/team/detail/TeamMemberManagementScene';
-import { TeamAddressBookManagementScene } from '@/scenes/team/detail/TeamAddressBookManagementScene';
+import { AddressBookScene } from '@/scenes/address-book/AddressBookScene';
 import { TeamRoleManagementScene } from '@/scenes/team/detail/TeamRoleManagementScene';
-import { TeamAmlDetailActions } from '@/scenes/team/detail/TeamAmlDetailActions';
-import { teamAmlActionsChromeReserve } from '@/scenes/team/detail/teamAmlActionsLayout';
+import { AmlQueryRecordsRouteScene } from '@/scenes/aml/AmlTabWorkspace';
 import { TeamInfoDetailActions } from '@/scenes/team/detail/TeamInfoDetailActions';
 import { teamInfoActionsChromeReserve } from '@/scenes/team/detail/teamInfoActionsLayout';
 import { teamCenterDetailNavAction } from '@/scenes/team/detail/TeamCenterDetailNavParts';
@@ -41,7 +40,6 @@ export function TeamCenterDetailPage({ id }: { id: TeamCenterDetailId }) {
   const navRight = teamCenterDetailNavAction(id, t);
   const { spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
-  const amlActionsChromeReserve = teamAmlActionsChromeReserve(spacing, insets.bottom);
   const teamInfoChromeReserve = teamInfoActionsChromeReserve(spacing, insets.bottom);
 
   useHideTabBarForInnerPage(!splitPrimary);
@@ -57,37 +55,27 @@ export function TeamCenterDetailPage({ id }: { id: TeamCenterDetailId }) {
   }
 
   if (id === 'addressBook') {
-    return <TeamAddressBookManagementScene title={title} overlayNavTrailing={overlayNavTrailing} navRight={navRight} />;
+    return <AddressBookScene />;
   }
 
-  const amlPage = id === 'aml';
+  if (id === 'aml') {
+    return <AmlQueryRecordsRouteScene />;
+  }
+
   const teamInfoPage = id === 'teamInfo';
-  const shortPageLayout = listBacked || amlPage || teamInfoPage;
+  const shortPageLayout = listBacked || teamInfoPage;
 
   return (
     <SceneScaffold
       title={title}
       showNavBack
-      showNavTitle={!amlPage && !teamInfoPage}
+      showNavTitle={!teamInfoPage}
       shortPageScrollLayout={shortPageLayout}
-      bodyShowsVerticalScrollIndicator={amlPage || teamInfoPage ? false : undefined}
-      contentPaddingHorizontal={amlPage || teamInfoPage ? 0 : undefined}
-      contentPaddingBottom={amlPage || teamInfoPage ? 0 : undefined}
-      navToContentGap={amlPage ? 0 : undefined}
-      fixedBottomChrome={
-        amlPage ? (
-          <TeamAmlDetailActions />
-        ) : teamInfoPage ? (
-          <TeamInfoDetailActions />
-        ) : undefined
-      }
-      fixedBottomChromeReserve={
-        amlPage
-          ? amlActionsChromeReserve
-          : teamInfoPage
-            ? teamInfoChromeReserve
-            : undefined
-      }
+      bodyShowsVerticalScrollIndicator={teamInfoPage ? false : undefined}
+      contentPaddingHorizontal={teamInfoPage ? 0 : undefined}
+      contentPaddingBottom={teamInfoPage ? 0 : undefined}
+      fixedBottomChrome={teamInfoPage ? <TeamInfoDetailActions /> : undefined}
+      fixedBottomChromeReserve={teamInfoPage ? teamInfoChromeReserve : undefined}
       pageBackground="default"
       overlayNavTrailing={overlayNavTrailing}
       navRight={navRight}

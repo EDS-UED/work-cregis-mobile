@@ -27,6 +27,7 @@ export type HomeStackParamList = {
   Scan: { intent?: 'address' } | undefined;
   AmlAutoRules: undefined;
   AmlQueryRecords: undefined;
+  AmlManualQuery: undefined;
   Whitelist: { list?: 'whitelist' | 'blacklist'; entry?: number } | undefined;
   AddressTokenSelect: undefined;
   AddressEntry: undefined;
@@ -67,7 +68,7 @@ export type AuthStackParamList = {
   AccountLogin: undefined;
   SignInEmail: undefined;
   LoginEmail: undefined;
-  SignInCode: { email: string };
+  SignInCode: { email: string; login?: boolean };
   SignInAuthenticator: { email: string };
   SignInAuthenticatorKey: { email: string };
   SignInIdentity: { email: string };

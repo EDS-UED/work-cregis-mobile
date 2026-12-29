@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +25,9 @@ import {
   type AmlRuleScope,
 } from '@/scenes/aml/amlAutoRulesMock';
 import { AmlRuleDetailSheet } from '@/scenes/aml/AmlRuleDetailSheet';
-import { AmlPinnedChrome } from '@/scenes/aml/AmlSectionSwitch';
+import { useAmlQaEmpty } from '@/scenes/aml/amlQaEmpty';
+import { AmlPinnedChrome, type AmlSection } from '@/scenes/aml/AmlSectionSwitch';
+import { HomeTodoEmptyState } from '@/scenes/home/HomeTodoEmptyState';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import {
   egDataListGraphicIconSymbolPx,
@@ -234,7 +236,15 @@ function FilterChoice({
 }
 
 /** 快捷服务「AML自动规则」。 */
-export function AmlAutoRulesScene() {
+export function AmlAutoRulesScene({
+  active,
+  section,
+  onSectionChange,
+}: {
+  active: boolean;
+  section: AmlSection;
+  onSectionChange: (section: AmlSection) => void;
+}) {
   const { t } = useTranslation();
   const { mode, spacing } = useEdsTheme();
   const [query, setQuery] = useState('');
@@ -245,9 +255,11 @@ export function AmlAutoRulesScene() {
   );
   const [pending, setPending] = useState<PendingToggle | null>(null);
   const [confirmVisible, setConfirmVisible] = useState(false);
+  const pendingVerifyRef = useRef<PendingToggle | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const navigation = useNavigation();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
+  const qaEmpty = useAmlQaEmpty();
   const openFilter = useCallback(() => setFilterVisible(true), []);
 
   const gap = edsPx(spacing['spacing-2']);
@@ -260,6 +272,7 @@ export function AmlAutoRulesScene() {
   const directions: AmlRuleScope[] = ['manualOut', 'apiWithdraw', 'apiDeposit'];
 
   const rules = useMemo(() => {
+    if (qaEmpty) return [];
     const q = query.trim().toLowerCase();
     return AML_AUTO_RULES.filter((rule) => {
       const enabled = enabledById[rule.id] ?? rule.enabled;
@@ -275,17 +288,27 @@ export function AmlAutoRulesScene() {
       const status = enabled ? 'enabled' : 'disabled';
       return matchesSelection(filters.status, status);
     });
-  }, [enabledById, filters, query, t]);
+  }, [enabledById, filters, qaEmpty, query, t]);
 
   const closeVerify = () => {
+    pendingVerifyRef.current = null;
     setPending(null);
     setConfirmVisible(false);
   };
 
   const confirmToggle = () => {
-    const nextPending = pending;
-    closeVerify();
-    if (!nextPending) return;
+    if (pending == null) return;
+    pendingVerifyRef.current = pending;
+    setConfirmVisible(false);
+  };
+
+  /** 确认 Sheet 卸完再拉起交易密码，避免列表上唯一 Modal 退场时把验证浮层一起关掉。 */
+  const onConfirmSheetDismiss = () => {
+    const nextPending = pendingVerifyRef.current;
+    pendingVerifyRef.current = null;
+    setPending(null);
+    setConfirmVisible(false);
+    if (nextPending == null) return;
     presentCregisVerify({
       type: 'trade-password',
       validate: isCregisMockTradePassword,
@@ -296,24 +319,31 @@ export function AmlAutoRulesScene() {
   };
 
   useLayoutEffect(() => {
-    if (!nativeNavBar) return;
+    if (!active) return;
     navigation.setOptions({
-      unstable_headerRightItems: () => [
-        egNavBarNativeStackHeaderGlassItem(<AmlRulesFilterNavButton onPress={openFilter} />),
-      ],
+      title: t('home.amlPageTitle'),
+      ...(nativeNavBar
+        ? {
+            unstable_headerRightItems: () => [
+              egNavBarNativeStackHeaderGlassItem(<AmlRulesFilterNavButton onPress={openFilter} />),
+            ],
+          }
+        : {}),
     });
-  }, [nativeNavBar, navigation, openFilter]);
+  }, [active, nativeNavBar, navigation, openFilter, t]);
 
   return (
     <SceneScaffold
-      title={t('home.quickServiceAmlAutoRule')}
+      title={t('home.amlPageTitle')}
       showNavBack
+      syncNavigation={active}
       overlayNavTrailing={
         nativeNavBar ? undefined : <AmlRulesFilterNavButton onPress={openFilter} />
       }
       pinnedHeader={
         <AmlPinnedChrome
-          selected="rules"
+          selected={section}
+          onSelectSection={onSectionChange}
           query={query}
           onChangeQuery={setQuery}
           placeholder={t('home.amlRuleSearchPlaceholder')}
@@ -479,7 +509,7 @@ export function AmlAutoRulesScene() {
 
       <EgSheets
         visible={confirmVisible}
-        onDismiss={closeVerify}
+        onDismiss={onConfirmSheetDismiss}
         mode={mode}
         {...cregisEgSheetsScrollEdgeProps}
         detents={['medium']}

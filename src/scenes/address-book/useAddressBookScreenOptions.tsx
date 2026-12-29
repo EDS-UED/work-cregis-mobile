@@ -7,14 +7,14 @@ import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { edsPagePushedScreenOptions } from '@/navigation/screenOptions/edsPageStackNavigatorConfig';
 import { edsPageBackground } from '@/utils/edsTheme';
 
-/** 白名单。筛选按钮由页面按原生顶栏或 overlay 挂上。 */
+/** 地址簿。筛选按钮由页面按原生顶栏或 overlay 挂上。 */
 export function useAddressBookScreenOptions(): StackNavigationOptions {
   const { colors } = useEdsTheme();
   const { t } = useTranslation();
   const pageBackground = edsPageBackground(colors);
 
   return useMemo(() => {
-    const title = t('home.whitelist');
+    const title = t('team.addressBook');
 
     if (shouldUseEgEdsAnimaNativePage()) {
       return {

@@ -18,7 +18,7 @@ export function useAmlQueryRecordsScreenOptions() {
 
   return useCallback(
     (props: ScreenOptionsProps): StackNavigationOptions => {
-      const title = t('home.quickServiceAmlQueryRecord');
+      const title = t('home.amlPageTitle');
 
       if (shouldUseEgEdsAnimaNativePage()) {
         const base = EgEdsAnimaPage({ mode })(props) as StackNavigationOptions;

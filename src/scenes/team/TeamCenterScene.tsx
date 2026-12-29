@@ -71,7 +71,17 @@ export function TeamCenterScene() {
     }, [applyNativeTeamCenterHeader]),
   );
   const openDetail = useCallback(
-    (id: TeamCenterDetailId) => open(id, () => navigation.navigate('TeamCenterDetail', { id })),
+    (id: TeamCenterDetailId) => {
+      if (id === 'aml') {
+        open('aml', () => navigation.navigate('AmlQueryRecords'));
+        return;
+      }
+      if (id === 'addressBook') {
+        open('addressBook', () => navigation.navigate('Whitelist', { entry: Date.now() }));
+        return;
+      }
+      open(id, () => navigation.navigate('TeamCenterDetail', { id }));
+    },
     [navigation, open],
   );
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { EgSymbol } from '@/eds/home-ui';
@@ -8,9 +8,12 @@ import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
 import { EgSheets } from '@/eds/sheets';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { SceneText } from '@/scenes/shared/SceneText';
+import { useAuthStore, useCregisVerifyStore } from '@/store';
 import { edsPx } from '@/utils/edsTheme';
 
 type SystemMessageSheetProps = {
+  /** 当前是否停在首页 Tab 的首页。 */
+  onHomepage: boolean;
   onReturnHome: () => void;
 };
 
@@ -25,23 +28,37 @@ function MessageSection({ title, children }: { title: string; children: string }
   );
 }
 
-/** 每次打开 App 的系统消息 · EgSheets large · Got It 回首页。 */
-export function SystemMessageSheet({ onReturnHome }: SystemMessageSheetProps) {
+/** 登录进入 App 后在首页展示一次的系统消息 · EgSheets large · Got It 回首页。 */
+export function SystemMessageSheet({ onHomepage, onReturnHome }: SystemMessageSheetProps) {
   const { t } = useTranslation();
   const { mode, spacing } = useEdsTheme();
-  const [visible, setVisible] = useState(true);
-  const returnHomeOnDismiss = useRef(false);
-  const appState = useRef(AppState.currentState);
+  const pending = useAuthStore((state) => state.systemMessagePending);
+  const dismissSystemMessage = useAuthStore((state) => state.dismissSystemMessage);
+  const verifyVisible = useCregisVerifyStore((state) => state.visible);
+  const [landed, setLanded] = useState(false);
+  const visible = pending && onHomepage && landed && !verifyVisible;
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (next) => {
-      if (appState.current === 'background' && next === 'active') {
-        setVisible(true);
-      }
-      appState.current = next;
-    });
-    return () => subscription.remove();
-  }, []);
+    if (!pending || !onHomepage) {
+      setLanded(false);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setLanded(true));
+    return () => cancelAnimationFrame(frame);
+  }, [onHomepage, pending]);
+  const shownRef = useRef(false);
+  const returnHomeOnDismiss = useRef(false);
+
+  useEffect(() => {
+    if (visible) {
+      shownRef.current = true;
+      return;
+    }
+    if (shownRef.current && !onHomepage) {
+      shownRef.current = false;
+      dismissSystemMessage();
+    }
+  }, [dismissSystemMessage, onHomepage, visible]);
 
   const logoLift = egNavBarScrollContentReserve(
     0,
@@ -51,8 +68,9 @@ export function SystemMessageSheet({ onReturnHome }: SystemMessageSheetProps) {
 
   const onGotIt = useCallback(() => {
     returnHomeOnDismiss.current = true;
-    setVisible(false);
-  }, []);
+    shownRef.current = false;
+    dismissSystemMessage();
+  }, [dismissSystemMessage]);
 
   const onDismiss = useCallback(() => {
     if (!returnHomeOnDismiss.current) {

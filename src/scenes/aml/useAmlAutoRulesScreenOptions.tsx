@@ -15,7 +15,7 @@ export function useAmlAutoRulesScreenOptions(): StackNavigationOptions {
   const pageBackground = edsPageBackground(colors);
 
   return useMemo(() => {
-    const title = t('home.quickServiceAmlAutoRule');
+    const title = t('home.amlPageTitle');
 
     if (shouldUseEgEdsAnimaNativePage()) {
       return {

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -20,6 +20,7 @@ import { EgAvatar } from '@/eds/button-glass';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { PersonalCenterSettingsGroup } from '@/scenes/profile/PersonalCenterSettingsGroup';
 import { useProfileAvatarPicker } from '@/scenes/profile/useProfileAvatarPicker';
+import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
 import {
@@ -28,7 +29,7 @@ import {
   useHomeUserAvatarSource,
   useHomeUserDisplayName,
 } from '@/scenes/shared/homeUserIdentity';
-import { useAuthStore, useHomeStore } from '@/store';
+import { presentCregisVerify, useAuthStore, useHomeStore } from '@/store';
 import { maskEmail } from '@/utils/maskEmail';
 import { edsPageCardBackground, edsPx } from '@/utils/edsTheme';
 
@@ -223,6 +224,19 @@ export function ProfileEditScene() {
   const [nicknameSheetSession, setNicknameSheetSession] = useState(0);
   const [logOutSheetVisible, setLogOutSheetVisible] = useState(false);
   const [deleteSheetVisible, setDeleteSheetVisible] = useState(false);
+  const verifyDeleteRef = useRef(false);
+
+  /** 确认 Sheet 卸完再拉起 Google 验证，验证通过才注销账户。 */
+  const onDeleteSheetDismiss = () => {
+    setDeleteSheetVisible(false);
+    if (!verifyDeleteRef.current) return;
+    verifyDeleteRef.current = false;
+    presentCregisVerify({
+      type: 'google',
+      validate: isCregisMockTradePassword,
+      onSuccess: () => signOutToCreateAccount(),
+    });
+  };
 
   const userIcon = (
     <EgSymbol
@@ -438,10 +452,10 @@ export function ProfileEditScene() {
         cancelLabel={t('profile.cancelAction')}
         showClose={false}
         testID="profile-delete-sheet"
-        onDismiss={() => setDeleteSheetVisible(false)}
+        onDismiss={onDeleteSheetDismiss}
         onConfirm={() => {
+          verifyDeleteRef.current = true;
           setDeleteSheetVisible(false);
-          signOutToCreateAccount();
         }}
         avatar={
           <EgAvatar

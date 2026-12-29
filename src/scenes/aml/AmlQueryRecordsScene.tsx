@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   EgDataList,
@@ -14,20 +15,25 @@ import {
   egNavBarNativeStackHeaderGlassItem,
   shouldUseEgNavBarNativeStack,
 } from '@/eds/nav-bar';
+import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgSheets } from '@/eds/sheets';
 import { EgTag } from '@/eds/tag';
 import { EgCheckbox } from '@/eds/toggle';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { AmlQueryDetailSheet } from '@/scenes/aml/AmlQueryDetailSheet';
 import { resolveAmlQueryDetail } from '@/scenes/aml/amlQueryDetailMock';
+import { useAmlQaEmpty } from '@/scenes/aml/amlQaEmpty';
 import { AmlRiskNavListButton } from '@/scenes/aml/AmlRiskNavListButton';
-import { AmlPinnedChrome } from '@/scenes/aml/AmlSectionSwitch';
+import { AmlPinnedChrome, type AmlSection } from '@/scenes/aml/AmlSectionSwitch';
+import { HomeTodoEmptyState } from '@/scenes/home/HomeTodoEmptyState';
 import {
   AML_QUERY_RECORDS,
   amlQueryDisplayedRisk,
+  amlQueryRiskFilter,
   type AmlQueryRecord,
+  type AmlQueryTargetKind,
   type AmlQueryType,
-  type AmlRiskRating,
+  type AmlRiskFilter,
 } from '@/scenes/aml/amlQueryRecordsMock';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
@@ -44,6 +50,8 @@ const RISK_LABEL_KEY = {
   exception: 'home.amlQueryDetailException',
 } as const;
 
+const RISK_FILTER_OPTIONS: AmlRiskFilter[] = ['safe', 'medium', 'high', 'exception', 'handled'];
+
 const RISK_ICON = {
   safe: 'eds-enable-fill',
   medium: 'eds-warning-fill',
@@ -59,15 +67,17 @@ const RISK_COLOR = {
 } as const;
 
 type QueryFilters = {
+  targetKind: AmlQueryTargetKind[];
   queryType: AmlQueryType[];
   provider: string[];
-  risk: AmlRiskRating[];
+  risk: AmlRiskFilter[];
   review: Array<'yes' | 'no'>;
   start: string;
   end: string;
 };
 
 const EMPTY_FILTERS: QueryFilters = {
+  targetKind: [],
   queryType: [],
   provider: [],
   risk: [],
@@ -100,7 +110,8 @@ function FilterChoice({
   checked: boolean;
   onPress: () => void;
 }) {
-  const { mode, spacing } = useEdsTheme();
+  const { mode, spacing, colors } = useEdsTheme();
+  const brand = String(colors['material-brand']);
 
   return (
     <View
@@ -115,6 +126,11 @@ function FilterChoice({
         checked={checked}
         onCheckedChange={() => onPress()}
         accessibilityLabel={label}
+        style={{
+          // EgCheckbox 默认 radius-xs（12）在 20 方框上接近正圆，多选筛选收成方形。
+          borderRadius: edsPx(spacing['spacing-1']),
+          ...(checked ? { backgroundColor: brand, borderColor: brand } : null),
+        }}
       />
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
         <SceneText variant="body">{label}</SceneText>
@@ -216,23 +232,53 @@ function AmlQueryRecordRow({
 }
 
 /** 快捷服务「AML查询记录」。 */
-export function AmlQueryRecordsScene() {
+export function AmlQueryRecordsScene({
+  active,
+  section,
+  onSectionChange,
+}: {
+  active: boolean;
+  section: AmlSection;
+  onSectionChange: (section: AmlSection) => void;
+}) {
   const { t } = useTranslation();
   const { mode, spacing } = useEdsTheme();
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp<HomeStackParamList>>();
   const [query, setQuery] = useState('');
   const [detailId, setDetailId] = useState<string | null>(null);
   const [filters, setFilters] = useState<QueryFilters>(EMPTY_FILTERS);
+  const [draft, setDraft] = useState<QueryFilters>(EMPTY_FILTERS);
   const [filterVisible, setFilterVisible] = useState(false);
   const nativeNavBar = shouldUseEgNavBarNativeStack();
-  const openFilter = useCallback(() => setFilterVisible(true), []);
+  const qaEmpty = useAmlQaEmpty();
+  const openFilter = useCallback(() => {
+    setDraft(filters);
+    setFilterVisible(true);
+  }, [filters]);
+  const closeFilter = () => {
+    Keyboard.dismiss();
+    setFilterVisible(false);
+  };
+  const resetFilter = () => {
+    Keyboard.dismiss();
+    setDraft(EMPTY_FILTERS);
+  };
+  const applyFilter = () => {
+    setFilters(draft);
+    closeFilter();
+  };
   const gap = edsPx(spacing['spacing-2']);
+  const manualQueryLabel = t('home.amlManualQuery');
+  const manualQueryButtonHeight = edsPx(spacing['button-lg']);
+  const manualQueryDockBottom = Math.max(insets.bottom, edsPx(spacing['spacing-5']));
   const providers = useMemo(
     () => [...new Set(AML_QUERY_RECORDS.map((record) => record.provider))],
     [],
   );
 
   const records = useMemo(() => {
+    if (qaEmpty) return [];
     const q = query.trim().toLowerCase();
     const start = filterDateKey(filters.start);
     const end = filterDateKey(filters.end);
@@ -245,9 +291,10 @@ export function AmlQueryRecordsScene() {
       ) {
         return false;
       }
+      if (!matchesSelection(filters.targetKind, record.targetKind)) return false;
       if (!matchesSelection(filters.queryType, record.queryType)) return false;
       if (!matchesSelection(filters.provider, record.provider)) return false;
-      if (!matchesSelection(filters.risk, amlQueryDisplayedRisk(record))) return false;
+      if (!matchesSelection(filters.risk, amlQueryRiskFilter(record))) return false;
       const review = record.manualReview ? 'yes' : 'no';
       if (!matchesSelection(filters.review, review)) return false;
       const day = filterDateKey(record.time.slice(0, 10));
@@ -256,27 +303,59 @@ export function AmlQueryRecordsScene() {
       return true;
     });
     return [...matched].sort((a, b) => (a.time < b.time ? 1 : -1));
-  }, [filters, query]);
+  }, [filters, qaEmpty, query]);
 
   useLayoutEffect(() => {
-    if (!nativeNavBar) return;
+    if (!active) return;
     navigation.setOptions({
-      unstable_headerRightItems: () => [
-        egNavBarNativeStackHeaderGlassItem(<AmlRiskNavListButton onPress={openFilter} />),
-      ],
+      title: t('home.amlPageTitle'),
+      ...(nativeNavBar
+        ? {
+            unstable_headerRightItems: () => [
+              egNavBarNativeStackHeaderGlassItem(<AmlRiskNavListButton onPress={openFilter} />),
+            ],
+          }
+        : {}),
     });
-  }, [nativeNavBar, navigation, openFilter]);
+  }, [active, nativeNavBar, navigation, openFilter, t]);
 
   return (
     <SceneScaffold
-      title={t('home.quickServiceAmlQueryRecord')}
+      title={t('home.amlPageTitle')}
       showNavBack
+      syncNavigation={active}
+      contentPaddingBottom={manualQueryButtonHeight + edsPx(spacing['spacing-5'])}
       overlayNavTrailing={
         nativeNavBar ? undefined : <AmlRiskNavListButton onPress={openFilter} />
       }
+      fixedBottomChrome={
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            paddingHorizontal: edsPx(spacing['spacing-7']),
+            paddingBottom: manualQueryDockBottom,
+          }}
+        >
+          <EgDecorButton
+            label={manualQueryLabel}
+            mode={mode}
+            size="lg"
+            figmaType="primary"
+            accessibilityLabel={manualQueryLabel}
+            onPress={() => navigation.navigate('AmlManualQuery')}
+            style={{ alignSelf: 'stretch' }}
+            testID="aml-manual-query"
+          />
+        </View>
+      }
       pinnedHeader={
         <AmlPinnedChrome
-          selected="records"
+          selected={section}
+          onSelectSection={onSectionChange}
           query={query}
           onChangeQuery={setQuery}
           placeholder={t('home.amlSearchPlaceholder')}
@@ -303,7 +382,7 @@ export function AmlQueryRecordsScene() {
       />
       <EgSheets
         visible={filterVisible}
-        onDismiss={() => setFilterVisible(false)}
+        onDismiss={closeFilter}
         mode={mode}
         {...cregisEgSheetsScrollEdgeProps}
         detents={['large']}
@@ -313,19 +392,74 @@ export function AmlQueryRecordsScene() {
         showLeft={false}
         showRight
         dismissible
-        showActions={false}
+        showActions
+        actions={
+          <View
+            style={{
+              flexDirection: 'row',
+              alignSelf: 'stretch',
+              width: '100%',
+              gap: edsPx(spacing['spacing-3']),
+            }}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <EgOptionButton
+                label={t('home.whitelistFilterReset')}
+                mode={mode}
+                size="lg"
+                figmaType="secondary"
+                accessibilityLabel={t('home.whitelistFilterReset')}
+                onPress={resetFilter}
+                style={{ alignSelf: 'stretch', width: '100%' }}
+                testID="aml-query-filter-reset"
+              />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <EgDecorButton
+                label={t('home.whitelistFilterApply')}
+                mode={mode}
+                size="lg"
+                figmaType="primary"
+                accessibilityLabel={t('home.whitelistFilterApply')}
+                onPress={applyFilter}
+                style={{ alignSelf: 'stretch', width: '100%' }}
+                testID="aml-query-filter-apply"
+              />
+            </View>
+          </View>
+        }
         testID="aml-query-filter-sheet"
       >
         <View style={{ gap: edsPx(spacing['spacing-5']) }}>
+          <View style={{ gap }}>
+            <SceneText variant="bodyMediumStrong">{t('home.amlQueryFilterTarget')}</SceneText>
+            {(['address', 'transaction'] as const).map((kind) => (
+              <FilterChoice
+                key={kind}
+                label={t(
+                  kind === 'address'
+                    ? 'home.whitelistFilterAddress'
+                    : 'home.quickServiceSectionTransfer',
+                )}
+                checked={draft.targetKind.includes(kind)}
+                onPress={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    targetKind: toggleValue(current.targetKind, kind),
+                  }))
+                }
+              />
+            ))}
+          </View>
           <View style={{ gap }}>
             <SceneText variant="bodyMediumStrong">{t('home.amlQueryFilterType')}</SceneText>
             {(['manual', 'auto'] as const).map((type) => (
               <FilterChoice
                 key={type}
                 label={t(type === 'manual' ? 'home.amlManual' : 'home.amlQueryTypeAuto')}
-                checked={filters.queryType.includes(type)}
+                checked={draft.queryType.includes(type)}
                 onPress={() =>
-                  setFilters((current) => ({
+                  setDraft((current) => ({
                     ...current,
                     queryType: toggleValue(current.queryType, type),
                   }))
@@ -339,9 +473,9 @@ export function AmlQueryRecordsScene() {
               <FilterChoice
                 key={provider}
                 label={provider}
-                checked={filters.provider.includes(provider)}
+                checked={draft.provider.includes(provider)}
                 onPress={() =>
-                  setFilters((current) => ({
+                  setDraft((current) => ({
                     ...current,
                     provider: toggleValue(current.provider, provider),
                   }))
@@ -351,13 +485,13 @@ export function AmlQueryRecordsScene() {
           </View>
           <View style={{ gap }}>
             <SceneText variant="bodyMediumStrong">{t('home.amlQueryFilterRisk')}</SceneText>
-            {(['safe', 'medium', 'high'] as const).map((risk) => (
+            {RISK_FILTER_OPTIONS.map((risk) => (
               <FilterChoice
                 key={risk}
-                label={t(RISK_LABEL_KEY[risk])}
-                checked={filters.risk.includes(risk)}
+                label={t(risk === 'handled' ? 'home.amlQueryFilterRiskHandled' : RISK_LABEL_KEY[risk])}
+                checked={draft.risk.includes(risk)}
                 onPress={() =>
-                  setFilters((current) => ({
+                  setDraft((current) => ({
                     ...current,
                     risk: toggleValue(current.risk, risk),
                   }))
@@ -371,9 +505,9 @@ export function AmlQueryRecordsScene() {
               <FilterChoice
                 key={review}
                 label={t(review === 'yes' ? 'home.amlQueryReviewYes' : 'home.amlQueryReviewNo')}
-                checked={filters.review.includes(review)}
+                checked={draft.review.includes(review)}
                 onPress={() =>
-                  setFilters((current) => ({
+                  setDraft((current) => ({
                     ...current,
                     review: toggleValue(current.review, review),
                   }))
@@ -387,20 +521,20 @@ export function AmlQueryRecordsScene() {
               <SceneText variant="bodySmallSecondary">{t('home.amlQueryFilterTimeStart')}</SceneText>
               <EgInput
                 mode={mode}
-                value={filters.start}
+                value={draft.start}
                 placeholder={t('home.amlQueryFilterTimePlaceholder')}
                 accessibilityLabel={t('home.amlQueryFilterTimeStart')}
-                onChangeText={(start) => setFilters((current) => ({ ...current, start }))}
+                onChangeText={(start) => setDraft((current) => ({ ...current, start }))}
               />
             </View>
             <View style={{ gap: edsPx(spacing['spacing-1']) }}>
               <SceneText variant="bodySmallSecondary">{t('home.amlQueryFilterTimeEnd')}</SceneText>
               <EgInput
                 mode={mode}
-                value={filters.end}
+                value={draft.end}
                 placeholder={t('home.amlQueryFilterTimePlaceholder')}
                 accessibilityLabel={t('home.amlQueryFilterTimeEnd')}
-                onChangeText={(end) => setFilters((current) => ({ ...current, end }))}
+                onChangeText={(end) => setDraft((current) => ({ ...current, end }))}
               />
             </View>
           </View>

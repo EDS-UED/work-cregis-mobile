@@ -95,6 +95,8 @@ type SceneScaffoldProps = PropsWithChildren<{
   contentWaveBlockCount?: number;
   /** 钉在正文顶部（分段、搜索）· 不随列表滚走。ScrollView 仍是屏内首子，以保留 iOS 26 顶栏滚动。 */
   pinnedHeader?: ReactNode;
+  /** 同页多壳并存时，仅当前可见壳写 Stack 标题 / 分栏顶栏。 */
+  syncNavigation?: boolean;
 }>;
 
 export function SceneScaffold({
@@ -120,6 +122,7 @@ export function SceneScaffold({
   tabContentWaveBlockCount,
   contentWaveBlockCount,
   pinnedHeader,
+  syncNavigation = true,
   children,
 }: SceneScaffoldProps) {
   const resolvedContentWaveBlocks = contentWaveBlockCount ?? tabContentWaveBlockCount;
@@ -200,12 +203,13 @@ export function SceneScaffold({
   }, [backLabel, navRightKey, navigation, paneName, showBack, showNavTitle, title]);
   useLayoutEffect(() => {
     if (!registerPaneNavBar || !paneName) return;
+    if (!syncNavigation || !registerPaneNavBar || !paneName) return;
     registerPaneNavBar(paneName, paneNavBar);
     return () => registerPaneNavBar(paneName, null);
-  }, [paneName, paneNavBar, registerPaneNavBar]);
+  }, [paneName, paneNavBar, registerPaneNavBar, syncNavigation]);
 
   useLayoutEffect(() => {
-    if (splitPrimary) return;
+    if (!syncNavigation || splitPrimary) return;
     /** 并排辅视图 — 系统栏整屏横跨两栏，须隐藏；顶栏改由 `EgSplitPage` 按栏绘制。 */
     if (inSplitPane) {
       navigation.setOptions({ headerShown: false, title });
@@ -242,7 +246,7 @@ export function SceneScaffold({
     navigation,
     showNavTitle,
     splitPrimary,
-    title,
+    syncNavigation,
   ]);
 
   const styles = useMemo(

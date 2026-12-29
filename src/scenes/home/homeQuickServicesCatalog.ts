@@ -93,8 +93,8 @@ export const QUICK_SERVICE_SECTIONS: QuickServiceSection[] = [
     id: 'risk',
     titleKey: 'home.quickServiceSectionRisk',
     items: [
-      { id: 'amlAutoRule', icon: icon(), labelKey: 'home.quickServiceAmlAutoRule' },
-      { id: 'amlQueryRecord', icon: icon(), labelKey: 'home.quickServiceAmlQueryRecord' },
+      { id: 'amlAutoRule', icon: icon('eds-aml-search'), labelKey: 'home.quickServiceAmlAutoRule' },
+      { id: 'amlQueryRecord', icon: icon('eds-text-search'), labelKey: 'home.quickServiceAmlQueryRecord' },
       { id: 'strategy', icon: icon(), labelKey: 'home.quickServiceStrategy' },
       { id: 'log', icon: icon(), labelKey: 'home.quickServiceLog' },
       { id: 'automation', icon: icon(), labelKey: 'home.quickServiceAutomation' },

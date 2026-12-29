@@ -1,5 +1,4 @@
 import { View } from 'react-native';
-import { StackActions, useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 
 import { EgSearch } from '@/eds/search';
@@ -7,16 +6,22 @@ import { EgToggle } from '@/eds/tab-block';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { edsPx } from '@/utils/edsTheme';
 
-type AmlSection = 'records' | 'rules';
+export type AmlSection = 'records' | 'rules';
 
-/** 查询记录 / 自动规则 · 胶囊切换，替换当前页，返回仍回到进入前的页面。 */
-export function AmlSectionSwitch({ selected }: { selected: AmlSection }) {
+/** 查询记录 / 自动规则 · 胶囊切换，同页即时换内容，返回仍回到进入前的页面。 */
+export function AmlSectionSwitch({
+  selected,
+  onSelect,
+}: {
+  selected: AmlSection;
+  onSelect: (section: AmlSection) => void;
+}) {
   const { t } = useTranslation();
   const { mode } = useEdsTheme();
-  const navigation = useNavigation();
 
   return (
     <EgToggle
+      key={selected}
       mode={mode}
       items={[
         { id: 'records', label: t('home.amlQueryRecords') },
@@ -30,9 +35,9 @@ export function AmlSectionSwitch({ selected }: { selected: AmlSection }) {
       testID="aml-section-switch"
       onSelect={(id) => {
         if (id === selected) return;
-        navigation.dispatch(
-          StackActions.replace(id === 'rules' ? 'AmlAutoRules' : 'AmlQueryRecords'),
-        );
+        if (id === 'records' || id === 'rules') {
+          onSelect(id);
+        }
       }}
     />
   );
@@ -41,12 +46,14 @@ export function AmlSectionSwitch({ selected }: { selected: AmlSection }) {
 /** 两页共用的顶栏：分段与搜索同一位置，由 SceneScaffold 钉住。 */
 export function AmlPinnedChrome({
   selected,
+  onSelectSection,
   query,
   onChangeQuery,
   placeholder,
   searchTestID,
 }: {
   selected: AmlSection;
+  onSelectSection: (section: AmlSection) => void;
   query: string;
   onChangeQuery: (value: string) => void;
   placeholder: string;
@@ -56,7 +63,7 @@ export function AmlPinnedChrome({
 
   return (
     <View style={{ gap: edsPx(spacing['spacing-3']) }}>
-      <AmlSectionSwitch selected={selected} />
+      <AmlSectionSwitch selected={selected} onSelect={onSelectSection} />
       <EgSearch
         mode={mode}
         value={query}

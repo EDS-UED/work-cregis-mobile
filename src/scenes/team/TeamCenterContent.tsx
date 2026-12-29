@@ -55,9 +55,21 @@ export function TeamCenterContent({ onOpenDetail }: TeamCenterContentProps) {
               testID={TEAM_CENTER_MENU_TEST_IDS[id]}
               icon={TEAM_CENTER_MENU_ICONS[id]}
               label={t(TEAM_CENTER_MENU_LABEL_KEYS[id])}
-              onPress={() =>
-                onOpenDetail ? onOpenDetail(id) : navigation.navigate('TeamCenterDetail', { id })
-              }
+              onPress={() => {
+                if (onOpenDetail) {
+                  onOpenDetail(id);
+                  return;
+                }
+                if (id === 'aml') {
+                  navigation.navigate('AmlQueryRecords');
+                  return;
+                }
+                if (id === 'addressBook') {
+                  navigation.navigate('Whitelist', { entry: Date.now() });
+                  return;
+                }
+                navigation.navigate('TeamCenterDetail', { id });
+              }}
             />
           ))}
         </EgDataList>

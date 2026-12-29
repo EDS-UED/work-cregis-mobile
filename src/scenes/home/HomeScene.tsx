@@ -338,11 +338,7 @@ export function HomeScene() {
         navigation.navigate("Whitelist", { list: id, entry: Date.now() });
         return;
       }
-      if (id === "amlAutoRule") {
-        navigation.navigate("AmlAutoRules");
-        return;
-      }
-      if (id === "amlQueryRecord") {
+      if (id === "amlAutoRule" || id === "amlQueryRecord") {
         navigation.navigate("AmlQueryRecords");
       }
     },
