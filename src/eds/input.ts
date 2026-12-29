@@ -1,3 +1,14 @@
-export { EgInput, EgInputCode, EgTextarea } from '@/shims/eds-mobile-input';
+export {
+  EgInput,
+  EgInputCode,
+  EgSheetInputGroup,
+  EgTextarea,
+  type EgSheetInputBinding,
+} from '@/eds/sheet-inputs';
 
-export type { EgInputCodeProps, EgInputCodeState, EgTextareaProps } from '@/shims/eds-mobile-input';
+export {
+  type EgFieldInputRef,
+  type EgInputCodeProps,
+  type EgInputCodeState,
+  type EgTextareaProps,
+} from '@/shims/eds-mobile-input';

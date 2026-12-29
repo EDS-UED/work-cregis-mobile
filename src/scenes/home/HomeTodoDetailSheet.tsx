@@ -16,6 +16,7 @@ import {
 import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
 import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgLink } from '@/eds/link-button';
+import { EgTag } from '@/eds/tag';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { EgDataList, EgDataListRow } from '@/eds/data-list';
 import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
@@ -35,6 +36,8 @@ import { HomeTodoApprovalProgressSection } from '@/scenes/home/detail-progress/H
 import { resolveHomeTodoDetailProgressSteps } from '@/scenes/home/detail-progress/resolveHomeTodoDetailProgressSteps';
 import type { HomeTodoApprovalAction } from '@/scenes/home/homeTodoApproval';
 import { TodoDetailAddressValue } from '@/scenes/home/TodoDetailAddressValue';
+import { resolveHomeTodoReceiverAnomaly } from '@/scenes/home/homeTodoReceiverAnomaly';
+import { HomeTodoMinerFeeFeedback } from '@/scenes/home/miner-fee/HomeTodoMinerFeeParts';
 import { useHomeStore } from '@/store';
 
 export type HomeTodoApprovalVerifyRequest = {
@@ -53,6 +56,8 @@ type HomeTodoDetailSheetProps = {
   visible: boolean;
   item: HomeTodoItem | null;
   onDismiss: () => void;
+  /** 详情内容已在浮层内完成布局。 */
+  onContentLayout?: () => void;
   onNavigateToApprovalVerify?: (request: HomeTodoApprovalVerifyRequest) => void;
   onSignAction?: (request: HomeTodoSignRequest) => void;
   onCallbackPush?: (item: HomeTodoItem) => void;
@@ -327,6 +332,47 @@ function TodoSheetDetailBody({
     </DetailFieldRow>
   );
 
+  const receiverAnomaly = resolveHomeTodoReceiverAnomaly(item);
+  const receiverAnomalyTag = receiverAnomaly ? (
+    <View style={{ marginTop: edsPx(spacing['spacing-1']) }}>
+      {receiverAnomaly.tone === 'danger' ? (
+        <EgTag
+          family="status"
+          status="danger"
+          variant="subtle"
+          size="sm"
+          mode={mode}
+          label={t(receiverAnomaly.tagKey)}
+          accessibilityLabel={t(receiverAnomaly.tagKey)}
+        />
+      ) : (
+        <EgTag
+          family="system"
+          variant="subtle"
+          size="sm"
+          mode={mode}
+          label={t(receiverAnomaly.tagKey)}
+          accessibilityLabel={t(receiverAnomaly.tagKey)}
+        />
+      )}
+    </View>
+  ) : null;
+  const rowLayout = getDataListRowLayout(spacing);
+  const receiverAnomalyFeedback = receiverAnomaly ? (
+    <View
+      style={{
+        paddingHorizontal: rowLayout.marginH + rowLayout.padH,
+        paddingBottom: edsPx(spacing['spacing-2']),
+      }}
+      testID="home-todo-receiver-anomaly"
+    >
+      <HomeTodoMinerFeeFeedback
+        tone={receiverAnomaly.tone}
+        text={t(receiverAnomaly.feedbackKey, receiverAnomaly.params)}
+      />
+    </View>
+  ) : null;
+
   const summaryFieldsWithInitiator = (
     <EgDataList rowGap={edsPx(spacing['spacing-0'])}>
       {initiatorRow}
@@ -334,7 +380,9 @@ function TodoSheetDetailBody({
         <SceneText variant="body" numberOfLines={1} style={{ textAlign: 'right' }}>
           {truncateAddress(detail.recipientAddress)}
         </SceneText>
+        {receiverAnomalyTag}
       </DetailFieldRow>
+      {receiverAnomalyFeedback}
       <DetailFieldRow label={summaryTimeLabel}>
         <SceneText variant="body" style={{ textAlign: 'right' }}>
           {formatMobileDateTime(detail.occurredAt)}
@@ -357,7 +405,9 @@ function TodoSheetDetailBody({
         </DetailFieldRow>
         <DetailFieldRow label={t('home.todoSheetReceiverParty')}>
           <TodoDetailAddressValue address={detail.recipientAddress} />
+          {receiverAnomalyTag}
         </DetailFieldRow>
+        {receiverAnomalyFeedback}
         <DetailFieldRow label={t('home.todoSheetPayoutWallet')}>
           <SceneText variant="body" numberOfLines={2} ellipsizeMode="tail" style={{ textAlign: 'right' }}>
             {detail.payoutWalletName}
@@ -473,6 +523,7 @@ export function HomeTodoDetailSheet({
   visible,
   item,
   onDismiss,
+  onContentLayout,
   onNavigateToApprovalVerify = () => {},
   onSignAction = () => {},
   onCallbackPush = () => {},
@@ -642,7 +693,7 @@ export function HomeTodoDetailSheet({
       }
     >
       {shownItem ? (
-        <View style={{ alignSelf: 'stretch' }}>
+        <View style={{ alignSelf: 'stretch' }} onLayout={onContentLayout}>
           <TodoSheetDetailBody
             item={shownItem}
             sheetContentMarginTop={sheetContentMarginTop}

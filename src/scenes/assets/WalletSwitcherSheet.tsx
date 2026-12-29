@@ -3,10 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { EgDecorButton } from '@/eds/scene-buttons';
-import { EgSheets, type EgSheetsActionsBlankCompensation } from '@/eds/sheets';
+import { EgSheets } from '@/eds/sheets';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { WalletSwitcherCard } from '@/scenes/assets/WalletSwitcherCard';
 import {
+  walletSwitcherActionsBlankCompensation,
   walletSwitcherCardGap,
   walletSwitcherSheetBalanceListGap,
 } from '@/scenes/assets/walletSwitcherLayout';
@@ -109,7 +110,7 @@ export function WalletSwitcherSheet({ visible, onDismiss }: WalletSwitcherSheetP
       {...cregisEgSheetsScrollEdgeProps}
       showActions
       actions={sheetActions}
-      actionsBlankCompensation={'spacing-14' as EgSheetsActionsBlankCompensation}
+      actionsBlankCompensation={walletSwitcherActionsBlankCompensation}
     >
       <View style={bodyStyles.root}>
         <BalanceHeroBlock

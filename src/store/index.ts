@@ -4,6 +4,9 @@ export { useHomeStore } from './useHomeStore';
 export type {
   HomeTodoFilter,
   HomeTodoItem,
+  HomeTodoMinerFeeAnomaly,
+  HomeTodoMinerFeeNetwork,
+  HomeTodoReceiverAnomaly,
   TeamPlanTier,
   TeamSwitcherItem,
 } from './useHomeStore';

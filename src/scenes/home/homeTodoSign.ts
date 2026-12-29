@@ -1,5 +1,6 @@
 import { isShellDebugEnabled } from '@/dev/shell-debug/shellDebugEnabled';
 import { useShellDebugQaHomeTodoStore } from '@/dev/shell-debug/useShellDebugQaHomeTodoStore';
+import { resolveHomeTodoReceiverAnomaly } from '@/scenes/home/homeTodoReceiverAnomaly';
 import type { HomeTodoItem } from '@/store';
 import { useHomeStore } from '@/store';
 
@@ -7,6 +8,7 @@ export type HomeTodoSignGate =
   | { kind: 'processed' }
   | { kind: 'shard' }
   | { kind: 'blacklist' }
+  | { kind: 'receiver-anomaly' }
   | { kind: 'balance' }
   | { kind: 'quota-team'; remainingUsd: string }
   | { kind: 'quota-fee'; remainingUsd: string; feeUsd: string }
@@ -34,7 +36,10 @@ export function isHomeTodoProcessed(item: HomeTodoItem | null, items: HomeTodoIt
 }
 
 /** 签名按钮校验链 · 默认种子全部通过，异常由 QA 改 store / 条目字段。 */
-export function resolveHomeTodoSignGate(item: HomeTodoItem): HomeTodoSignGate {
+export function resolveHomeTodoSignGate(
+  item: HomeTodoItem,
+  options: { receiverRiskAcknowledged?: boolean } = {},
+): HomeTodoSignGate {
   const home = useHomeStore.getState();
   const items = home.todoItems;
   if (isHomeTodoProcessed(item, items)) {
@@ -47,6 +52,9 @@ export function resolveHomeTodoSignGate(item: HomeTodoItem): HomeTodoSignGate {
   }
   if (fresh.recipientBlacklisted) {
     return { kind: 'blacklist' };
+  }
+  if (!options.receiverRiskAcknowledged && resolveHomeTodoReceiverAnomaly(fresh)?.intercept) {
+    return { kind: 'receiver-anomaly' };
   }
   if (fresh.addressBalanceSufficient === false) {
     return { kind: 'balance' };

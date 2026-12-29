@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { Keyboard, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
+import { EgDangerButton, EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgSheets } from '@/eds/sheets';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
@@ -21,6 +21,7 @@ type HomeTodoConfirmSheetProps = {
   onExtraConfirm?: () => void;
   onDismiss: () => void;
   confirmTestID?: string;
+  confirmDanger?: boolean;
 };
 
 const ACTION_CELL = { flex: 1, minWidth: 0 } as const;
@@ -39,8 +40,10 @@ export function HomeTodoConfirmSheet({
   onExtraConfirm,
   onDismiss,
   confirmTestID,
+  confirmDanger = false,
 }: HomeTodoConfirmSheetProps) {
   const { t } = useTranslation();
+  const ConfirmButton = confirmDanger ? EgDangerButton : EgDecorButton;
   const { mode, spacing } = useEdsTheme();
 
   const handleDismiss = useCallback(() => {
@@ -98,7 +101,7 @@ export function HomeTodoConfirmSheet({
               </View>
             )}
             <View style={hideCancel ? { alignSelf: 'stretch', width: '100%' } : ACTION_CELL}>
-              <EgDecorButton
+              <ConfirmButton
                 label={confirmLabel ?? t('home.todoConfirmOk')}
                 mode={mode}
                 size="lg"

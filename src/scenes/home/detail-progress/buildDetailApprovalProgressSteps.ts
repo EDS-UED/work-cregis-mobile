@@ -727,7 +727,10 @@ export function buildDetailApprovalProgressSteps(
       title: node.title,
       subtitle: node.subtitle,
       subtitleWrapParens: Boolean(node.subtitle),
-      atDisplay: node.atDisplay ?? detail.appliedAtDisplay,
+      atDisplay: formatProgressAtDisplay(
+        node.atDisplay ?? detail.appliedAtDisplay,
+        detail.appliedAtDisplay,
+      ),
       completed: completed || rejected,
       statusLabel: statusLabel ? progressStatusLabelKey(statusLabel) : undefined,
       statusTag: statusLabel ? resolveProgressStatusTag(statusLabel) : undefined,
@@ -742,10 +745,12 @@ export function buildDetailApprovalProgressSteps(
   }
 
   const signatureResolved = resolveSignatureStep(detail, detail.signers, viewMode);
-  const signatureAt =
+  const signatureAt = formatProgressAtDisplay(
     detail.signatureAtDisplay ??
-    detail.approvalNodes.at(-1)?.atDisplay ??
-    detail.appliedAtDisplay;
+      detail.approvalNodes.at(-1)?.atDisplay ??
+      detail.appliedAtDisplay,
+    detail.appliedAtDisplay,
+  );
 
   steps.push({
     key: 'signature',

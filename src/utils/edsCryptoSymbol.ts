@@ -15,10 +15,12 @@ const CURRENCY_TO_EDS_CRYPTO_SYMBOL: Record<string, string> = {
   MNT: 'eds-mnt-mantle',
   TON: 'eds-ton-toncoin',
   TRX: 'eds-trx-tron',
+  USDC: 'eds-usdc-usdcoin',
   USDT: 'eds-usdt-tether usd',
   XLM: 'eds-xlm-stellar',
   ZEC: 'eds-zec-zcash',
   SOL: 'eds-sol-solana',
+  JST: 'eds-jst-just',
 };
 
 export function edsCryptoSymbolForCurrency(currency: string): string | null {

@@ -1,1 +1,1 @@
-export { EgComboTextInput } from '@/shims/eds-mobile-combo-input';
+export { EgComboTextInput } from '@/eds/sheet-inputs';

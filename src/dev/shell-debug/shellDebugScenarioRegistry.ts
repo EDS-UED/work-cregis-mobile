@@ -2,7 +2,7 @@ export type ShellDebugScenario = {
   id: string;
   label: string;
   description?: string;
-  /** React Navigation 路由名，或 `*` 表示通用态。 */
+  /** 业务页 Key（`readShellDebugPageKey`），或 `*` 表示通用态。 */
   pageKey: string | '*';
   apply: () => void | Promise<void>;
 };

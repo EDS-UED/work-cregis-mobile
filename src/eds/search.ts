@@ -1,5 +1,5 @@
+export { EgSearch } from '@/eds/sheet-inputs';
 export {
-  EgSearch,
   EG_SEARCH_FIELD_HEIGHT,
   EG_SEARCH_MARGIN_TOP,
   EG_SEARCH_MARGIN_BOTTOM,

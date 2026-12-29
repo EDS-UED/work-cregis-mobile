@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type { StackNavigationProp } from "@react-navigation/stack";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   Pressable,
   ScrollView,
@@ -39,8 +39,10 @@ import { QuickServiceHomeIcon } from "@/scenes/home/homeQuickServiceIcons";
 import {
   HomeTodoDetailSheet,
 } from "@/scenes/home/HomeTodoDetailSheet";
+import { HomeTodoSignMinerFeeSheet } from "@/scenes/home/HomeTodoSignMinerFeeSheet";
 import { HomeTodoCallbackPushSheet } from "@/scenes/home/HomeTodoCallbackPushSheet";
 import { HomeTodoConfirmSheet } from "@/scenes/home/HomeTodoConfirmSheet";
+import { resolveHomeTodoReceiverAnomaly } from "@/scenes/home/homeTodoReceiverAnomaly";
 import { useHomeTodoActionFlow } from "@/scenes/home/useHomeTodoActionFlow";
 import type { HomeStackParamList } from "@/navigation/types";
 import { filterHomeTodoItemsForUser } from "@/scenes/home/homeTodoVisibility";
@@ -57,11 +59,13 @@ import { nativeNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
 import {
   EG_DATA_LIST_SUB_TEXT_MAX_LINES,
   EgDataList,
+  EgDataListPrimaryRow,
   EgDataListPrimaryText,
   EgDataListRow,
   EgDataListSubText,
 } from "@/eds/data-list";
-import { formatMobileListMdHm } from "@/utils/formatMobileDateTime";
+import { EgTag } from "@/eds/tag";
+import { formatMobileListHm, formatMobileListMdHm } from "@/utils/formatMobileDateTime";
 import { formatDisplayCryptoAmount } from "@/utils/formatTrimmedAmount";
 import { getDataListRowLayout } from "@/scenes/shared/dataListLayout";
 import {
@@ -74,6 +78,7 @@ import { edsCryptoSymbolForCurrency } from "@/utils/edsCryptoSymbol";
 import { overlayNavScrollSurfaceStyle } from "@/utils/nativeNavScrollSurface";
 import { EG_SCROLL_INDICATOR_HIDDEN } from "@/eds/scroll-indicator";
 import { isShellDebugEnabled } from "@/dev/shell-debug/shellDebugEnabled";
+import { useShellDebugQaHomeTodoHandoff } from "@/dev/shell-debug/qa/useShellDebugQaHomeTodoHandoff";
 import {
   HomeQaBalanceSkeleton,
   HomeQaQuickActionsSkeleton,
@@ -199,16 +204,105 @@ function HomeTodoRow({
   spacing,
   onPress,
 }: HomeTodoRowProps) {
+  const { t } = useTranslation();
   const cryptoSymbol = edsCryptoSymbolForCurrency(item.currency);
   const amountLabel = formatDisplayCryptoAmount(item.amount);
   const amountA11y = `${amountLabel} ${item.currency}`;
-  const timeLabel = formatMobileListMdHm(item.detail.occurredAt || item.timestamp);
+  const isApprovalOrSign =
+    item.category === "approval" || item.category === "sign";
+  const occurredAt = item.detail.occurredAt || item.timestamp;
+  const timeLabel = isApprovalOrSign
+    ? formatMobileListHm(occurredAt)
+    : formatMobileListMdHm(occurredAt);
+  const showSignModeTag =
+    isApprovalOrSign && item.walletSignMode === "multi";
+  const signModeTagLabel = t("home.todoMultiSignTag");
 
   const mediaGap = edsPx(spacing["spacing-3"]);
   const avatarSize = edsPx(spacing["avatar-xl"]);
   const textStackGap = edsPx(spacing["spacing-05"]);
   const amountPrimary = `${amountLabel} ${item.currency}`;
   const layout = getDataListRowLayout(spacing);
+
+  const leadSymbol = cryptoSymbol ? (
+    <View
+      style={{
+        width: avatarSize,
+        height: avatarSize,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <EgSymbol
+        name={cryptoSymbol}
+        mode={mode}
+        displayPx={avatarSize}
+        accessibilityLabel={item.currency}
+      />
+    </View>
+  ) : (
+    <View style={{ width: avatarSize, height: avatarSize }} />
+  );
+
+  const textColumn = isApprovalOrSign ? (
+    <View style={{ flex: 1, minWidth: 0, gap: layout.titleSubGap }}>
+      <EgDataListPrimaryRow
+        mode={mode}
+        tag={
+          showSignModeTag ? (
+            <EgTag
+              family="system"
+              variant="stroke-subtle"
+              size="sm"
+              rowAlign
+              mode={mode}
+              label={signModeTagLabel}
+              accessibilityLabel={signModeTagLabel}
+            />
+          ) : undefined
+        }
+        trailing={
+          <SceneText variant="bodySmallTertiary" numberOfLines={1}>
+            {timeLabel}
+          </SceneText>
+        }
+      >
+        {amountPrimary}
+      </EgDataListPrimaryRow>
+      <EgDataListSubText
+        mode={mode}
+        segmentA={item.descriptionHighlight}
+        segmentB={item.descriptionRest}
+        boldSegmentA
+        numberOfLines={EG_DATA_LIST_SUB_TEXT_MAX_LINES}
+        ellipsizeMode="tail"
+      />
+    </View>
+  ) : (
+    <View
+      style={{
+        flex: 1,
+        minWidth: 0,
+        gap: textStackGap,
+        alignSelf: "stretch",
+      }}
+    >
+      <EgDataListPrimaryText mode={mode} numberOfLines={1}>
+        {amountPrimary}
+      </EgDataListPrimaryText>
+      <EgDataListSubText
+        mode={mode}
+        segmentA={item.descriptionHighlight}
+        segmentB={item.descriptionRest}
+        boldSegmentA
+        numberOfLines={EG_DATA_LIST_SUB_TEXT_MAX_LINES}
+        ellipsizeMode="tail"
+      />
+      <SceneText variant="bodySmallSecondary" style={{ textAlign: "left" }}>
+        {timeLabel}
+      </SceneText>
+    </View>
+  );
 
   return (
     <EgDataListRow
@@ -219,49 +313,58 @@ function HomeTodoRow({
       onPress={onPress}
       accessibilityLabel={amountA11y}
     >
-      {cryptoSymbol ? (
-        <View
-          style={{
-            width: avatarSize,
-            height: avatarSize,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <EgSymbol
-            name={cryptoSymbol}
-            mode={mode}
-            displayPx={avatarSize}
-            accessibilityLabel={item.currency}
-          />
-        </View>
-      ) : (
-        <View style={{ width: avatarSize, height: avatarSize }} />
-      )}
-      <View
-        style={{
-          flex: 1,
-          minWidth: 0,
-          gap: textStackGap,
-          alignSelf: "stretch",
-        }}
-      >
-        <EgDataListPrimaryText mode={mode} numberOfLines={1}>
-          {amountPrimary}
-        </EgDataListPrimaryText>
-        <EgDataListSubText
-          mode={mode}
-          segmentA={item.descriptionHighlight}
-          segmentB={item.descriptionRest}
-          boldSegmentA
-          numberOfLines={EG_DATA_LIST_SUB_TEXT_MAX_LINES}
-          ellipsizeMode="tail"
-        />
-        <SceneText variant="bodySmallSecondary" style={{ textAlign: "left" }}>
-          {timeLabel}
-        </SceneText>
-      </View>
+      {leadSymbol}
+      {textColumn}
     </EgDataListRow>
+  );
+}
+
+function useVisibleHomeTodoItems(filter: HomeTodoFilter) {
+  const todoItems = useHomeStore((state) => state.todoItems);
+  const approvalOperable = useHomeStore((state) => state.todoApprovalOperable);
+  const signOperable = useHomeStore((state) => state.todoSignOperable);
+  const callbackViewable = useHomeStore((state) => state.todoCallbackViewable);
+  const accountEmail = useHomeStore((state) => state.accountEmail);
+  return useMemo(
+    () =>
+      filterHomeTodoItemsForUser(todoItems, {
+        approvalOperable,
+        signOperable,
+        callbackViewable,
+        accountEmail,
+      }).filter((item) => item.category === filter),
+    [accountEmail, approvalOperable, callbackViewable, filter, signOperable, todoItems],
+  );
+}
+
+type HomeTodoListProps = {
+  filter: HomeTodoFilter;
+  previewMode: "empty" | "data-skeleton" | "off";
+  onOpen: (item: HomeTodoItem) => void;
+};
+
+/** `EgTabBlock` 只在 `contentKey` 变化时换正文，条目字段更新由列表自身订阅 store。 */
+function HomeTodoList({ filter, previewMode, onOpen }: HomeTodoListProps) {
+  const { mode, spacing } = useEdsTheme();
+  const items = useVisibleHomeTodoItems(filter);
+  return (
+    <EgDataList sceneContentInset={edsSceneContentInset(spacing)}>
+      {previewMode === "data-skeleton" ? (
+        <HomeQaTodoDataSkeletonList />
+      ) : previewMode === "empty" || items.length === 0 ? (
+        <HomeTodoEmptyState />
+      ) : (
+        items.map((item) => (
+          <HomeTodoRow
+            key={item.id}
+            item={item}
+            mode={mode}
+            spacing={spacing}
+            onPress={() => onOpen(item)}
+          />
+        ))
+      )}
+    </EgDataList>
   );
 }
 
@@ -284,30 +387,15 @@ export function HomeScene() {
   );
   const todoFilter = useHomeStore((state) => state.todoFilter);
   const filterCounts = useHomeStore((state) => state.filterCounts);
-  const todoItems = useHomeStore((state) => state.todoItems);
-  const todoApprovalOperable = useHomeStore((state) => state.todoApprovalOperable);
-  const todoSignOperable = useHomeStore((state) => state.todoSignOperable);
-  const todoCallbackViewable = useHomeStore((state) => state.todoCallbackViewable);
-  const accountEmail = useHomeStore((state) => state.accountEmail);
-  const userVisibleTodoItems = useMemo(
-    () =>
-      filterHomeTodoItemsForUser(todoItems, {
-        approvalOperable: todoApprovalOperable,
-        signOperable: todoSignOperable,
-        callbackViewable: todoCallbackViewable,
-        accountEmail,
-      }),
-    [accountEmail, todoApprovalOperable, todoCallbackViewable, todoItems, todoSignOperable],
-  );
-  const visibleTodoItems = useMemo(
-    () => userVisibleTodoItems.filter((item) => item.category === todoFilter),
-    [todoFilter, userVisibleTodoItems],
-  );
+  const visibleTodoItems = useVisibleHomeTodoItems(todoFilter);
   const qaHomePreviewMode = useShellDebugQaHomePreviewStore((state) => state.mode);
   const qaHomePreviewActive =
     isShellDebugEnabled() && qaHomePreviewMode !== "off";
-  const qaForceTodoEmpty =
-    qaHomePreviewActive && qaHomePreviewMode === "empty";
+  const todoListPreviewMode =
+    qaHomePreviewActive &&
+    (qaHomePreviewMode === "empty" || qaHomePreviewMode === "data-skeleton")
+      ? qaHomePreviewMode
+      : "off";
   const toggleBalanceVisible = useHomeStore(
     (state) => state.toggleBalanceVisible,
   );
@@ -316,16 +404,51 @@ export function HomeScene() {
   const [quickServicesVisible, setQuickServicesVisible] = useState(false);
   const [todoSheetItem, setTodoSheetItem] = useState<HomeTodoItem | null>(null);
   const [todoSheetVisible, setTodoSheetVisible] = useState(false);
+  const [todoMinerFeeItem, setTodoMinerFeeItem] = useState<HomeTodoItem | null>(null);
+  const openTodoSheet = useCallback((item: HomeTodoItem) => {
+    setTodoSheetItem(item);
+    setTodoSheetVisible(true);
+  }, []);
   const closeTodoSheet = useCallback(() => {
     setTodoSheetVisible(false);
   }, []);
-  const onTodoSheetDismissed = useCallback(() => {
-    setTodoSheetVisible(false);
-    setTodoSheetItem(null);
+  const openSingleSignMinerFee = useCallback((item: HomeTodoItem) => {
+    setTodoMinerFeeItem(item);
   }, []);
+  const dismissSingleSignMinerFee = useCallback(() => {
+    setTodoMinerFeeItem(null);
+  }, []);
+  const openMinerFeeRecharge = useCallback(() => {
+    closeTodoSheet();
+    navigation.navigate("TeamCenter");
+  }, [closeTodoSheet, navigation]);
   const todoFlow = useHomeTodoActionFlow({
     navigation,
     closeSheet: closeTodoSheet,
+    onOpenSingleSignMinerFee: openSingleSignMinerFee,
+  });
+  const resetTodoFlow = todoFlow.resetFlow;
+  const onTodoSheetDismissed = useCallback(() => {
+    resetTodoFlow();
+    setTodoSheetVisible(false);
+    setTodoSheetItem(null);
+    setTodoMinerFeeItem(null);
+  }, [resetTodoFlow]);
+  const receiverAnomaly = todoFlow.pendingItem
+    ? resolveHomeTodoReceiverAnomaly(todoFlow.pendingItem)
+    : null;
+  const receiverIntercept = receiverAnomaly?.intercept ?? null;
+  const qaHandoff = useShellDebugQaHomeTodoHandoff({
+    detailOpen: todoSheetItem != null || todoSheetVisible,
+    closeAll: () => {
+      todoFlow.resetFlow();
+      setQuickServicesVisible(false);
+      setTodoMinerFeeItem(null);
+      closeTodoSheet();
+    },
+    openDetail: openTodoSheet,
+    sign: (item) => todoFlow.requestSignAction({ action: "sign", item }),
+    openMultiSign: (screen) => navigation.navigate(screen),
   });
   const quickEntryServices = useMemo(
     () => resolveQuickServices(quickEntryIds),
@@ -382,6 +505,7 @@ export function HomeScene() {
   const balanceToQuickActionsGap = edsPx(spacing["spacing-5"]);
   const pageDividerMarginTop = edsPx(spacing["spacing-8"]);
   const pageDividerMarginBottom = edsPx(spacing["spacing-7"]);
+  /** iOS 系统 Tab 已由 `automatic` inset 让位；此处只补末行与 TabBar 的间距。 */
   const tabBarReserve = nativeTabBar
     ? 0
     : egTabBarScrollContentReserveWithSafeArea(insets.bottom);
@@ -389,11 +513,12 @@ export function HomeScene() {
   const inviteBannerReserve = useMultiSignInviteBannerReserve();
   const scrollPaddingTop =
     (nativeNavBar ? navContentGap : topReserve) + inviteBannerReserve;
-  const scrollPaddingBottom = tabBarReserve;
+  const scrollPaddingBottom = tabBarReserve + edsPx(spacing["spacing-4"]);
   const scrollLayout = useEdsMainScrollLayout({
     layoutActive: nativeNavBar,
     paddingTop: scrollPaddingTop,
-    paddingBottom: scrollPaddingBottom,
+    paddingBottom: 0,
+    contentExtentBottom: scrollPaddingBottom,
   });
 
   const balanceText = balanceVisible ? totalBalanceDisplay : "**********";
@@ -562,28 +687,15 @@ export function HomeScene() {
               options={todoFilterOptions}
               selectedId={todoFilter}
               onSelect={setTodoFilter}
-              contentKey={`${todoFilter}:${visibleTodoItems.map((item) => item.id).join(",")}`}
+              contentKey={`${todoFilter}:${todoListPreviewMode}:${visibleTodoItems
+                .map((item) => item.id)
+                .join(",")}`}
             >
-              <EgDataList sceneContentInset={sceneContentInset}>
-                {qaHomePreviewActive && qaHomePreviewMode === "data-skeleton" ? (
-                  <HomeQaTodoDataSkeletonList />
-                ) : qaForceTodoEmpty || visibleTodoItems.length === 0 ? (
-                  <HomeTodoEmptyState />
-                ) : (
-                  visibleTodoItems.map((item) => (
-                    <HomeTodoRow
-                      key={item.id}
-                      item={item}
-                      mode={mode}
-                      spacing={spacing}
-                      onPress={() => {
-                        setTodoSheetItem(item);
-                        setTodoSheetVisible(true);
-                      }}
-                    />
-                  ))
-                )}
-              </EgDataList>
+              <HomeTodoList
+                filter={todoFilter}
+                previewMode={todoListPreviewMode}
+                onOpen={openTodoSheet}
+              />
             </HomeTodoFilterBar>
           </>
         )}
@@ -610,10 +722,7 @@ export function HomeScene() {
       scrollLayout.contentContainerExtras.flexGrow != null
         ? { flexGrow: scrollLayout.contentContainerExtras.flexGrow }
         : null,
-      { paddingTop: scrollPaddingTop },
-      scrollLayout.contentContainerExtras.paddingBottom != null
-        ? { paddingBottom: scrollLayout.contentContainerExtras.paddingBottom }
-        : null,
+      { paddingTop: scrollPaddingTop, paddingBottom: scrollPaddingBottom },
     ],
   };
 
@@ -634,10 +743,39 @@ export function HomeScene() {
         visible={todoSheetVisible}
         item={todoSheetItem}
         onDismiss={onTodoSheetDismissed}
+        onContentLayout={qaHandoff.onDetailContentLayout}
         onNavigateToApprovalVerify={todoFlow.requestApprovalVerify}
         onSignAction={todoFlow.requestSignAction}
         onCallbackPush={todoFlow.requestCallbackPush}
         onCallbackIgnore={todoFlow.requestCallbackIgnore}
+      />
+      <HomeTodoSignMinerFeeSheet
+        visible={todoMinerFeeItem != null && todoSheetVisible}
+        item={todoMinerFeeItem}
+        onDismiss={dismissSingleSignMinerFee}
+        onConfirm={todoFlow.confirmSingleSignMinerFee}
+        onRecharge={openMinerFeeRecharge}
+      />
+      <HomeTodoConfirmSheet
+        visible={todoFlow.confirmKind === "receiver-anomaly"}
+        title={receiverIntercept ? t(receiverIntercept.titleKey) : ""}
+        body={
+          receiverAnomaly && receiverIntercept
+            ? t(receiverIntercept.bodyKey, receiverAnomaly.params)
+            : ""
+        }
+        hideCancel
+        confirmDanger={receiverIntercept?.canContinue ?? false}
+        confirmLabel={
+          receiverIntercept?.canContinue
+            ? t("home.todoReceiverDangerContinue")
+            : t("systemMessage.gotIt")
+        }
+        onConfirm={
+          receiverIntercept?.canContinue ? todoFlow.confirmReceiverRisk : todoFlow.dismissConfirm
+        }
+        onDismiss={todoFlow.dismissConfirm}
+        confirmTestID="home-todo-receiver-anomaly-confirm"
       />
       <HomeTodoConfirmSheet
         visible={todoFlow.confirmKind === "shard"}
