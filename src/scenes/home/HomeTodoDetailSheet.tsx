@@ -501,10 +501,11 @@ function TodoSheetDetailBody({
                   accessibilityLabel={t('home.todoSheetExpand')}
                 />
                 <EgSymbol
-                  name="eds-arrow-down-ios"
+                  name="eds-arrow-go-bottom"
                   mode={mode}
                   size="sm"
                   strokeColorToken="stroke-color-brand"
+                  style={{ opacity: 0.4 }}
                   accessibilityLabel=""
                 />
               </View>

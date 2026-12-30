@@ -23,7 +23,8 @@ export type HomeStackParamList = {
   Messages: undefined;
   MessagesCategory: { category: MessageCategory };
   MessagesAnnouncement: { id: string };
-  Scan: undefined;
+  /** `address`：白名单 / 黑名单新建地址扫码，识别到正确地址后回填。缺省为首页扫码。 */
+  Scan: { intent?: 'address' } | undefined;
   AmlAutoRules: undefined;
   AmlQueryRecords: undefined;
   Whitelist: { list?: 'whitelist' | 'blacklist'; entry?: number } | undefined;
@@ -66,7 +67,7 @@ export type AuthStackParamList = {
   AccountLogin: undefined;
   SignInEmail: undefined;
   LoginEmail: undefined;
-  SignInCode: { email: string };
+  SignInCode: { email: string; login?: boolean };
   SignInAuthenticator: { email: string };
   SignInAuthenticatorKey: { email: string };
   SignInIdentity: { email: string };
