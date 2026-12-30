@@ -33,6 +33,27 @@ export function sheetChooserCardCheckLeadingGap(
   return edsPx(spacing['spacing-3']);
 }
 
+/** 选择卡 · 说明副文本 ↔ 尾行（如预计费用）· `spacing-2`（8px）。 */
+export function sheetChooserCardFooterTopGap(
+  spacing: typeof mobileTheme.spacing,
+): number {
+  return edsPx(spacing['spacing-2']);
+}
+
+/** 选择卡 · 标题行 ↔ 说明 · 默认 `spacing-05`（2px）。 */
+export function sheetChooserCardTitleDescriptionGap(
+  spacing: typeof mobileTheme.spacing,
+): number {
+  return edsPx(spacing['spacing-05']);
+}
+
+/** 选择卡 · 标题行 ↔ 说明（代付等带预计尾行）· `spacing-1`（4px）。 */
+export function sheetChooserCardTitleDescriptionGapLoose(
+  spacing: typeof mobileTheme.spacing,
+): number {
+  return edsPx(spacing['spacing-1']);
+}
+
 export function sheetChooserCardBorderRadius(spacing: typeof mobileTheme.spacing): number {
   return edsPx(spacing['radius-sm']);
 }

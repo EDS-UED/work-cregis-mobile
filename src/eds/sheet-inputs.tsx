@@ -37,9 +37,9 @@ import {
 import { EgSearch as EdsSearch } from '@/shims/eds-mobile-search';
 
 /** 业务输入框入口 · 位于 `EgSheets` 内时，聚焦即把 Sheet 升到 large 档。 */
-export function EgInput(props: ComponentProps<typeof EdsInput>) {
+export function EgInput({ shape = 'square', ...props }: ComponentProps<typeof EdsInput>) {
   const onFocus = useEgSheetsInputFocus(props.onFocus);
-  return <EdsInput {...props} onFocus={onFocus} />;
+  return <EdsInput {...props} shape={shape} onFocus={onFocus} />;
 }
 
 export function EgTextarea(props: ComponentProps<typeof EdsTextarea>) {
