@@ -13,7 +13,6 @@ import {
 } from '@/eds/nav-bar';
 import { useThemeColors } from '@/hooks/useEffectiveTheme';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { useScanAlbumPicker } from '@/scenes/scan/useScanAlbumPicker';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { edsPx } from '@/utils/edsTheme';
 
@@ -30,18 +29,16 @@ const glassIconDefaults = {
 type ScanTopBarProps = {
   torchOn: boolean;
   onToggleTorch: () => void;
+  onPickAlbum: () => void;
 };
 
 /** 扫码页浮层顶栏 · 透明底 + 玻璃圆钮 + 居中标题。 */
-export function ScanTopBar({ torchOn, onToggleTorch }: ScanTopBarProps) {
+export function ScanTopBar({ torchOn, onToggleTorch, onPickAlbum }: ScanTopBarProps) {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const colors = useThemeColors();
   const { spacing } = useEdsTheme();
-
-  const onPickAlbum = useScanAlbumPicker();
-
   return (
     <View
       style={[styles.shell, { height: egNavBarScrollContentReserve(insets.top) }]}

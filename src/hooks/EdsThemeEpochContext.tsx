@@ -6,8 +6,10 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
+import { Appearance } from 'react-native';
 
 import { useEffectiveThemeMode } from '@/hooks/useEffectiveTheme';
+import { useAppStore } from '@/store';
 
 const EdsThemeEpochContext = createContext(0);
 
@@ -18,8 +20,16 @@ export function useEdsThemeEpoch() {
 
 export function EdsThemeEpochProvider({ children }: PropsWithChildren) {
   const mode = useEffectiveThemeMode();
+  const themePreference = useAppStore((state) => state.themePreference);
   const [epoch, setEpoch] = useState(0);
   const skipInitial = useRef(true);
+
+  /** QA / 个人中心「外观」覆盖须同步原生 `userInterfaceStyle`，否则 iOS 26 系统 TabBar / 玻璃仍跟系统。 */
+  useEffect(() => {
+    Appearance.setColorScheme(
+      themePreference === 'system' ? 'unspecified' : themePreference,
+    );
+  }, [themePreference]);
 
   useEffect(() => {
     if (skipInitial.current) {

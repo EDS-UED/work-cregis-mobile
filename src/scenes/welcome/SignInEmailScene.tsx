@@ -10,14 +10,12 @@ import { EgInput } from '@/eds/input';
 import { EgSymbol } from '@/eds/profile-icons';
 import { EgDecorButton } from '@/eds/scene-buttons';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
-import { presentCregisLoginGoogleVerify } from '@/scenes/welcome/cregisLoginGoogleVerify';
+import { emailLooksValid } from '@/scenes/welcome/emailLooksValid';
 import type { AuthStackParamList } from '@/navigation/types';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
-import { useAuthStore, useHomeStore } from '@/store';
+import { useHomeStore } from '@/store';
 import { edsPx, edsSceneContentInset } from '@/utils/edsTheme';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** 2–20 位中英文、数字、连字符或下划线。 */
 const NICKNAME_PATTERN = /^[\u4e00-\u9fffA-Za-z0-9_-]{2,20}$/;
@@ -43,14 +41,13 @@ export function SignInEmailScene() {
   const insets = useSafeAreaInsets();
   const { mode, spacing, colors } = useEdsTheme();
   const [email, setEmail] = useState('');
-  const setAccountEmail = useHomeStore((state) => state.setAccountEmail);
   const setUserDisplayName = useHomeStore((state) => state.setUserDisplayName);
-  const enterApp = useAuthStore((state) => state.enterApp);
   const [nickname, setNickname] = useState('');
   const trimmed = email.trim();
   const nicknameTrimmed = nickname.trim();
-  const canContinue =
-    EMAIL_PATTERN.test(trimmed) && (isLogin || NICKNAME_PATTERN.test(nicknameTrimmed));
+  const emailValid = emailLooksValid(email);
+  const emailInvalid = email.length > 0 && !emailValid;
+  const canContinue = emailValid && (isLogin || NICKNAME_PATTERN.test(nicknameTrimmed));
   const suggestions = emailSuggestions(trimmed);
   const continueLabel = t('welcome.emailContinue');
   const buttonHeight = edsPx(spacing['button-lg']);
@@ -60,10 +57,7 @@ export function SignInEmailScene() {
   const continueFromEmail = () => {
     if (!canContinue) return;
     if (isLogin) {
-      presentCregisLoginGoogleVerify(() => {
-        setAccountEmail(trimmed);
-        enterApp();
-      });
+      navigation.navigate('SignInCode', { email: trimmed, login: true });
       return;
     }
     setUserDisplayName(nicknameTrimmed);
@@ -112,57 +106,69 @@ export function SignInEmailScene() {
         }}
       >
         <SceneText variant="title">{t(isLogin ? 'welcome.loginTitle' : 'welcome.emailTitle')}</SceneText>
-        <View style={{ position: 'relative', zIndex: 1, overflow: 'visible' }}>
-          <EgInput
-            mode={mode}
-            size="xl"
-            value={email}
-            autoFocus
-            placeholder={t('welcome.emailPlaceholder')}
-            onChangeText={setEmail}
-            accessibilityLabel={t(isLogin ? 'welcome.loginTitle' : 'welcome.emailTitle')}
-            testID="sign-in-email-input"
-          />
-          {suggestions.length > 0 ? (
-            <View
-              style={{
-                position: 'absolute',
-                top: '100%',
-                left: 0,
-                right: 0,
-                marginTop: edsPx(spacing['spacing-1']),
-                zIndex: 1,
-                elevation: 1,
-                borderRadius: edsPx(spacing['radius-md']),
-                backgroundColor: String(colors['box-flotation']),
-                boxShadow: `0 ${edsPx(spacing['depth-md'])}px ${edsPx(spacing['blur-md'])}px 0 ${String(colors['effect-vulvar-deep'])}`,
-              }}
-            >
-              <View style={{ overflow: 'hidden', borderRadius: edsPx(spacing['radius-md']) }}>
-                <EgDataList
-                  sceneContentInset={0}
-                  rowGap={0}
-                  accessibilityLabel={t('welcome.emailTitle')}
-                >
-                  {suggestions.map((suggestion) => (
-                    <EgDataListRow
-                      key={suggestion}
-                      mode={mode}
-                      layout={{
-                        ...getEgDataListRowLayout(0),
-                        marginH: 0,
-                        borderRadius: 0,
-                        slack: 0,
-                      }}
-                      onPress={() => setEmail(suggestion)}
-                      accessibilityLabel={suggestion}
-                    >
-                      <SceneText variant="body">{suggestion}</SceneText>
-                    </EgDataListRow>
-                  ))}
-                </EgDataList>
+        <View style={{ gap: edsPx(spacing['spacing-2']), zIndex: 1, overflow: 'visible' }}>
+          <View style={{ position: 'relative', overflow: 'visible' }}>
+            <EgInput
+              mode={mode}
+              size="xl"
+              value={email}
+              autoFocus
+              placeholder={t('welcome.emailPlaceholder')}
+              onChangeText={setEmail}
+              accessibilityLabel={t(isLogin ? 'welcome.loginTitle' : 'welcome.emailTitle')}
+              testID="sign-in-email-input"
+            />
+            {suggestions.length > 0 ? (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  right: 0,
+                  marginTop: edsPx(spacing['spacing-1']),
+                  zIndex: 1,
+                  elevation: 1,
+                  borderRadius: edsPx(spacing['radius-md']),
+                  backgroundColor: String(colors['box-flotation']),
+                  boxShadow: `0 ${edsPx(spacing['depth-md'])}px ${edsPx(spacing['blur-md'])}px 0 ${String(colors['effect-vulvar-deep'])}`,
+                }}
+              >
+                <View style={{ overflow: 'hidden', borderRadius: edsPx(spacing['radius-md']) }}>
+                  <EgDataList
+                    sceneContentInset={0}
+                    rowGap={0}
+                    accessibilityLabel={t('welcome.emailTitle')}
+                  >
+                    {suggestions.map((suggestion) => (
+                      <EgDataListRow
+                        key={suggestion}
+                        mode={mode}
+                        layout={{
+                          ...getEgDataListRowLayout(0),
+                          marginH: 0,
+                          borderRadius: 0,
+                          slack: 0,
+                        }}
+                        onPress={() => setEmail(suggestion)}
+                        accessibilityLabel={suggestion}
+                      >
+                        <SceneText variant="body">{suggestion}</SceneText>
+                      </EgDataListRow>
+                    ))}
+                  </EgDataList>
+                </View>
               </View>
-            </View>
+            ) : null}
+          </View>
+          {emailInvalid ? (
+            <SceneText
+              variant="bodySmall"
+              style={{ color: String(colors['status-danger']) }}
+              accessibilityLiveRegion="polite"
+              testID="sign-in-email-error"
+            >
+              {t('welcome.emailInvalid')}
+            </SceneText>
           ) : null}
         </View>
         {isLogin ? null : (

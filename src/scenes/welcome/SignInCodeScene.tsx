@@ -1,26 +1,23 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NavigationProp, RouteProp } from '@react-navigation/native';
-import { useTranslation } from 'react-i18next';
-
 import { EgVerifyPage } from '@/eds/verify';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import type { AuthStackParamList } from '@/navigation/types';
 import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
 import { useEgVerifyConfirmFlow } from '@/scenes/shared/useEgVerifyConfirmFlow';
 import { useEgVerifySuccessDismiss } from '@/scenes/shared/useEgVerifySuccessDismiss';
-import { useHomeStore } from '@/store';
+import { useAuthStore, useHomeStore } from '@/store';
 
-import { maskEmail } from '@/utils/maskEmail';
-
-/** 注册邮箱验证 · `EgVerifyPage` type `email`。 */
+/** 邮箱验证码 · `EgVerifyPage` `type="email"` · 文案走 DS preset，业务侧不传 `title` / `verification` 等。 */
 export function SignInCodeScene() {
-  const { t } = useTranslation();
   const navigation = useNavigation<NavigationProp<AuthStackParamList>>();
   const route = useRoute<RouteProp<AuthStackParamList, 'SignInCode'>>();
   const { mode } = useEdsTheme();
   const setAccountEmail = useHomeStore((state) => state.setAccountEmail);
+  const enterApp = useAuthStore((state) => state.enterApp);
   const email = route.params.email;
+  const isLogin = route.params.login === true;
   const [code, setCode] = useState('');
   const [sessionKey, setSessionKey] = useState(0);
 
@@ -38,8 +35,12 @@ export function SignInCodeScene() {
 
   const finishAfterSuccess = useCallback(() => {
     setAccountEmail(email);
+    if (isLogin) {
+      enterApp();
+      return;
+    }
     navigation.navigate('SignInAuthenticator', { email });
-  }, [email, navigation, setAccountEmail]);
+  }, [email, enterApp, isLogin, navigation, setAccountEmail]);
 
   useEgVerifySuccessDismiss(verifyState, sessionKey, true, finishAfterSuccess);
 
@@ -54,7 +55,6 @@ export function SignInCodeScene() {
       failureCount={failureCount}
       value={code}
       onChangeText={setCode}
-      verification={t('welcome.codeBody', { email: maskEmail(email) })}
       onConfirm={handleConfirm}
       onLockedConfirm={() => navigation.goBack()}
       onResend={() => {

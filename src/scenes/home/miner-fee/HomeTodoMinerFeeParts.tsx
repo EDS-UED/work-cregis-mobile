@@ -16,7 +16,12 @@ import {
 } from '@/scenes/home/homeTodoMinerFee';
 import { SceneText } from '@/scenes/shared/SceneText';
 import { SheetChooserCard } from '@/scenes/shared/SheetChooserCard';
-import { sheetChooserCardGap } from '@/scenes/shared/sheetChooserCardLayout';
+import {
+  sheetChooserCardFooterTopGap,
+  sheetChooserCardGap,
+  sheetChooserCardTitleDescriptionGap,
+  sheetChooserCardTitleDescriptionGapLoose,
+} from '@/scenes/shared/sheetChooserCardLayout';
 import type { HomeTodoItem } from '@/store';
 import { edsPx } from '@/utils/edsTheme';
 
@@ -94,10 +99,22 @@ export function HomeTodoMinerFeeFeedback({
   );
 }
 
-/** 费率副文案 · `0.00x ETH ≈ $x.xx`。 */
+/** 费率副文案 · `0.00x ETH ≈ $x.xx`（地址支付档位 / 自定义）。 */
 export function MinerFeeQuoteSecondaryLine({ quote }: { quote: HomeTodoMinerFeeQuote }) {
   return (
     <SceneText variant="bodySmallSecondary">
+      {formatHomeTodoMinerFeeQuoteLine(quote)}
+    </SceneText>
+  );
+}
+
+/** 代付卡预估 · `预计：0.00x ETH ≈ $x.xx`。 */
+export function MinerFeeQuoteEstimateLine({ quote }: { quote: HomeTodoMinerFeeQuote }) {
+  const { t } = useTranslation();
+
+  return (
+    <SceneText variant="bodySmallMedium">
+      {t('home.minerFeeEstimate')}
       {formatHomeTodoMinerFeeQuoteLine(quote)}
     </SceneText>
   );
@@ -134,7 +151,7 @@ export function HomeTodoMinerFeeSpeedOptions({
             testID={`home-todo-miner-fee-${speed}`}
             selected={selected === speed}
           >
-            <View style={{ gap: edsPx(spacing['spacing-1']) }}>
+            <View style={{ gap: edsPx(spacing['spacing-05']) }}>
               <View
                 style={{
                   flexDirection: 'row',
@@ -161,7 +178,7 @@ export function HomeTodoMinerFeeSpeedOptions({
           testID="home-todo-miner-fee-custom"
           selected={selected === 'custom'}
         >
-          <View style={{ gap: edsPx(spacing['spacing-1']) }}>
+          <View style={{ gap: edsPx(spacing['spacing-05']) }}>
             <View
               style={{
                 flexDirection: 'row',
@@ -173,7 +190,7 @@ export function HomeTodoMinerFeeSpeedOptions({
               <EgSymbol
                 name="eds-arrow-right-mini-ios"
                 mode={mode}
-                size="xs"
+                displayPx={edsPx(spacing['symbol-sm'])}
                 strokeColorToken="stroke-base-primary"
                 accessibilityLabel=""
               />
@@ -208,6 +225,7 @@ export function HomeTodoMinerFeePaymentCard({
   tag,
   description,
   footer,
+  titleDescriptionGap = 'compact',
   selected = false,
   onPress,
   testID,
@@ -216,11 +234,17 @@ export function HomeTodoMinerFeePaymentCard({
   tag?: ReactNode;
   description: string;
   footer?: ReactNode;
+  /** `compact` 2px · 地址支付；`loose` 4px · 代付（带预计尾行）。 */
+  titleDescriptionGap?: 'compact' | 'loose';
   selected?: boolean;
   onPress: () => void;
   testID: string;
 }) {
   const { spacing } = useEdsTheme();
+  const titleDescGap =
+    titleDescriptionGap === 'loose'
+      ? sheetChooserCardTitleDescriptionGapLoose(spacing)
+      : sheetChooserCardTitleDescriptionGap(spacing);
 
   return (
     <SheetChooserCard
@@ -229,21 +253,23 @@ export function HomeTodoMinerFeePaymentCard({
       testID={testID}
       selected={selected}
     >
-      <View style={{ gap: edsPx(spacing['spacing-1']) }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: edsPx(spacing['spacing-1']),
-          }}
-        >
-          <SceneText variant="bodyMediumStrong">{title}</SceneText>
-          {tag}
+      <View>
+        <View style={{ gap: titleDescGap }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: edsPx(spacing['spacing-1']),
+            }}
+          >
+            <SceneText variant="bodyMediumStrong">{title}</SceneText>
+            {tag}
+          </View>
+          <SceneText variant="bodySmallSecondary">{description}</SceneText>
         </View>
-        <SceneText variant="bodySmallSecondary">{description}</SceneText>
-        {footer ? (
-          <View style={{ marginTop: edsPx(spacing['spacing-1']) }}>{footer}</View>
+        {footer != null ? (
+          <View style={{ marginTop: sheetChooserCardFooterTopGap(spacing) }}>{footer}</View>
         ) : null}
       </View>
     </SheetChooserCard>

@@ -9,7 +9,7 @@ export type AddressBookEntry = {
   account: string;
 };
 
-/** 白名单行与参考稿一致。黑名单页签暂无条目。 */
+/** 白名单行与参考稿一致。 */
 export const ADDRESS_BOOK: AddressBookEntry[] = [
   {
     id: 'wl-1',
@@ -67,6 +67,28 @@ export const ADDRESS_BOOK: AddressBookEntry[] = [
     address: 'TKy96T5pW21uFXjd4GnvFgWEZq5XFZnbTA',
     account: 'Jojo TRX',
   },
+  {
+    id: 'bl-1',
+    list: 'blacklist',
+    currency: 'USDT',
+    network: 'TRON',
+    address: 'TNWcMz4yjEctePgNka8up5ZtgBkF1x2QdR',
+    account: 'Risk Wallet',
+  },
+  {
+    id: 'bl-2',
+    list: 'blacklist',
+    currency: 'ETH',
+    network: 'Ethereum',
+    address: '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+    account: 'Scam Address',
+  },
+];
+
+/** 进入白名单 / 黑名单时，每个名单默认两条地址。 */
+export const ADDRESS_BOOK_DEFAULT: AddressBookEntry[] = [
+  ...ADDRESS_BOOK.filter((entry) => entry.list === 'whitelist').slice(0, 2),
+  ...ADDRESS_BOOK.filter((entry) => entry.list === 'blacklist').slice(0, 2),
 ];
 
 export type AddressBookTokenOption = {

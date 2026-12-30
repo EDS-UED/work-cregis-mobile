@@ -14,8 +14,8 @@ import {
   type EgSheetsDetent,
 } from '@/eds/sheets';
 import { egNavBarScrollContentReserve } from '@/eds/nav-bar';
-import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgLink } from '@/eds/link-button';
+import { EgDecorButton, EgOptionButton } from '@/eds/scene-buttons';
 import { EgTag } from '@/eds/tag';
 import { useEdsTheme } from '@/hooks/useEdsTheme';
 import { EgDataList, EgDataListRow } from '@/eds/data-list';
@@ -503,7 +503,7 @@ function TodoSheetDetailBody({
                 <EgSymbol
                   name="eds-arrow-down-ios"
                   mode={mode}
-                  size="sm"
+                  size="xs"
                   strokeColorToken="stroke-color-brand"
                   accessibilityLabel=""
                 />

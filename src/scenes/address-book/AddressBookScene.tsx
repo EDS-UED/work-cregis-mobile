@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
-import { useNavigation, useRoute, type NavigationProp, type RouteProp } from '@react-navigation/native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useWindowDimensions, View } from 'react-native';
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+  type NavigationProp,
+  type RouteProp,
+} from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,9 +30,12 @@ import type { HomeStackParamList } from '@/navigation/types';
 import { cregisEgSheetsScrollEdgeProps } from '@/scenes/shared/cregisEgSheetsPreset';
 import { useAddressAddFlow } from '@/scenes/address-book/addressAddFlow';
 import { addressLooksValid } from '@/scenes/address-book/addressEdit';
+import { AddressBookSheetPager } from '@/scenes/address-book/AddressBookSheetPager';
+import { AddressBookTokenChainIcon } from '@/scenes/address-book/AddressBookTokenChainIcon';
 import { AddressEditSheet } from '@/scenes/address-book/AddressEditSheet';
 import type { AddressTokenChoice } from '@/scenes/address-book/addressTokenChoices';
 import {
+  ADDRESS_BOOK_DEFAULT,
   ADDRESS_BOOK_TOKEN_OPTIONS,
   addressBookNetworksForToken,
   type AddressBookEntry,
@@ -35,9 +44,10 @@ import {
 } from '@/scenes/address-book/addressBookMock';
 import { getDataListRowLayout } from '@/scenes/shared/dataListLayout';
 import { LIST_ROW_CHEVRON_STROKE_TOKEN } from '@/scenes/shared/listDisclosureChevron';
+import { isCregisMockTradePassword } from '@/scenes/shared/cregisTradePasswordVerify';
 import { SceneScaffold } from '@/scenes/shared/SceneScaffold';
 import { SceneText } from '@/scenes/shared/SceneText';
-import { showCregisStatusCard, showCregisToast } from '@/store';
+import { presentCregisVerify, showCregisStatusCard, showCregisToast } from '@/store';
 import { edsCryptoSymbolForCurrency } from '@/utils/edsCryptoSymbol';
 import { edsPx } from '@/utils/edsTheme';
 
@@ -343,12 +353,13 @@ export function AddressBookScene() {
   const route = useRoute<RouteProp<HomeStackParamList, 'Whitelist'>>();
   const { mode, spacing } = useEdsTheme();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const nativeNavBar = shouldUseEgNavBarNativeStack();
   const addLabel = t('home.whitelistAddAddress');
   const addButtonHeight = edsPx(spacing['button-lg']);
   const addDockBottom = Math.max(insets.bottom, edsPx(spacing['spacing-5']));
   const [section, setSection] = useState<AddressBookList>(route.params?.list ?? 'whitelist');
-  const [entries, setEntries] = useState<AddressBookEntry[]>([]);
+  const [entries, setEntries] = useState<AddressBookEntry[]>(() => ADDRESS_BOOK_DEFAULT);
   const begin = useAddressAddFlow((state) => state.begin);
   const pendingBatch = useAddressAddFlow((state) => state.pending);
   const flowNotice = useAddressAddFlow((state) => state.notice);
@@ -359,6 +370,8 @@ export function AddressBookScene() {
   const [editCurrency, setEditCurrency] = useState('');
   const [editNetwork, setEditNetwork] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  /** 确认删除后等 Sheet 卸完再拉起 Google 验证，避免验证浮层随 Sheet 一起被关掉。 */
+  const openGaAfterDelete = useRef<string | null>(null);
 
   useEffect(() => {
     if (route.params?.list) setSection(route.params.list);
@@ -454,6 +467,10 @@ export function AddressBookScene() {
       : tokenSymbol
     : '';
   const chainNetworks = chainSymbol ? addressBookNetworksForToken(chainSymbol) : [];
+  const chainToken = chainSymbol
+    ? ADDRESS_BOOK_TOKEN_OPTIONS.find((item) => item.symbol === chainSymbol)
+    : undefined;
+  const filterPageIndex = filterPage === 'tokens' ? 1 : filterPage === 'chains' ? 2 : 0;
   const closeFilter = useCallback(() => {
     setFilterVisible(false);
     setFilterPage('fields');
@@ -484,20 +501,39 @@ export function AddressBookScene() {
     setFilterPage('fields');
   }, [addressQuery, aliasQuery, tokenNetwork, tokenSymbol]);
 
-  useLayoutEffect(() => {
-    if (!nativeNavBar) return;
-    navigation.setOptions({
-      unstable_headerRightItems: () => [
-        egNavBarNativeStackHeaderGlassItem(<AddressBookFilterButton onPress={openFilter} />),
-      ],
+  const onDeleteSheetDismiss = () => {
+    const id = openGaAfterDelete.current;
+    openGaAfterDelete.current = null;
+    setPendingDeleteId(null);
+    if (!id) return;
+    presentCregisVerify({
+      type: 'google',
+      validate: isCregisMockTradePassword,
+      onSuccess: () => {
+        setEntries((current) => current.filter((item) => item.id !== id));
+      },
     });
-  }, [nativeNavBar, navigation, openFilter]);
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!nativeNavBar) return;
+      navigation.setOptions({
+        headerBackVisible: true,
+        unstable_headerLeftItems: () => [],
+        unstable_headerRightItems: () => [
+          egNavBarNativeStackHeaderGlassItem(<AddressBookFilterButton onPress={openFilter} />),
+        ],
+      });
+    }, [nativeNavBar, navigation, openFilter]),
+  );
 
   return (
     <View style={{ flex: 1 }}>
     <SceneScaffold
-      title={t('home.whitelist')}
+      title={t('team.addressBook')}
       showNavBack
+      shortPageScrollLayout={sectionEntries.length === 0}
       contentPaddingBottom={addButtonHeight + edsPx(spacing['spacing-5'])}
       overlayNavTrailing={nativeNavBar ? undefined : <AddressBookFilterButton onPress={openFilter} />}
       fixedBottomChrome={
@@ -519,7 +555,10 @@ export function AddressBookScene() {
             figmaType="primary"
             accessibilityLabel={addLabel}
             onPress={() => {
-              begin(section);
+              begin(
+                section,
+                entries.filter((item) => item.list === section).map((item) => item.address),
+              );
               navigation.navigate('AddressTokenSelect');
             }}
             style={{ alignSelf: 'stretch' }}
@@ -533,7 +572,7 @@ export function AddressBookScene() {
           selectedId={section}
           onSelect={(id) => setSection(id as AddressBookList)}
           swipeToSwitch={false}
-          accessibilityLabel={t('home.whitelist')}
+          accessibilityLabel={t('team.addressBook')}
         />
       }
     >
@@ -542,7 +581,7 @@ export function AddressBookScene() {
       ) : visible.length === 0 ? (
         <SceneText variant="bodySmallSecondary">{t('home.todoEmpty')}</SceneText>
       ) : (
-        <EgDataList sceneContentInset={0} accessibilityLabel={t('home.whitelist')}>
+        <EgDataList sceneContentInset={0} accessibilityLabel={t('team.addressBook')}>
           {visible.map((entry, index) => (
             <View key={entry.id}>
               <AddressBookRow
@@ -581,6 +620,7 @@ export function AddressBookScene() {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
+              width: windowWidth - edsPx(spacing['spacing-5']) * 2,
               gap: edsPx(spacing['spacing-3']),
             }}
           >
@@ -591,7 +631,11 @@ export function AddressBookScene() {
               figmaType="secondary"
               accessibilityLabel={t('home.whitelistFilterReset')}
               onPress={resetFilterDraft}
-              style={{ flex: 1, alignSelf: 'stretch' }}
+              style={{
+                flexGrow: 1,
+                flexBasis: 0,
+                width: (windowWidth - edsPx(spacing['spacing-5']) * 2 - edsPx(spacing['spacing-3'])) / 2,
+              }}
             />
             <EgDecorButton
               label={t('home.whitelistFilterApply')}
@@ -600,49 +644,57 @@ export function AddressBookScene() {
               figmaType="primary"
               accessibilityLabel={t('home.whitelistFilterApply')}
               onPress={applyFilter}
-              style={{ flex: 1, alignSelf: 'stretch' }}
+              style={{
+                flexGrow: 1,
+                flexBasis: 0,
+                width: (windowWidth - edsPx(spacing['spacing-5']) * 2 - edsPx(spacing['spacing-3'])) / 2,
+              }}
             />
           </View>
         }
         testID="address-book-filter-sheet"
       >
-        {filterPage === 'fields' ? (
-          <View style={{ gap: edsPx(spacing['spacing-5']) }}>
-            <View style={{ gap: edsPx(spacing['spacing-2']) }}>
-              <SceneText variant="bodyMediumStrong">{t('home.whitelistFilterAddress')}</SceneText>
-              <EgInput
-                mode={mode}
-                value={addressQuery}
-                placeholder={t('home.whitelistFilterAddress')}
-                accessibilityLabel={t('home.whitelistFilterAddress')}
-                onChangeText={setAddressQuery}
-              />
-            </View>
-            <View style={{ gap: edsPx(spacing['spacing-2']) }}>
-              <SceneText variant="bodyMediumStrong">{t('home.whitelistFilterAlias')}</SceneText>
-              <EgInput
-                mode={mode}
-                value={aliasQuery}
-                placeholder={t('home.whitelistFilterAlias')}
-                accessibilityLabel={t('home.whitelistFilterAlias')}
-                onChangeText={setAliasQuery}
-              />
-            </View>
-            <View style={{ gap: edsPx(spacing['spacing-2']) }}>
-              <SceneText variant="bodyMediumStrong">{t('home.whitelistFilterToken')}</SceneText>
-              <EgInput
-                {...({ kind: 'menu', showChevron: true } as object)}
-                mode={mode}
-                value={tokenFieldValue}
-                placeholder={t('home.whitelistFilterToken')}
-                accessibilityLabel={t('home.whitelistFilterToken')}
-                onPress={() => setFilterPage('tokens')}
-              />
-            </View>
-          </View>
-        ) : null}
-        {filterPage === 'tokens' ? (
-          <EgDataList sceneContentInset={0} accessibilityLabel={t('home.whitelistFilterToken')}>
+        <AddressBookSheetPager
+          pageIndex={filterPageIndex}
+          pages={[
+            <View key="fields" style={{ gap: edsPx(spacing['spacing-5']) }}>
+              <View style={{ gap: edsPx(spacing['spacing-2']) }}>
+                <SceneText variant="bodyMediumStrong">{t('home.whitelistFilterAddress')}</SceneText>
+                <EgInput
+                  mode={mode}
+                  value={addressQuery}
+                  placeholder={t('home.whitelistFilterAddress')}
+                  accessibilityLabel={t('home.whitelistFilterAddress')}
+                  onChangeText={setAddressQuery}
+                />
+              </View>
+              <View style={{ gap: edsPx(spacing['spacing-2']) }}>
+                <SceneText variant="bodyMediumStrong">{t('home.whitelistFilterAlias')}</SceneText>
+                <EgInput
+                  mode={mode}
+                  value={aliasQuery}
+                  placeholder={t('home.whitelistFilterAlias')}
+                  accessibilityLabel={t('home.whitelistFilterAlias')}
+                  onChangeText={setAliasQuery}
+                />
+              </View>
+              <View style={{ gap: edsPx(spacing['spacing-2']) }}>
+                <SceneText variant="bodyMediumStrong">{t('home.whitelistFilterToken')}</SceneText>
+                <EgInput
+                  {...({ kind: 'menu', showChevron: true } as object)}
+                  mode={mode}
+                  value={tokenFieldValue}
+                  placeholder={t('home.whitelistFilterToken')}
+                  accessibilityLabel={t('home.whitelistFilterToken')}
+                  onPress={() => setFilterPage('tokens')}
+                />
+              </View>
+            </View>,
+            <EgDataList
+              key="tokens"
+              sceneContentInset={0}
+              accessibilityLabel={t('home.whitelistFilterToken')}
+            >
               {ADDRESS_BOOK_TOKEN_OPTIONS.map((item) => {
                 const networks = addressBookNetworksForToken(item.symbol);
                 return (
@@ -663,48 +715,59 @@ export function AddressBookScene() {
                   />
                 );
               })}
-          </EgDataList>
-        ) : null}
-        {filterPage === 'chains' && chainSymbol ? (
-          <EgDataList sceneContentInset={0} accessibilityLabel={chainSymbol}>
-              {chainNetworks.map((network) => (
-                <EgDataListRow
-                  key={network}
-                  mode={mode}
-                  axis="row"
-                  layout={{ ...getDataListRowLayout(spacing), marginH: 0, padH: 0 }}
-                  accessibilityLabel={network}
-                  onPress={() => {
-                    setTokenSymbol(chainSymbol);
-                    setTokenNetwork((current) => (current === network ? null : network));
-                    setFilterPage('fields');
-                  }}
-                >
-                  <View
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: edsPx(spacing['spacing-2']),
+            </EgDataList>,
+            chainSymbol ? (
+              <EgDataList key="chains" sceneContentInset={0} accessibilityLabel={chainSymbol}>
+                {chainNetworks.map((network) => (
+                  <EgDataListRow
+                    key={network}
+                    mode={mode}
+                    axis="row"
+                    layout={{ ...getDataListRowLayout(spacing), marginH: 0, padH: 0 }}
+                    gap={getDataListRowLayout(spacing).contentGap}
+                    accessibilityLabel={network}
+                    onPress={() => {
+                      setTokenSymbol(chainSymbol);
+                      setTokenNetwork((current) => (current === network ? null : network));
+                      setFilterPage('fields');
                     }}
                   >
-                    <SceneText variant="bodySemibold">{network}</SceneText>
-                    {tokenSymbol === chainSymbol && tokenNetwork === network ? (
-                      <EgSymbol
-                        name="eds-tick"
-                        mode={mode}
-                        size="sm"
-                        strokeColorToken="status-success"
-                        accessibilityLabel={network}
+                    {chainToken ? (
+                      <AddressBookTokenChainIcon
+                        tokenSymbol={chainToken.cryptoSymbol}
+                        network={network}
+                        tokenName={chainSymbol}
                       />
                     ) : null}
-                  </View>
-                </EgDataListRow>
-              ))}
-          </EgDataList>
-        ) : null}
+                    <View
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: edsPx(spacing['spacing-2']),
+                      }}
+                    >
+                      <SceneText variant="bodySemibold">{network}</SceneText>
+                      {tokenSymbol === chainSymbol && tokenNetwork === network ? (
+                        <EgSymbol
+                          name="eds-tick"
+                          mode={mode}
+                          size="sm"
+                          strokeColorToken="status-success"
+                          accessibilityLabel={network}
+                        />
+                      ) : null}
+                    </View>
+                  </EgDataListRow>
+                ))}
+              </EgDataList>
+            ) : (
+              <View key="chains" />
+            ),
+          ]}
+        />
       </EgSheets>
     </SceneScaffold>
     <AddressEditSheet
@@ -713,6 +776,7 @@ export function AddressBookScene() {
       alias={editAlias}
       address={editAddress}
       currency={editCurrency}
+      network={editNetwork}
       onChangeAlias={setEditAlias}
       onChangeAddress={setEditAddress}
       onDismiss={closeEdit}
@@ -723,7 +787,7 @@ export function AddressBookScene() {
     />
     <EgSheets
       visible={pendingDeleteId !== null}
-      onDismiss={() => setPendingDeleteId(null)}
+      onDismiss={onDeleteSheetDismiss}
       mode={mode}
       detents={['adaptive']}
       initialDetent="adaptive"
@@ -744,7 +808,7 @@ export function AddressBookScene() {
             onPress={() => {
               const id = pendingDeleteId;
               if (!id) return;
-              setEntries((current) => current.filter((item) => item.id !== id));
+              openGaAfterDelete.current = id;
               setPendingDeleteId(null);
             }}
             style={{ alignSelf: 'stretch' }}

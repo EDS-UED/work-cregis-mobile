@@ -25,6 +25,7 @@ import { HomeTodoMinerFeeCustomSheet } from '@/scenes/home/miner-fee/HomeTodoMin
 import {
   HomeTodoMinerFeeFeedback,
   HomeTodoMinerFeePaymentCard,
+  MinerFeeQuoteEstimateLine,
   MinerFeeQuoteSecondaryLine,
   HomeTodoMinerFeeSpeedOptions,
 } from '@/scenes/home/miner-fee/HomeTodoMinerFeeParts';
@@ -256,6 +257,7 @@ function MinerFeeSheetContent({
         <View style={{ gap: edsPx(spacing['spacing-2']) }}>
           <HomeTodoMinerFeePaymentCard
             title={t('home.minerFeeSponsored')}
+            titleDescriptionGap="loose"
             tag={
               <EgTag
                 family="colorful"
@@ -270,7 +272,7 @@ function MinerFeeSheetContent({
             description={t('home.minerFeeEvmSponsoredDesc', {
               symbol: resolveHomeTodoMinerFeeSymbol(item),
             })}
-            footer={<MinerFeeQuoteSecondaryLine quote={payment.sponsoredQuote} />}
+            footer={<MinerFeeQuoteEstimateLine quote={payment.sponsoredQuote} />}
             selected={sponsoredOptionSelected}
             onPress={() => update({ evmSponsoredOptionSelected: true })}
             testID="home-todo-miner-fee-sponsored"
@@ -368,6 +370,7 @@ function MinerFeeSheetContent({
           <SceneText variant="bodySmallMedium">{t('home.minerFeePaymentMode')}</SceneText>
           <HomeTodoMinerFeePaymentCard
             title={t('home.minerFeeSponsored')}
+            titleDescriptionGap="loose"
             tag={
               <EgTag
                 family="colorful"
@@ -413,7 +416,7 @@ function MinerFeeSheetContent({
     confirmLine = formatHomeTodoMinerFeeQuoteLine(quote);
     showMainActions = true;
     body = (
-      <View style={{ alignSelf: 'stretch', gap: edsPx(spacing['spacing-1']) }}>
+      <View style={{ alignSelf: 'stretch', gap: edsPx(spacing['spacing-05']) }}>
         <SceneText variant="bodyLarge">{quote.crypto}</SceneText>
         <SceneText variant="bodySmallSecondary">{formatHomeTodoMinerFeeUsdApprox(quote)}</SceneText>
       </View>
