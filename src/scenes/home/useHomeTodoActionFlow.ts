@@ -37,7 +37,7 @@ type ConfirmKind =
 type UseHomeTodoActionFlowArgs = {
   navigation: StackNavigationProp<HomeStackParamList>;
   closeSheet: () => void;
-  /** 单签 · 点「签名」后 Sheet 叠矿工费下级页。 */
+  /** 单签 · 点「签名」叠 Nested 矿工费 EgSheets；地址付/自定义在矿工费壳内 Stack `pushPage`。 */
   onOpenSingleSignMinerFee?: (item: HomeTodoItem) => void;
 };
 

@@ -14,4 +14,5 @@ export type {
   EgSheetsContextValue,
   EgSheetsDetent,
   EgSheetsProps,
+  EgSheetsStackPushInput,
 } from '@/shims/eds-mobile-sheets';

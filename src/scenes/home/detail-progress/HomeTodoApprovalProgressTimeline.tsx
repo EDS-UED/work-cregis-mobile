@@ -452,7 +452,7 @@ export function HomeTodoApprovalProgressTimeline({
               ]}
             >
               <View style={styles.titleRow}>
-                <SceneText variant="bodyMedium" numberOfLines={1} style={{ flex: 1 }}>
+                <SceneText variant="bodyMediumStrong" numberOfLines={1} style={{ flex: 1 }}>
                   {title}
                 </SceneText>
                 {shouldShowStepAtDisplay(step) ? (

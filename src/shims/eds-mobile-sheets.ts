@@ -16,4 +16,7 @@ export type {
   EgSheetsDetent,
   EgSheetsProps,
 } from '@eds/internal/dist/components/organisms/sheets/EgSheets.types.js';
-export type { EgSheetsContextValue } from '@eds/internal/dist/components/organisms/sheets/egSheetsContext.d.ts';
+export type {
+  EgSheetsContextValue,
+  EgSheetsStackPushInput,
+} from '@eds/internal/dist/components/organisms/sheets/egSheetsContext.d.ts';

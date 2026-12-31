@@ -1,6 +1,6 @@
 import { useNavigation } from "@react-navigation/native";
 import type { StackNavigationProp } from "@react-navigation/stack";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Pressable,
   ScrollView,
@@ -40,6 +40,7 @@ import {
   HomeTodoDetailSheet,
 } from "@/scenes/home/HomeTodoDetailSheet";
 import { HomeTodoSignMinerFeeSheet } from "@/scenes/home/HomeTodoSignMinerFeeSheet";
+import { deferEgSheetsHandoff } from "@/scenes/shared/deferEgSheetsHandoff";
 import { HomeTodoCallbackPushSheet } from "@/scenes/home/HomeTodoCallbackPushSheet";
 import { HomeTodoConfirmSheet } from "@/scenes/home/HomeTodoConfirmSheet";
 import { resolveHomeTodoReceiverAnomaly } from "@/scenes/home/homeTodoReceiverAnomaly";
@@ -405,29 +406,41 @@ export function HomeScene() {
   const [todoSheetItem, setTodoSheetItem] = useState<HomeTodoItem | null>(null);
   const [todoSheetVisible, setTodoSheetVisible] = useState(false);
   const [todoMinerFeeItem, setTodoMinerFeeItem] = useState<HomeTodoItem | null>(null);
+  const cancelMinerFeeOpenRef = useRef<(() => void) | null>(null);
   const openTodoSheet = useCallback((item: HomeTodoItem) => {
+    setTodoMinerFeeItem(null);
     setTodoSheetItem(item);
     setTodoSheetVisible(true);
   }, []);
   const closeTodoSheet = useCallback(() => {
     setTodoSheetVisible(false);
   }, []);
-  const openSingleSignMinerFee = useCallback((item: HomeTodoItem) => {
-    setTodoMinerFeeItem(item);
-  }, []);
+  const closeTodoSheetAndMinerFee = useCallback(() => {
+    closeTodoSheet();
+    setTodoMinerFeeItem(null);
+  }, [closeTodoSheet]);
   const dismissSingleSignMinerFee = useCallback(() => {
     setTodoMinerFeeItem(null);
   }, []);
+  const openSingleSignMinerFeeRef = useRef<(item: HomeTodoItem) => void>(() => {});
   const openMinerFeeRecharge = useCallback(() => {
+    dismissSingleSignMinerFee();
     closeTodoSheet();
     navigation.navigate("TeamCenter");
-  }, [closeTodoSheet, navigation]);
+  }, [closeTodoSheet, dismissSingleSignMinerFee, navigation]);
   const todoFlow = useHomeTodoActionFlow({
     navigation,
-    closeSheet: closeTodoSheet,
-    onOpenSingleSignMinerFee: openSingleSignMinerFee,
+    closeSheet: closeTodoSheetAndMinerFee,
+    onOpenSingleSignMinerFee: (item) => openSingleSignMinerFeeRef.current(item),
   });
   const resetTodoFlow = todoFlow.resetFlow;
+  openSingleSignMinerFeeRef.current = (item: HomeTodoItem) => {
+    resetTodoFlow();
+    cancelMinerFeeOpenRef.current?.();
+    cancelMinerFeeOpenRef.current = deferEgSheetsHandoff(() => {
+      setTodoMinerFeeItem(item);
+    });
+  };
   const onTodoSheetDismissed = useCallback(() => {
     resetTodoFlow();
     setTodoSheetVisible(false);
@@ -750,7 +763,7 @@ export function HomeScene() {
         onCallbackIgnore={todoFlow.requestCallbackIgnore}
       />
       <HomeTodoSignMinerFeeSheet
-        visible={todoMinerFeeItem != null && todoSheetVisible}
+        visible={todoMinerFeeItem != null}
         item={todoMinerFeeItem}
         onDismiss={dismissSingleSignMinerFee}
         onConfirm={todoFlow.confirmSingleSignMinerFee}

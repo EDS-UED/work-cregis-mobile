@@ -7,7 +7,7 @@ import {
   EG_DATA_LIST_SUB_TEXT_MAX_LINES,
   EG_DATA_LIST_TEXT_BOTTOM_TAG_GAP,
   EG_DATA_LIST_TEXT_BOTTOM_TAGS_GAP,
-  EgDataListPrimaryRow,
+  EgDataListPrimaryText,
   EgDataListRow,
   EgDataListSubText,
 } from '@/eds/data-list';
@@ -38,14 +38,14 @@ function AddressBookCryptoLead({ currency }: { currency: string }) {
 }
 
 function AddressBookRow({
-  name,
+  alias,
   address,
   currency,
   networkLabel,
   defaultReceive,
   defaultPay,
 }: {
-  name: string;
+  alias: string;
   address: string;
   currency: string;
   networkLabel: string;
@@ -64,20 +64,24 @@ function AddressBookRow({
       axis="row"
       gap={mediaGap}
       layout={layout}
-      accessibilityLabel={`${name} ${networkLabel} ${address}`}
+      accessibilityLabel={`${address} ${alias} ${networkLabel}`}
       onPress={() => undefined}
     >
       <AddressBookCryptoLead currency={currency} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ gap: layout.titleSubGap }}>
-          <EgDataListPrimaryRow mode={mode}>
-            {name}
-          </EgDataListPrimaryRow>
+          <EgDataListPrimaryText
+            mode={mode}
+            numberOfLines={EG_DATA_LIST_SUB_TEXT_MAX_LINES}
+            ellipsizeMode="middle"
+          >
+            {address}
+          </EgDataListPrimaryText>
           <EgDataListSubText
             mode={mode}
-            segmentA={address}
+            segmentA={alias}
             segmentB=""
-            numberOfLines={EG_DATA_LIST_SUB_TEXT_MAX_LINES}
+            numberOfLines={1}
             ellipsizeMode="tail"
           />
         </View>
@@ -131,7 +135,7 @@ type TeamAddressBookDetailContentProps = {
   query?: string;
 };
 
-/** 地址簿 · 主文名称 · 副文地址 · 文本底网络 Tag（Showcase `textBottomTagEnabled`）。 */
+/** 地址簿 · 主文地址 · 副文别名 · 文本底网络 Tag（Showcase `textBottomTagEnabled`）。 */
 export function TeamAddressBookDetailContent({
   query = '',
 }: TeamAddressBookDetailContentProps) {
@@ -158,7 +162,7 @@ export function TeamAddressBookDetailContent({
       {filtered.map((row) => (
         <AddressBookRow
           key={row.id}
-          name={row.name}
+          alias={row.name}
           address={row.address}
           currency={row.currency}
           networkLabel={t(row.networkLabelKey)}

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -122,14 +122,17 @@ function CustomFields({ fields }: { fields: readonly CustomField[] }) {
   );
 }
 
-function CustomSheetBody({
+export function HomeTodoMinerFeeCustomPageBody({
   visible,
+  inputEnabled = visible,
   item,
   form,
   setForm,
   onChange,
 }: {
   visible: boolean;
+  /** Lg 落定后再允许自动聚焦（栈内自定义页 · 与验证输入同序）。 */
+  inputEnabled?: boolean;
   item: HomeTodoItem;
   form: HomeTodoMinerFeeCustomDraft;
   setForm: (update: (current: HomeTodoMinerFeeCustomDraft) => HomeTodoMinerFeeCustomDraft) => void;
@@ -137,11 +140,27 @@ function CustomSheetBody({
 }) {
   const { t } = useTranslation();
   const { mode, spacing } = useEdsTheme();
-  const { keyboardInset, onFieldFocus } = useEgSheetsKeyboardAvoidance(visible);
+  const { keyboardInset, onFieldFocus } = useEgSheetsKeyboardAvoidance(inputEnabled);
   const [entered, setEntered] = useState(false);
-  if (!visible && entered) {
+  const [focusGate, setFocusGate] = useState(false);
+  useEffect(() => {
+    if (!inputEnabled) {
+      setFocusGate(false);
+      setEntered(false);
+      return;
+    }
+    setFocusGate(false);
     setEntered(false);
-  }
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setFocusGate(true));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [inputEnabled]);
+  const inputActive = inputEnabled && focusGate;
   const handleFieldFocus = useCallback(
     (node: EgSheetsFieldNode | null) => {
       setEntered(true);
@@ -153,8 +172,8 @@ function CustomSheetBody({
     <CustomFormContext.Provider
       value={{
         form,
-        visible,
-        autoFocus: visible && !entered,
+        visible: inputActive,
+        autoFocus: inputActive && !entered,
         onChange,
         onFieldFocus: handleFieldFocus,
       }}
@@ -195,7 +214,107 @@ function CustomSheetBody({
   );
 }
 
-/** 矿工费 · 自定义下级 Sheet。 */
+/** 壳内栈页 · 本地 form 状态，避免 `pushPage` 快照 props 不随父级刷新。 */
+export function HomeTodoMinerFeeCustomStackPage({
+  visible,
+  inputEnabled = visible,
+  item,
+  initialDraft,
+  onFormChange,
+}: {
+  visible: boolean;
+  inputEnabled?: boolean;
+  item: HomeTodoItem;
+  initialDraft: HomeTodoMinerFeeCustomDraft;
+  onFormChange: (draft: HomeTodoMinerFeeCustomDraft) => void;
+}) {
+  const [form, setForm] = useState(initialDraft);
+  const [presented, setPresented] = useState(visible);
+  if (visible !== presented) {
+    setPresented(visible);
+    if (visible) {
+      setForm(initialDraft);
+      onFormChange(initialDraft);
+    }
+  }
+  const patchForm = (update: (current: HomeTodoMinerFeeCustomDraft) => HomeTodoMinerFeeCustomDraft) => {
+    setForm((current) => {
+      const next = update(current);
+      onFormChange(next);
+      return next;
+    });
+  };
+  const handleFieldChange = useCallback(
+    (field: CustomField, value: string) => {
+      setForm((current) => {
+        const next = { ...current, [field]: value };
+        onFormChange(next);
+        return next;
+      });
+    },
+    [onFormChange],
+  );
+  return (
+    <HomeTodoMinerFeeCustomPageBody
+      visible={visible}
+      inputEnabled={inputEnabled}
+      item={item}
+      form={form}
+      setForm={patchForm}
+      onChange={handleFieldChange}
+    />
+  );
+}
+
+export function HomeTodoMinerFeeCustomActions({
+  form,
+  item,
+  onCancel,
+  onSave,
+}: {
+  form: HomeTodoMinerFeeCustomDraft;
+  item: HomeTodoItem;
+  onCancel: () => void;
+  onSave: (draft: HomeTodoMinerFeeCustomDraft) => void;
+}) {
+  const { t } = useTranslation();
+  const { mode, spacing } = useEdsTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignSelf: 'stretch',
+        width: '100%',
+        gap: edsPx(spacing['spacing-2']),
+      }}
+    >
+      <View style={ACTION_CELL}>
+        <EgOptionButton
+          label={t('home.todoConfirmCancel')}
+          mode={mode}
+          size="lg"
+          figmaType="primary"
+          onPress={onCancel}
+          style={ACTION_BUTTON}
+        />
+      </View>
+      <View style={ACTION_CELL}>
+        <EgDecorButton
+          label={t('home.quickServiceSave')}
+          mode={mode}
+          size="lg"
+          figmaType="primary"
+          disabled={!isHomeTodoMinerFeeCustomDraftValid(item, form)}
+          onPress={() => onSave(form)}
+          style={ACTION_BUTTON}
+          testID="home-todo-miner-fee-custom-save"
+        />
+      </View>
+    </View>
+  );
+}
+
+/** 矿工费 · 自定义下级 Sheet（独立 EgSheets · 非栈场景备用）。 */
 export function HomeTodoMinerFeeCustomSheet({
   visible,
   item,
@@ -259,43 +378,19 @@ export function HomeTodoMinerFeeCustomSheet({
       showRight={false}
       detents={['large']}
       initialDetent="large"
+      flushToEdges
       dismissible
       testID="home-todo-miner-fee-custom-sheet"
       actions={
-        <View
-          style={{
-            flexDirection: 'row',
-            alignSelf: 'stretch',
-            width: '100%',
-            gap: edsPx(spacing['spacing-2']),
-          }}
-        >
-          <View style={ACTION_CELL}>
-            <EgOptionButton
-              label={t('home.todoConfirmCancel')}
-              mode={mode}
-              size="lg"
-              figmaType="primary"
-              onPress={handleCancel}
-              style={ACTION_BUTTON}
-            />
-          </View>
-          <View style={ACTION_CELL}>
-            <EgDecorButton
-              label={t('home.quickServiceSave')}
-              mode={mode}
-              size="lg"
-              figmaType="primary"
-              disabled={!isHomeTodoMinerFeeCustomDraftValid(item, form)}
-              onPress={() => handleSave(form)}
-              style={ACTION_BUTTON}
-              testID="home-todo-miner-fee-custom-save"
-            />
-          </View>
-        </View>
+        <HomeTodoMinerFeeCustomActions
+          form={form}
+          item={item}
+          onCancel={handleCancel}
+          onSave={handleSave}
+        />
       }
     >
-      <CustomSheetBody
+      <HomeTodoMinerFeeCustomPageBody
         visible={shown}
         item={item}
         form={form}
